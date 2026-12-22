@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Аналітичний офлайн-пошуковик — Онкогематологія та ТГСК (EmbeddingGemma + MedGemma 2)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f4f7fb;
+      --bg-dark: #0b1120;
+      --surface-light: #ffffff;
+      --surface-dark: #111a2e;
+      --surface2-light: #eef3f9;
+      --surface2-dark: #18243d;
+      --border-light: #d7e1ee;
+      --border-dark: #253552;
+      --text-light: #0f172a;
+      --text-dark: #e6edf7;
+      --muted-light: #475569;
+      --muted-dark: #94a3b8;
+      --accent-light: #0d6efd;
+      --accent-dark: #38bdf8;
+      --accent-soft-light: rgba(13, 110, 253, 0.10);
+      --accent-soft-dark: rgba(56, 189, 248, 0.14);
+      --ok-light: #0f766e;
+      --ok-dark: #2dd4bf;
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+      --danger-light: #dc2626;
+      --danger-dark: #f87171;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface2: var(--surface2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-soft: var(--accent-soft-light);
+      --ok: var(--ok-light);
+      --warn: var(--warn-light);
+      --danger: var(--danger-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface2: var(--surface2-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-soft: var(--accent-soft-dark);
+        --ok: var(--ok-dark);
+        --warn: var(--warn-dark);
+        --danger: var(--danger-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface2: light-dark(var(--surface2-light), var(--surface2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      accent-color: var(--accent);
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 22px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .dot.err { background: #ef4444; }
+
+    .disclaimer {
+      margin: 12px 0 15px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Accessible Tabs */
+    .tablist {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tablist button[role="tab"] {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 12px 18px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tablist button[role="tab"]:hover { color: var(--text); }
+    .tablist button[role="tab"][aria-selected="true"] { color: var(--accent); }
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card h3 { margin: 0 0 8px; font-size: 0.96rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+
+    /* Mode Selector Cards */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      text-align: left;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.12s ease;
+    }
+    .mode-btn:hover { border-color: var(--accent); }
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .mode-btn.active.pair {
+      border-color: var(--ok);
+      background: rgba(15, 118, 110, 0.12);
+    }
+    .mode-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 3px; }
+    .mode-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+
+    input[type="text"], input[type="number"], textarea, select {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { width: 100%; resize: vertical; min-height: 70px; }
+    input[type="text"] { flex: 1; min-width: 220px; }
+
+    button.btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn:hover { filter: brightness(1.08); }
+    button.btn:disabled { opacity: 0.55; cursor: wait; }
+    button.btn-ok {
+      background: var(--ok);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-ok:hover { filter: brightness(1.08); }
+    button.btn-ok:disabled { opacity: 0.55; cursor: wait; }
+    button.btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.81rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    button.btn-ghost.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    button.btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-danger:hover { background: rgba(220, 38, 38, 0.10); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 11px; }
+
+    .rag-card {
+      background: var(--surface);
+      border: 2px solid var(--ok);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .rag-card.direct {
+      border-color: var(--accent);
+    }
+    .rag-answer {
+      font-size: 0.94rem;
+      line-height: 1.58;
+    }
+    .rag-answer h2 { font-size: 1.08rem; margin: 10px 0 6px; color: var(--text); }
+    .rag-answer h3 { font-size: 0.99rem; margin: 10px 0 5px; color: var(--accent); }
+    .rag-answer h4 { font-size: 0.93rem; margin: 8px 0 4px; color: var(--text); }
+    .rag-answer p { margin: 0 0 7px; }
+    .rag-answer ul { margin: 3px 0 8px 20px; padding: 0; }
+    .rag-answer li { margin-bottom: 4px; }
+    .rag-answer table {
+      width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 0.85rem;
+    }
+    .rag-answer th, .rag-answer td {
+      border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top;
+    }
+    .rag-answer th { background: var(--surface2); font-weight: 600; }
+    .chat-turn-user {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin: 12px 0 8px;
+      font-size: 0.9rem;
+    }
+    .chat-turn-assistant {
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .followup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 11px;
+      background: var(--surface2);
+    }
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.ok { background: rgba(15, 118, 110, 0.14); color: var(--ok); }
+    .badge.warn { background: rgba(180, 83, 9, 0.14); color: var(--warn); }
+    .score-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .result-heading { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+    .result-body { font-size: 0.87rem; line-height: 1.56; white-space: pre-wrap; }
+    .result-foot {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .result-foot a { color: var(--accent); text-decoration: none; }
+    .result-foot a:hover { text-decoration: underline; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      background: var(--surface2);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+
+    table.lib-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    table.lib-table th, table.lib-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.lib-table th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+
+    /* Images & UMAP */
+    .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+    .img-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface2); cursor: pointer; }
+    .img-card:hover, .img-card.selected { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+    .img-card img { display: block; width: 100%; aspect-ratio: 1/1; object-fit: cover; background: #000; }
+    .img-cap { padding: 6px 8px; font-size: 0.74rem; line-height: 1.3; }
+    .canvas-wrap { position: relative; width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    canvas.umap { display: block; width: 100%; height: 420px; cursor: crosshair; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.8rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+    .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kpi .val { font-size: 1.3rem; font-weight: 700; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); }
+    .bar-row { display: grid; grid-template-columns: minmax(150px, 230px) 1fr 68px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 0.82rem; }
+    .bar-track { height: 10px; border-radius: 999px; background: var(--surface2); overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .code-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; white-space: pre-wrap; word-break: break-word; max-height: 170px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Аналітичний офлайн-пошуковик доказової медицини — Онкогематологія та ТГСК</h1>
+        <p>Локальна бібліотека міжнародних протоколів і наукових публікацій • EmbeddingGemma for Biomedicine + MedGemma 2 E4B</p>
+      </div>
+      <div class="status-bar">
+        <span class="pill"><span class="dot" id="ollamaDot"></span><span id="ollamaLabel">Підключення до локального Ollama...</span></span>
+        <span class="pill" id="statsPill">Завантаження бібліотеки...</span>
+      </div>
+    </header>
+
+    <div class="disclaimer">
+      <strong>Принцип роботи та відповідність законодавству (еСОЗ / eHealth):</strong> система <strong>не зберігає жодних даних пацієнтів</strong> і <strong>не видає індивідуальних призначень для конкретного пацієнта</strong>. Це суто локальний аналітичний пошуковик доказової медичної літератури, міжнародних протоколів (EBMT, ELN, ECIL, ASTCT, EHA-ESMO, ASH) та ваших власних PDF — працює <strong>100% офлайн</strong>.
+    </div>
+
+    <div class="tablist" role="tablist" aria-label="Розділи системи">
+      <button type="button" role="tab" id="tab-1" aria-selected="true">1. Аналітичний пошук (3 режими)</button>
+      <button type="button" role="tab" id="tab-2" aria-selected="false">2. Бібліотека джерел (+ PDF та PubMed Central)</button>
+      <button type="button" role="tab" id="tab-3" aria-selected="false">3. Наукові модулі (Single-Cell PBMC та атласи)</button>
+    </div>
+
+    <!-- ======================= TAB 1: ANALYTICAL SEARCH (3 MODES) ======================= -->
+    <section role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+      <div class="card">
+        <div class="mode-grid" id="modeSelector">
+          <button type="button" class="mode-btn" data-mode="embed">
+            <div class="mode-title">1. Тільки EmbeddingGemma (точні цитати)</div>
+            <div class="mode-desc">Швидкість ~20 мс, 0% галюцинацій. Повертає дослівні розділи з локальних протоколів і PDF із посиланнями.</div>
+          </button>
+          <button type="button" class="mode-btn" data-mode="medgemma">
+            <div class="mode-title">2. Тільки MedGemma 2 E4B (довідковий огляд)</div>
+            <div class="mode-desc">Прямий офлайн-запит до моделі без локальних PDF. Загальний науковий огляд теми українською мовою.</div>
+          </button>
+          <button type="button" class="mode-btn active pair" data-mode="pair">
+            <div class="mode-title">3. У парі: EmbeddingGemma + MedGemma 2 (Аналітичний RAG)</div>
+            <div class="mode-desc">Знаходить 6 найточніших цитат у базі → систематизує докази, рівні LoE/GoR і прогалини українською з посиланнями [1]–[6].</div>
+          </button>
+        </div>
+
+        <div class="presets" id="d1Presets"></div>
+        <textarea id="d1Query" placeholder="Сформулюйте клінічне або наукове питання українською чи англійською..."></textarea>
+
+        <div class="row" style="margin-top: 10px;" id="d1FiltersRow">
+          <label class="muted">Період:
+            <select id="d1YearFrom">
+              <option value="">Усі роки</option>
+              <option value="2025">2025–2026</option>
+              <option value="2024">З 2024 р.</option>
+              <option value="2022">З 2022 р.</option>
+              <option value="2020">З 2020 р.</option>
+            </select>
+          </label>
+          <label class="muted">Джерело:
+            <select id="d1SourceFilter" style="max-width:240px;">
+              <option value="">Усі документи</option>
+            </select>
+          </label>
+          <label class="muted">Тип:
+            <select id="d1SourceType">
+              <option value="">Усі типи</option>
+              <option value="built_in">Вбудовані протоколи</option>
+              <option value="user_pdf">Мої PDF</option>
+              <option value="pmc_import">Імпорт із PMC</option>
+            </select>
+          </label>
+          <label class="muted">Фокус пошуку:
+            <select id="d1Prefix">
+              <option value="search_result">Аналітичне питання (Search)</option>
+              <option value="clinical_guideline">Клінічний протокол (Guideline)</option>
+              <option value="diagnosis_workup">Діагностичні критерії (Workup)</option>
+              <option value="treatment_plan">Підходи до терапії (Treatment)</option>
+            </select>
+          </label>
+          <label class="muted">MRL:
+            <select id="d1Dim">
+              <option value="768">768d</option>
+              <option value="512">512d</option>
+              <option value="256">256d (3× компактніше)</option>
+            </select>
+          </label>
+          <label class="muted" id="d1CompareWrap" style="display:none;align-items:center;gap:5px;">
+            <input type="checkbox" id="d1Compare"> Порівняти з BGE-M3
+          </label>
+          <button type="button" class="btn-ok" id="d1RunBtn">✨ Виконати аналітичний RAG (офлайн)</button>
+        </div>
+      </div>
+
+      <div id="d1Results"></div>
+    </section>
+
+    <!-- ======================= TAB 2: LIBRARY MANAGER (+PDF & PMC) ======================= -->
+    <section role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>+ Додати власний PDF у локальну офлайн-базу</h2>
+          <p class="muted" style="margin:0 0 10px;">
+            Завантажте будь-який PDF-протокол, статтю, наказ МОЗ або розділ довідника (без даних пацієнтів). Текст витягується локально зі збереженням <strong>номерів сторінок</strong> і назавжди додається в індекс.
+          </p>
+          <div class="dropzone" id="pdfDropzone">
+            <div style="font-weight:600;margin-bottom:4px;">Перетягніть PDF сюди або натисніть для вибору файлу</div>
+            <div class="muted" id="pdfFileLabel">Файл не обрано</div>
+            <input type="file" id="pdfFileInput" accept="application/pdf" hidden>
+          </div>
+          <div class="row">
+            <input type="text" id="pdfShortName" placeholder="Коротка назва (напр., EBMT Handbook — aGvHD)">
+            <input type="number" id="pdfYear" value="2025" min="1990" max="2030" style="width:92px;">
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <input type="text" id="pdfCondition" placeholder="Тема / напрям (напр., Acute GvHD, AML, Infectious Diseases)">
+            <button type="button" class="btn" id="pdfUploadBtn">Проіндексувати PDF локально</button>
+          </div>
+          <div id="pdfUploadStatus" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>+ Поповнити базу з відкритого PubMed Central (онлайн)</h2>
+          <p class="muted" style="margin:0 0 10px;">
+            За наявності інтернету знайдіть відкриті повнотекстові статті доказової медицини з NCBI/EuropePMC та додайте їх до локальної бібліотеки для подальшої роботи офлайн.
+          </p>
+          <div class="row">
+            <input type="text" id="pmcTopic" placeholder="Напр.: TA-TMA eculizumab HSCT  або  steroid-refractory acute GvHD ruxolitinib">
+            <button type="button" class="btn" id="pmcSearchBtn">Шукати в PMC</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <label class="muted" style="display:inline-flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="pmcEvidenceOnly" checked> Лише гайдлайни, консенсуси та мета-аналізи
+            </label>
+            <label class="muted">З року:
+              <input type="number" id="pmcYearFrom" value="2021" min="2000" max="2026" style="width:82px;">
+            </label>
+          </div>
+          <div id="pmcSearchOut" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="margin:0;" id="libTableTitle">Локальна бібліотека доказових джерел</h2>
+          <input type="text" id="libFilterInput" placeholder="Фільтр по назві або темі..." style="max-width:300px;">
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="lib-table">
+            <thead>
+              <tr>
+                <th>Джерело</th>
+                <th>Назва публікації / файлу</th>
+                <th>Рік</th>
+                <th>Розд.</th>
+                <th>Тип</th>
+                <th>Дії</th>
+              </tr>
+            </thead>
+            <tbody id="libTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 3: OPTIONAL RESEARCH MODULES ======================= -->
+    <section role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 style="margin:0;">Додаткові науково-дослідницькі модулі (відкриті академічні датасети)</h2>
+            <p class="muted" style="margin:3px 0 0;">Публічні знеособлені датасети 10x Genomics PBMC 3k та MedMNIST+ — для дослідницьких задач і публікацій.</p>
+          </div>
+          <div class="row">
+            <button type="button" class="btn-ghost active" id="resSubSc">Single-Cell RNA-seq (PBMC 3k)</button>
+            <button type="button" class="btn-ghost" id="resSubImg">Візуальні атласи + Few-Shot</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Single-Cell Subpanel -->
+      <div id="researchScBox">
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <h3>Текстовий пошук по клітинах крові (Text → Single-Cell Heatmap)</h3>
+              <div class="presets" id="d3Presets"></div>
+              <div class="row">
+                <input type="text" id="d3Query" placeholder="Напр.: B-лімфоцит периферичної крові з експресією генів MS4A1 та CD79A">
+                <button type="button" class="btn" id="d3SearchBtn">Підсвітити</button>
+                <button type="button" class="btn-ghost" id="d3ResetBtn">Скинути</button>
+              </div>
+              <div id="d3SearchStatus" class="muted" style="margin-top:8px;"></div>
+            </div>
+            <div>
+              <h3>Linear Probe по 8 імунних лініях крові</h3>
+              <div class="row">
+                <label class="muted">Клітин/лінію (K):
+                  <select id="d3ProbeK">
+                    <option value="3">K = 3</option>
+                    <option value="5">K = 5</option>
+                    <option value="10" selected>K = 10</option>
+                    <option value="25">K = 25</option>
+                  </select>
+                </label>
+                <label class="muted">MRL:
+                  <select id="d3ProbeDim">
+                    <option value="768">768d</option>
+                    <option value="512">512d</option>
+                    <option value="256">256d</option>
+                  </select>
+                </label>
+                <button type="button" class="btn" id="d3ProbeBtn">Навчити</button>
+              </div>
+              <div id="d3ProbeOutput" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 id="d3MapTitle">2D UMAP 399 клітин крові (10x PBMC 3k)</h3>
+            <div class="canvas-wrap"><canvas id="d3Canvas" class="umap"></canvas></div>
+            <div class="legend" id="d3Legend"></div>
+          </div>
+          <div class="card">
+            <div id="d3RightPanel">
+              <h3>Інспектор клітини / ранжування популяцій</h3>
+              <p class="muted">Натисніть на точку на UMAP або виконайте текстовий пошук ліворуч.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Atlas Subpanel -->
+      <div id="researchImgBox" hidden>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h3 style="margin:0;">Публічні медичні атласи (MedMNIST+)</h3>
+            <div class="row" id="d2ModalityBtns"></div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="presets" id="d2TextPresets"></div>
+              <div class="row">
+                <input type="text" id="d2TextQuery" placeholder="Опис для пошуку зображень...">
+                <button type="button" class="btn" id="d2TextSearchBtn">Text → Image</button>
+              </div>
+            </div>
+            <div>
+              <div class="row">
+                <label class="muted">Few-Shot K:
+                  <select id="d2FewK">
+                    <option value="3">K = 3</option>
+                    <option value="5" selected>K = 5</option>
+                    <option value="10">K = 10</option>
+                    <option value="15">K = 15</option>
+                  </select>
+                </label>
+                <label class="muted">MRL:
+                  <select id="d2FewDim">
+                    <option value="768">768d</option>
+                    <option value="512">512d</option>
+                    <option value="256">256d</option>
+                  </select>
+                </label>
+                <button type="button" class="btn" id="d2FewBtn">Навчити Linear Probe</button>
+              </div>
+              <div id="d2FewOutput" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 id="d2ResultsTitle">Галерея (натисніть для пошуку схожих Image → Image)</h3>
+            <div id="d2SelectedBanner" style="margin-bottom:10px;"></div>
+            <div class="img-grid" id="d2Gallery"></div>
+          </div>
+          <div class="card">
+            <h3>2D UMAP простору зображень</h3>
+            <div class="canvas-wrap"><canvas id="d2Canvas" class="umap"></canvas></div>
+            <div class="legend" id="d2Legend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# === OS & Editors ===
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === Secrets, Env & Signing Certificates ===
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.keystore
+*.jks
+
+# === Python ===
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+
+# === Rust / Tauri / Frontend builds ===
+target/
+src-tauri/target/
+src-tauri/binaries/
+node_modules/
+dist/
+
+# === Local Runtime Data, Copyrighted Docs, User PDFs & Models ===
+# Downloaded PMC XMLs (incl. CC-BY-NC-ND / publisher copyright),
+# user-uploaded PDFs, MedMNIST/PBMC archives, and precomputed embeddings.
+data/
+models/
+*.npy
+*.npz
+*.gguf
+*.safetensors
+*.onnx
+*.bin
+*.sqlite
+*.sqlite3
+*.db
+
+# === Personal Delivery Bundles & Generated Presentation PDFs ===
+windows_delivery/
+docs/
+scripts/package_windows_delivery.py
+scripts/build_pdfs.py
+scripts/build_pdf4_comparison.py
+scripts/generate_figures.py
+scripts/collect_real_evidence.py
+*.pdf
+*.zip
+*.tar.gz
+*.tgz
+
+# === Release Installers & Logs ===
+*.dmg
+*.msi
+*.msix
+*.exe
+*.AppImage
+*.deb
+*.rpm
+*.log
