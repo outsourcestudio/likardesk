@@ -13,6 +13,7 @@ Desktop.ini
 # === Secrets, Env & Signing Certificates ===
 .env
 .env.*
+.licenses/
 *.pem
 *.key
 *.p12

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "packs": [
+    {
+      "pack_id": "hematology_hsct",
+      "file": "hematology_hsct.json",
+      "version": "1.0.0",
+      "specialty_uk": "Онкогематологія та ТГСК",
+      "specialty_ru": "Онкогематология и ТГСК",
+      "specialty_en": "Hematology-Oncology & HSCT",
+      "doc_count": 26,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 10,
+        "CC-BY-NC-4.0": 7,
+        "CC-BY-4.0": 9
+      }
+    },
+    {
+      "pack_id": "pediatric_palliative_nutrition",
+      "file": "pediatric_palliative_nutrition.json",
+      "version": "1.0.0",
+      "specialty_uk": "Дитяча паліативна допомога та розрахунок харчування",
+      "specialty_ru": "Детская паллиативная помощь и расчёт питания",
+      "specialty_en": "Pediatric Palliative Care & Clinical Nutrition",
+      "doc_count": 26,
+      "licenses": {
+        "CC-BY-4.0": 22,
+        "CC-BY-NC-4.0": 2,
+        "CC-BY-NC-ND-4.0": 2
+      }
+    },
+    {
+      "pack_id": "endocrinology",
+      "file": "endocrinology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Ендокринологія та діабетологія",
+      "specialty_ru": "Эндокринология и диабетология",
+      "specialty_en": "Endocrinology & Diabetology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-4.0": 11,
+        "CC-BY-NC-4.0": 14,
+        "CC-BY-NC-ND-4.0": 5
+      }
+    }
+  ]
+}
