@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>MedAtlas Offline — Локальна бібліотека доказових протоколів</title>
+  <title>MedAtlas Offline</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,87 +14,118 @@
         <div class="brand-mark" aria-hidden="true">M+</div>
         <div>
           <h1>MedAtlas Offline</h1>
-          <p class="subtitle">100% локальний пошуковик по ваших PDF та відкритих протоколах · 0 даних пацієнтів</p>
+          <p class="subtitle" data-i18n="app_subtitle">100% offline evidence-based library &amp; local AI · Zero patient data</p>
         </div>
       </div>
-      <div class="status-pills" role="status" aria-live="polite">
-        <span id="pill-engine" class="pill pill-muted">Рушій: перевірка…</span>
-        <span id="pill-embed" class="pill pill-muted">EmbeddingGemma: —</span>
-        <span id="pill-gen" class="pill pill-muted">MedGemma 2: —</span>
-        <span id="pill-docs" class="pill pill-accent">0 документів</span>
+      <div class="topbar-right">
+        <div class="lang-picker">
+          <label for="ui-lang-select" class="visually-hidden" data-i18n="lang_label">Language</label>
+          <select id="ui-lang-select" aria-label="Language"></select>
+        </div>
+        <div class="status-pills" role="status" aria-live="polite">
+          <span id="pill-engine" class="pill pill-muted">Engine: …</span>
+          <span id="pill-embed" class="pill pill-muted">EmbeddingGemma: —</span>
+          <span id="pill-gen" class="pill pill-muted">MedGemma 2: —</span>
+          <span id="pill-docs" class="pill pill-accent">0 docs</span>
+        </div>
       </div>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Розділи програми">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search">
-        Пошук і синтез
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library">
-        Бібліотека та пресети
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition">
-        Калькулятор харчування (педіатрія / паліатив)
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system">
-        Моделі та система
-      </button>
+    <nav class="tabs" role="tablist" aria-label="Application sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search" data-i18n="tab_search">Search &amp; Chat</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library" data-i18n="tab_library">Library &amp; Presets</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_nutrition">Nutrition Calculator (Pediatric / Palliative)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system" data-i18n="tab_system">Models &amp; System</button>
     </nav>
 
     <div id="global-banner" class="banner" hidden role="status" aria-live="polite"></div>
 
-    <!-- TAB 1: SEARCH & SYNTHESIS -->
+    <!-- TAB 1: SEARCH & CHAT -->
     <main id="panel-search" class="tab-panel active" role="tabpanel">
+      <!-- Explicit persistent missing-models callout on main screen -->
+      <section id="missing-models-card" class="card alert-card" hidden role="region" aria-live="polite">
+        <div class="alert-row">
+          <div>
+            <h2 id="missing-models-title" data-i18n="missing_banner_title">Local AI models are not downloaded yet</h2>
+            <p id="missing-models-desc" class="muted-small"></p>
+          </div>
+          <div class="alert-actions">
+            <button type="button" id="btn-banner-go-models" class="btn btn-primary btn-sm" data-i18n="btn_go_models">Open Models &amp; Download →</button>
+            <button type="button" id="btn-banner-switch-search" class="btn btn-secondary btn-sm" hidden data-i18n="btn_switch_search">Switch to Citation Search (ready now)</button>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <search>
-          <form id="search-form" class="search-form">
-            <div class="field">
-              <label for="search-input">Клінічний або науковий запит (українською, російською або англійською)</label>
+          <form id="search-form" class="search-form" novalidate>
+            <fieldset class="mode-fieldset">
+              <legend data-i18n="mode_label">Working Mode</legend>
+              <div class="mode-grid">
+                <label class="mode-option">
+                  <input type="radio" name="work_mode" value="combined" checked>
+                  <div class="mode-body">
+                    <span class="mode-title" data-i18n="mode_combined">Combined (Best · Default)</span>
+                    <span class="muted-small" data-i18n="mode_combined_desc">Finds exact quotes in your library via EmbeddingGemma, then synthesizes a grounded answer with MedGemma 2.</span>
+                  </div>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="work_mode" value="search">
+                  <div class="mode-body">
+                    <span class="mode-title" data-i18n="mode_search">Citation Search Only</span>
+                    <span class="muted-small" data-i18n="mode_search_desc">Instant verbatim excerpts from your protocols &amp; PDFs via EmbeddingGemma. 0% hallucinations, runs on 8 GB RAM.</span>
+                  </div>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="work_mode" value="chat">
+                  <div class="mode-body">
+                    <span class="mode-title" data-i18n="mode_chat">MedGemma 2 Chat</span>
+                    <span class="muted-small" data-i18n="mode_chat_desc">Direct offline biomedical Q&amp;A with MedGemma 2 (general knowledge, not bound to local files).</span>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field" style="margin-top: 12px;">
+              <label for="search-input" data-i18n="search_label">Clinical or literature query (any language)</label>
               <div class="search-row">
                 <input
                   type="search"
                   id="search-input"
                   name="query"
-                  placeholder="Напр.: профілактика РТПХ PTCy, розрахунок калорій при ДЦП GMFCS V, критерії ДКА, дозування левотироксину…"
+                  data-i18n-placeholder="search_placeholder"
+                  placeholder="e.g. PTCy GVHD prophylaxis, cerebral palsy GMFCS V energy calculation, DKA criteria, levothyroxine dosing…"
                   autocorrect="off"
                   enterkeyhint="search"
                   required
                 >
-                <button type="submit" id="btn-search" class="btn btn-primary">Знайти цитати</button>
-                <button type="button" id="btn-rag" class="btn btn-secondary">Синтез (MedGemma 2)</button>
+                <button type="submit" id="btn-run-query" class="btn btn-primary" data-i18n="btn_run_combined">Search &amp; Synthesize</button>
               </div>
             </div>
 
-            <div class="filters-grid">
+            <div id="search-filters-row" class="filters-grid">
               <div class="field-inline">
-                <label for="filter-scope">Джерела пошуку</label>
+                <label for="filter-scope" data-i18n="filter_scope">Sources</label>
                 <select id="filter-scope" name="scope">
-                  <option value="all">Уся локальна бібліотека</option>
-                  <option value="__user__">Тільки мої завантажені PDF / файли</option>
+                  <option value="all">Entire local library</option>
+                  <option value="__user__">Only my uploaded PDFs / files</option>
                 </select>
               </div>
               <div class="field-inline">
-                <label for="filter-prefix">Task-префікс Google</label>
+                <label for="filter-prefix" data-i18n="filter_prefix">Google Task Prefix</label>
                 <select id="filter-prefix" name="prefix">
-                  <option value="clinical_guideline">Clinical Guideline (протоколи)</option>
+                  <option value="clinical_guideline">Clinical Guideline</option>
                   <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
                   <option value="treatment_plan">Treatment Plan</option>
-                  <option value="search_result">Загальний пошук</option>
+                  <option value="search_result">General Search</option>
                 </select>
               </div>
               <div class="field-inline">
-                <label for="filter-mrl">Matryoshka розмірність</label>
+                <label for="filter-mrl" data-i18n="filter_mrl">Matryoshka Dimension</label>
                 <select id="filter-mrl" name="mrl">
-                  <option value="768">768d (максимальна точність)</option>
-                  <option value="512">512d (баланс)</option>
-                  <option value="256">256d (компактна)</option>
-                </select>
-              </div>
-              <div class="field-inline">
-                <label for="filter-lang">Мова синтезу</label>
-                <select id="filter-lang" name="lang">
-                  <option value="uk">Українська</option>
-                  <option value="ru">Русский</option>
-                  <option value="en">English</option>
+                  <option value="768">768d (max precision)</option>
+                  <option value="512">512d (balanced)</option>
+                  <option value="256">256d (compact)</option>
                 </select>
               </div>
             </div>
@@ -102,25 +133,32 @@
         </search>
       </section>
 
+      <!-- Actionable guard shown when user tries to run a query without required models or docs -->
+      <section id="query-guard-card" class="card alert-card" hidden role="status" aria-live="polite">
+        <h2 id="query-guard-title"></h2>
+        <p id="query-guard-desc" class="muted-small"></p>
+        <div id="query-guard-actions" class="preset-actions"></div>
+      </section>
+
       <section id="rag-card" class="card rag-card" hidden>
         <div class="card-head">
-          <h2>Аналітичний синтез MedGemma 2 (строго за знайденими джерелами)</h2>
+          <h2 id="rag-card-title" data-i18n="answer_title_combined">MedGemma 2 Evidence Synthesis</h2>
           <span id="rag-meta" class="muted-small"></span>
         </div>
         <div id="rag-output" class="rag-output"></div>
-        <p class="disclaimer-inline">
-          Довідковий синтез наукової літератури. Не є клінічним призначенням або медичним виробом — перевіряйте кожне твердження за першоджерелами нижче.
+        <p class="disclaimer-inline" data-i18n="answer_disclaimer">
+          Reference literature summary only — not a medical device or clinical prescription.
         </p>
       </section>
 
-      <section class="card">
+      <section id="citations-card" class="card">
         <div class="card-head">
-          <h2>Дослівні цитати з локальної бібліотеки (0% галюцинацій)</h2>
-          <span id="search-meta" class="muted-small">Введіть запит вище або додайте документи на вкладці «Бібліотека та пресети».</span>
+          <h2 data-i18n="citations_title">Verbatim Citations from Local Library (0% hallucinations)</h2>
+          <span id="search-meta" class="muted-small" data-i18n="citations_hint">Enter a query above or add documents in “Library &amp; Presets”.</span>
         </div>
         <div id="search-results" class="results-list">
           <div class="empty-state">
-            <p>Бібліотека готова до офлайн-пошуку. Ви можете одразу завантажити власні PDF (накази МОЗ, СОПи, гайдлайни) без вибору спеціальності, або підключити готові пресети.</p>
+            <p data-i18n="empty_library_hint">Ready for offline work. Upload your own PDFs without choosing a specialty, or install optional specialty presets.</p>
           </div>
         </div>
       </section>
@@ -131,14 +169,14 @@
       <section class="card upload-card">
         <div class="card-head">
           <div>
-            <h2>1. Додати власні документи (спеціальність обирати не обов'язково)</h2>
-            <p class="muted-small">Файли PDF, TXT або MD індексуються локально на вашому ПК та нікуди не відправляються. Працює навіть без інтернету.</p>
+            <h2 data-i18n="lib_own_title">1. Add Your Own Documents (no specialty required)</h2>
+            <p class="muted-small" data-i18n="lib_own_desc">PDF, TXT, or MD files are indexed locally on your computer and never leave your device. Works completely offline.</p>
           </div>
-          <button type="button" id="btn-pick-files" class="btn btn-primary">Обрати PDF / TXT / MD…</button>
+          <button type="button" id="btn-pick-files" class="btn btn-primary" data-i18n="btn_pick_files">Choose PDF / TXT / MD…</button>
         </div>
         <div id="dropzone" class="dropzone" tabindex="0">
-          <strong>Перетягніть PDF, TXT або MD файли сюди</strong>
-          <span class="muted-small">Накази МОЗ, лікарняні СОПи, протоколи NCCN/ESMO, методички, власні нотатки</span>
+          <strong data-i18n="drop_title">Drag &amp; drop PDF, TXT, or MD files here</strong>
+          <span class="muted-small" data-i18n="drop_sub">Local Ministry guidelines, hospital SOPs, NCCN/ESMO PDFs, textbooks, notes</span>
         </div>
         <div id="import-status" class="progress-box" hidden></div>
       </section>
@@ -146,16 +184,13 @@
       <section class="card">
         <div class="card-head">
           <div>
-            <h2>2. Готові пресети відкритих протоколів (опціонально)</h2>
-            <p class="muted-small">
-              Тексти статей не вшиті в програму: при натисканні «Встановити пресет» програма завантажує відкриті JATS XML напряму з
-              <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> та індексує їх локально. Можна поєднувати кілька пресетів.
-            </p>
+            <h2 data-i18n="lib_presets_title">2. Ready-Made Specialty Presets (optional)</h2>
+            <p class="muted-small" data-i18n="lib_presets_desc">Article texts are NOT bundled. Clicking “Install Preset” downloads open-access JATS XML directly from Europe PMC and indexes them locally.</p>
           </div>
         </div>
         <div id="pack-progress-box" class="progress-box" hidden>
           <div class="progress-head">
-            <strong id="pack-progress-title">Завантаження пресету…</strong>
+            <strong id="pack-progress-title">Downloading preset…</strong>
             <span id="pack-progress-count" class="muted-small"></span>
           </div>
           <progress id="pack-progress-bar" max="100" value="0"></progress>
@@ -166,22 +201,22 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>3. Проіндексовані документи у вашій локальній базі</h2>
+          <h2 data-i18n="lib_table_title">3. Indexed Documents in Your Local Library</h2>
           <span id="docs-count-label" class="muted-small"></span>
         </div>
         <div class="table-wrap">
           <table class="docs-table">
             <thead>
               <tr>
-                <th>Документ</th>
-                <th>Джерело / Пресет</th>
-                <th>Ліцензія</th>
-                <th>Фрагментів</th>
-                <th>Дії</th>
+                <th data-i18n="col_doc">Document</th>
+                <th data-i18n="col_source">Source / Preset</th>
+                <th data-i18n="col_license">License</th>
+                <th data-i18n="col_chunks">Chunks</th>
+                <th data-i18n="col_actions">Actions</th>
               </tr>
             </thead>
             <tbody id="docs-tbody">
-              <tr><td colspan="5" class="muted-small">Поки немає проіндексованих документів.</td></tr>
+              <tr><td colspan="5" class="muted-small" data-i18n="empty_docs_row">No indexed documents yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -193,75 +228,73 @@
       <section class="card">
         <div class="card-head">
           <div>
-            <h2>Калькулятор розрахунку харчування (педіатрія та дитячий паліатив)</h2>
-            <p class="muted-small">
-              Детермінований офлайн-розрахунок за доказовими рівняннями (Schofield, ESPGHAN для неврологічних порушень, Krick, Stevenson, Holliday-Segar) — <strong>без арифметики LLM</strong>.
-            </p>
+            <h2 data-i18n="calc_title">Pediatric &amp; Palliative Nutrition Calculator</h2>
+            <p class="muted-small" data-i18n="calc_desc">Deterministic offline calculation based on published equations (Schofield, ESPGHAN, Krick, Stevenson, Holliday-Segar) — zero LLM math.</p>
           </div>
         </div>
 
         <form id="calc-form" class="calc-grid">
           <div class="field">
-            <label for="calc-age">Вік дитини (років)</label>
+            <label for="calc-age" data-i18n="calc_age">Age (years)</label>
             <input type="number" id="calc-age" name="age" min="0.1" max="18" step="0.1" value="6" required>
           </div>
           <div class="field">
-            <label for="calc-sex">Стать</label>
+            <label for="calc-sex" data-i18n="calc_sex">Sex</label>
             <select id="calc-sex" name="sex">
-              <option value="m">Хлопчик</option>
-              <option value="f">Дівчинка</option>
+              <option value="m" data-i18n="calc_boy">Male</option>
+              <option value="f" data-i18n="calc_girl">Female</option>
             </select>
           </div>
           <div class="field">
-            <label for="calc-weight">Маса тіла (кг)</label>
+            <label for="calc-weight" data-i18n="calc_weight">Weight (kg)</label>
             <input type="number" id="calc-weight" name="weight" min="2" max="120" step="0.1" value="16" required>
           </div>
           <div class="field">
-            <label for="calc-height">Зріст (см) — або залиште порожнім при контрактурах</label>
+            <label for="calc-height" data-i18n="calc_height">Height (cm) — leave blank if contractures</label>
             <input type="number" id="calc-height" name="height" min="45" max="200" step="0.5" value="108">
           </div>
           <div class="field">
-            <label for="calc-tibia">Довжина гомілки (см, за Stevenson — опціонально)</label>
-            <input type="number" id="calc-tibia" name="tibia" min="10" max="55" step="0.1" placeholder="Якщо зріст неможливо виміряти">
+            <label for="calc-tibia" data-i18n="calc_tibia">Tibial length (cm, Stevenson — optional)</label>
+            <input type="number" id="calc-tibia" name="tibia" min="10" max="55" step="0.1">
           </div>
           <div class="field">
-            <label for="calc-gmfcs">Мобільність / GMFCS</label>
+            <label for="calc-gmfcs" data-i18n="calc_gmfcs">Mobility / GMFCS</label>
             <select id="calc-gmfcs" name="gmfcs">
-              <option value="non_ambulatory">Неходяча дитина (GMFCS IV–V / лежача)</option>
-              <option value="wheelchair">Коляска / обмежена активність (GMFCS III–IV)</option>
-              <option value="ambulatory">Ходяча дитина (GMFCS I–II)</option>
+              <option value="non_ambulatory" data-i18n="calc_gmfcs_non">Non-ambulatory (GMFCS IV–V / bedridden)</option>
+              <option value="wheelchair" data-i18n="calc_gmfcs_wc">Wheelchair / limited mobility (GMFCS III–IV)</option>
+              <option value="ambulatory" data-i18n="calc_gmfcs_amb">Ambulatory (GMFCS I–II)</option>
             </select>
           </div>
           <div class="field">
-            <label for="calc-tone">М'язовий тонус (для формули Krick)</label>
+            <label for="calc-tone" data-i18n="calc_tone">Muscle tone (Krick equation)</label>
             <select id="calc-tone" name="tone">
-              <option value="0.9">Знижений (гіпотонія, ×0.9)</option>
-              <option value="1.0">Нормальний (×1.0)</option>
-              <option value="1.1" selected>Підвищений / спастика (×1.1)</option>
+              <option value="0.9" data-i18n="calc_tone_hypo">Decreased / hypotonia (×0.9)</option>
+              <option value="1.0" data-i18n="calc_tone_norm">Normal (×1.0)</option>
+              <option value="1.1" selected data-i18n="calc_tone_spastic">Increased / spasticity (×1.1)</option>
             </select>
           </div>
           <div class="field">
-            <label for="calc-density">Калорійність суміші (ккал/мл)</label>
+            <label for="calc-density" data-i18n="calc_density">Formula density (kcal/mL)</label>
             <select id="calc-density" name="density">
-              <option value="0.75">0.75 ккал/мл (низькокалорійна з повним профілем мікронутрієнтів)</option>
-              <option value="1.0" selected>1.0 ккал/мл (стандартна педіатрична)</option>
-              <option value="1.2">1.2 ккал/мл</option>
-              <option value="1.5">1.5 ккал/мл (гіперкалорійна при обмеженні рідини)</option>
+              <option value="0.75">0.75 kcal/mL</option>
+              <option value="1.0" selected>1.0 kcal/mL</option>
+              <option value="1.2">1.2 kcal/mL</option>
+              <option value="1.5">1.5 kcal/mL</option>
             </select>
           </div>
           <div class="field">
-            <label for="calc-boluses">Кількість болюсів на добу</label>
+            <label for="calc-boluses" data-i18n="calc_boluses">Bolus feeds per day</label>
             <input type="number" id="calc-boluses" name="boluses" min="3" max="10" step="1" value="5" required>
           </div>
           <div class="field calc-actions">
-            <button type="submit" class="btn btn-primary">Розрахувати орієнтири</button>
+            <button type="submit" class="btn btn-primary" data-i18n="btn_calc">Calculate Estimates</button>
           </div>
         </form>
 
         <div id="calc-results" class="calc-results" hidden></div>
 
-        <p class="disclaimer-inline">
-          Усі формули дають лише <strong>стартову оцінку</strong>. У дитячому паліативі головний критерій — комфорт дитини (відсутність блювання, рефлюксу, болю, перевантаження рідиною) та динаміка антропометрії кожні 3–6 місяців.
+        <p class="disclaimer-inline" data-i18n="calc_disclaimer">
+          All formulas provide a starting estimate only. Prioritize child comfort and reassess every 3–6 months.
         </p>
       </section>
     </main>
@@ -270,8 +303,11 @@
     <main id="panel-system" class="tab-panel" role="tabpanel" hidden>
       <section class="card">
         <div class="card-head">
-          <h2>Діагностика комп'ютера та локального AI-рушія</h2>
-          <button type="button" id="btn-start-engine" class="btn btn-secondary">Запустити / Оновити рушій</button>
+          <h2 data-i18n="sys_hw_title">Computer Diagnostics &amp; Local AI Engine</h2>
+          <div class="preset-actions">
+            <button type="button" id="btn-reopen-wizard" class="btn btn-secondary" data-i18n="btn_open_wizard">Setup Wizard</button>
+            <button type="button" id="btn-start-engine" class="btn btn-secondary" data-i18n="btn_start_engine">Start / Refresh Engine</button>
+          </div>
         </div>
         <div id="hardware-box" class="info-grid"></div>
       </section>
@@ -279,14 +315,14 @@
       <section class="card">
         <div class="card-head">
           <div>
-            <h2>Локальні моделі Google HAI-DEF (завантажуються 1 раз напряму з публічного реєстру)</h2>
-            <p class="muted-small">Після завантаження додаток працює 100% без інтернету. Не потребує облікового запису Hugging Face.</p>
+            <h2 data-i18n="sys_models_title">Local Google HAI-DEF Models</h2>
+            <p class="muted-small" data-i18n="sys_models_desc">After downloading, the app works 100% without internet. No Hugging Face login required.</p>
           </div>
         </div>
 
         <div id="model-pull-box" class="progress-box" hidden>
           <div class="progress-head">
-            <strong id="model-pull-title">Завантаження моделі…</strong>
+            <strong id="model-pull-title">Downloading model…</strong>
             <span id="model-pull-pct" class="muted-small">0%</span>
           </div>
           <progress id="model-pull-bar" max="100" value="0"></progress>
@@ -299,69 +335,185 @@
               <h3>EmbeddingGemma for Biomedicine</h3>
               <span id="badge-biomed" class="pill pill-muted">—</span>
             </div>
-            <p class="muted-small"><strong>~1.4 ГБ</strong> · Працює на будь-якому ПК від 8 ГБ RAM (CPU/GPU). Забезпечує миттєвий крос-мовний пошук цитат з 0% галюцинацій.</p>
-            <button type="button" class="btn btn-primary btn-pull-model" data-model="embeddinggemma-biomed">
-              Завантажити embeddinggemma-biomed
+            <p class="muted-small"><strong>~1.4 GB</strong> · Runs on any 8 GB+ RAM PC (CPU/GPU). Powers Citation Search, Combined retrieval, and local PDF/preset indexing.</p>
+            <button type="button" class="btn btn-primary btn-pull-model" data-model="embeddinggemma-biomed" data-i18n="btn_download_embed">
+              Download embeddinggemma-biomed (~1.4 GB)
             </button>
           </div>
 
           <div class="model-card">
             <div class="model-head">
-              <h3>MedGemma 2 E4B (опціонально)</h3>
+              <h3>MedGemma 2 E4B</h3>
               <span id="badge-medgemma2" class="pill pill-muted">—</span>
             </div>
-            <p class="muted-small"><strong>~7.5 ГБ</strong> · Рекомендовано для ПК від 16 ГБ RAM (Mac Apple Silicon або GPU). Додає структурований синтез відповіді за знайденими цитатами.</p>
-            <button type="button" class="btn btn-secondary btn-pull-model" data-model="medgemma2">
-              Завантажити medgemma2
+            <p class="muted-small"><strong>~7.5 GB</strong> · Recommended for 16 GB+ RAM / Apple Silicon / GPU. Powers Combined grounded synthesis and MedGemma 2 Direct Chat.</p>
+            <button type="button" class="btn btn-secondary btn-pull-model" data-model="medgemma2" data-i18n="btn_download_gen">
+              Download medgemma2 (~7.5 GB)
             </button>
           </div>
         </div>
       </section>
 
       <section class="card">
-        <h2>Ліцензії та юридична чистота (Open-Source)</h2>
+        <h2 data-i18n="sys_legal_title">Open-Source Licenses &amp; Legal Notice</h2>
         <ul class="legal-list">
-          <li><strong>Код додатку MedAtlas Offline:</strong> Apache License 2.0 (без AGPL-бібліотек).</li>
-          <li><strong>Локальний AI-рушій:</strong> Ollama (MIT License), запускається ізольовано локально.</li>
-          <li><strong>Моделі Google (<code>embeddinggemma-biomed</code>, <code>medgemma2</code>):</strong> поширюються за умовами <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">Google HAI-DEF Terms of Use</a> та <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>. Не призначені для прямої діагностики чи призначення лікування без лікаря.</li>
-          <li><strong>Відкриті клінічні протоколи:</strong> завантажуються користувачем напряму з <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> під індивідуальними ліцензіями Creative Commons, зазначеними для кожного документа.</li>
+          <li><strong>MedAtlas Offline Source Code:</strong> Apache License 2.0 (zero AGPL dependencies).</li>
+          <li><strong>Local AI Engine:</strong> Ollama (MIT License).</li>
+          <li><strong>Google Models (<code>embeddinggemma-biomed</code>, <code>medgemma2</code>):</strong> Governed by <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">Google HAI-DEF Terms of Use</a> and <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>. Not a pre-certified medical device.</li>
+          <li><strong>Open-Access Clinical Guidelines:</strong> Fetched directly from <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> under each article's individual Creative Commons license.</li>
         </ul>
       </section>
     </main>
   </div>
 
-  <!-- NATIVE MODAL 1: HAI-DEF ONBOARDING -->
-  <dialog id="dialog-haidef" aria-labelledby="haidef-title" closedby="none">
-    <h1 id="haidef-title">Ласкаво просимо до MedAtlas Offline</h1>
-    <p>
-      Це безкоштовний open-source офлайн-пошуковик по доказах із наукової літератури та ваших власних PDF-документів.
-    </p>
-    <ul class="legal-list">
-      <li><strong>100% приватність:</strong> програма не збирає телеметрію, не зберігає персональні дані пацієнтів (PHI) і після завантаження моделей працює без інтернету.</li>
-      <li><strong>Не є медичним виробом (SaMD):</strong> додаток призначений виключно для швидкого пошуку цитат і систематизації джерел; усі клінічні рішення приймає лікар.</li>
-      <li><strong>Моделі Google HAI-DEF:</strong> використовуючи <code>embeddinggemma-biomed</code> та <code>medgemma2</code>, ви погоджуєтесь із <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">HAI-DEF Terms of Use</a> та <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>.</li>
-      <li><strong>Свобода вибору:</strong> обирати спеціальність не обов'язково — ви можете одразу завантажити власні PDF або скористатися готовими пресетами.</li>
-    </ul>
-    <form id="haidef-form" method="dialog" class="dialog-actions">
-      <div class="checkbox-row">
-        <input type="checkbox" id="haidef-check" required>
-        <label for="haidef-check">Я розумію, що це довідковий інструмент, і приймаю умови Google HAI-DEF</label>
+  <!-- NATIVE MODAL 1: 3-STEP ONBOARDING WIZARD -->
+  <dialog id="dialog-onboarding" class="wizard-dialog" aria-labelledby="ob-main-title" closedby="none">
+    <div class="wizard-top">
+      <nav class="wizard-steps" aria-label="Onboarding progress">
+        <ol class="step-pills">
+          <li id="ob-pill-1" class="step-pill active" aria-current="step">1</li>
+          <li id="ob-pill-2" class="step-pill">2</li>
+          <li id="ob-pill-3" class="step-pill">3</li>
+        </ol>
+        <span id="ob-step-label" class="muted-small">Step 1 of 3</span>
+      </nav>
+      <div class="lang-picker">
+        <label for="ob-lang-select" class="visually-hidden" data-i18n="lang_label">Language</label>
+        <select id="ob-lang-select" aria-label="Language"></select>
       </div>
-      <button type="submit" id="btn-accept-haidef" class="btn btn-primary" autofocus>Продовжити до програми</button>
-    </form>
+    </div>
+
+    <!-- STEP 1: WHAT THIS APP IS + 3 MODES + HAI-DEF -->
+    <section id="ob-step-1" class="ob-step">
+      <h1 id="ob-main-title" tabindex="-1" data-i18n="ob_s1_title">Welcome to MedAtlas Offline</h1>
+      <p data-i18n="ob_s1_intro">A free, 100% offline clinical literature &amp; PDF workspace for physicians. Zero cloud tracking, zero patient data (PHI).</p>
+
+      <h2 class="ob-subhead" data-i18n="ob_s1_modes_heading">3 Ways to Work Inside the App:</h2>
+      <div class="ob-modes-list">
+        <div class="ob-mode-item ob-mode-best">
+          <strong data-i18n="mode_combined">Combined (Best · Default)</strong>
+          <span class="muted-small" data-i18n="mode_combined_desc">Finds exact quotes in your library via EmbeddingGemma, then synthesizes a grounded answer with MedGemma 2.</span>
+        </div>
+        <div class="ob-mode-item">
+          <strong data-i18n="mode_search">Citation Search Only</strong>
+          <span class="muted-small" data-i18n="mode_search_desc">Instant verbatim excerpts from your protocols &amp; PDFs via EmbeddingGemma. 0% hallucinations, runs on 8 GB RAM.</span>
+        </div>
+        <div class="ob-mode-item">
+          <strong data-i18n="mode_chat">MedGemma 2 Chat</strong>
+          <span class="muted-small" data-i18n="mode_chat_desc">Direct offline biomedical Q&amp;A with MedGemma 2.</span>
+        </div>
+      </div>
+
+      <div class="ob-legal-box">
+        <div class="checkbox-row">
+          <input type="checkbox" id="ob-haidef-check" required>
+          <label for="ob-haidef-check">
+            <span data-i18n="ob_s1_agree">I understand this is a reference tool (not a medical device) and accept the Google HAI-DEF Terms of Use &amp; Prohibited Use Policy.</span>
+            (<a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">HAI-DEF Terms</a> · <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Policy</a>)
+          </label>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <span></span>
+        <button type="button" id="ob-next-1" class="btn btn-primary" autofocus data-i18n="btn_next">Next →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: WHY DOWNLOAD THE 2 LOCAL MODELS (EXPLICIT DOWNLOAD + SKIP) -->
+    <section id="ob-step-2" class="ob-step" hidden>
+      <h1 id="ob-s2-heading" tabindex="-1" data-i18n="ob_s2_title">Download Local AI Models (Why &amp; How Much Space)</h1>
+      <p data-i18n="ob_s2_why">To work completely offline without sending your queries or PDFs to any server, two compact AI models are stored locally on your computer. You only download them once:</p>
+
+      <div id="ob-hw-hint" class="muted-small ob-hw-hint"></div>
+
+      <div class="models-grid">
+        <div class="model-card">
+          <div class="model-head">
+            <h3>1. embeddinggemma-biomed</h3>
+            <span id="ob-badge-biomed" class="pill pill-muted">—</span>
+          </div>
+          <p class="muted-small"><strong>~1.4 GB</strong> · Citation Search, Combined retrieval &amp; local PDF indexing (8 GB+ RAM).</p>
+          <button type="button" class="btn btn-primary btn-sm ob-pull-btn" data-model="embeddinggemma-biomed" data-i18n="btn_download_embed">
+            Download embeddinggemma-biomed (~1.4 GB)
+          </button>
+        </div>
+
+        <div class="model-card">
+          <div class="model-head">
+            <h3>2. medgemma2</h3>
+            <span id="ob-badge-gen" class="pill pill-muted">—</span>
+          </div>
+          <p class="muted-small"><strong>~7.5 GB</strong> · Combined evidence synthesis &amp; direct MedGemma 2 Chat (16 GB+ RAM recommended).</p>
+          <button type="button" class="btn btn-secondary btn-sm ob-pull-btn" data-model="medgemma2" data-i18n="btn_download_gen">
+            Download medgemma2 (~7.5 GB)
+          </button>
+        </div>
+      </div>
+
+      <div class="ob-both-row">
+        <button type="button" id="ob-pull-both" class="btn btn-primary" data-i18n="btn_download_both">Download both models (~8.9 GB)</button>
+      </div>
+
+      <div id="ob-pull-box" class="progress-box" hidden>
+        <div class="progress-head">
+          <strong id="ob-pull-title">Downloading…</strong>
+          <span id="ob-pull-pct" class="muted-small">0%</span>
+        </div>
+        <progress id="ob-pull-bar" max="100" value="0"></progress>
+        <div id="ob-pull-status" class="muted-small"></div>
+      </div>
+
+      <p class="muted-small" data-i18n="ob_s2_disk_note">Total disk space: ~1.4 GB (Search only) or ~8.9 GB (Combined + Chat). You can skip this step and download them later in “Models &amp; System”.</p>
+
+      <div class="wizard-footer">
+        <button type="button" id="ob-back-2" class="btn btn-secondary" data-i18n="btn_back">← Back</button>
+        <div class="preset-actions">
+          <button type="button" id="ob-skip-2" class="btn btn-secondary" data-i18n="btn_skip">Skip for now →</button>
+          <button type="button" id="ob-next-2" class="btn btn-primary" data-i18n="btn_next">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: OPTIONAL SPECIALTY PRESETS + YOUR OWN SOURCES -->
+    <section id="ob-step-3" class="ob-step" hidden>
+      <h1 id="ob-s3-heading" tabindex="-1" data-i18n="ob_s3_title">Optional Specialty Presets &amp; Your Own PDFs</h1>
+      <p data-i18n="ob_s3_explain">Choosing a specialty is NOT required! You can drag &amp; drop your own PDF/TXT/MD protocols at any time — even offline. Or pick any ready-made open-access preset below:</p>
+
+      <p id="ob-s3-embed-warn" class="banner" hidden data-i18n="ob_s3_need_embed">
+        Note: Download embeddinggemma-biomed first (Step 2 or “Models &amp; System”) to install &amp; index presets.
+      </p>
+
+      <div id="ob-pack-progress" class="progress-box" hidden>
+        <div class="progress-head">
+          <strong id="ob-pack-title">Installing preset…</strong>
+          <span id="ob-pack-count" class="muted-small"></span>
+        </div>
+        <progress id="ob-pack-bar" max="100" value="0"></progress>
+        <div id="ob-pack-detail" class="muted-small"></div>
+      </div>
+
+      <div id="ob-presets-grid" class="presets-grid"></div>
+
+      <div class="wizard-footer">
+        <button type="button" id="ob-back-3" class="btn btn-secondary" data-i18n="btn_back">← Back</button>
+        <button type="button" id="ob-finish" class="btn btn-primary" data-i18n="btn_finish">Finish &amp; Open App</button>
+      </div>
+    </section>
   </dialog>
 
   <!-- NATIVE MODAL 2: OFFLINE DOCUMENT READER -->
   <dialog id="dialog-reader" aria-labelledby="reader-title" closedby="any">
     <div class="reader-header">
-      <h1 id="reader-title">Перегляд документа</h1>
+      <h1 id="reader-title" data-i18n="reader_title">Document Reader</h1>
       <form method="dialog">
-        <button type="submit" class="btn btn-secondary" autofocus>Закрити</button>
+        <button type="submit" class="btn btn-secondary" autofocus data-i18n="btn_close">Close</button>
       </form>
     </div>
     <div id="reader-body" class="reader-body"></div>
   </dialog>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

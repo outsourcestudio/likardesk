@@ -73,6 +73,8 @@ pub struct AppOverview {
     pub engine: EngineStatus,
     pub stats: LibraryStats,
     pub hai_def_accepted: bool,
+    pub onboarding_completed: bool,
+    pub ui_lang: String,
     pub packs: Vec<PackIndexEntry>,
 }
 
@@ -109,6 +111,33 @@ pub struct RagResponse {
     pub answer: String,
     pub elapsed_ms: u128,
     pub hits: Vec<SearchHit>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DirectChatResponse {
+    pub query: String,
+    pub answer: String,
+    pub elapsed_ms: u128,
+}
+
+fn lang_code_to_name(code: &str) -> &'static str {
+    match code {
+        "uk" => "Ukrainian",
+        "fr" => "French",
+        "es" => "Spanish",
+        "de" => "German",
+        "it" => "Italian",
+        "cs" => "Czech",
+        "bg" => "Bulgarian",
+        "pl" => "Polish",
+        "tr" => "Turkish",
+        "pt" => "Portuguese",
+        "zh-CN" | "zh" => "Simplified Chinese",
+        "ja" => "Japanese",
+        "th" => "Thai",
+        "id" => "Indonesian",
+        _ => "English",
+    }
 }
 
 fn locate_packs_dir(resource_dir: Option<&PathBuf>) -> Option<PathBuf> {
@@ -160,12 +189,16 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
     let engine = state.engine.status().await;
     let stats = state.db.stats()?;
     let hai_def_accepted = state.db.get_setting("hai_def_accepted").as_deref() == Some("true");
+    let onboarding_completed = state.db.get_setting("onboarding_completed").as_deref() == Some("true");
+    let ui_lang = state.db.get_setting("ui_lang").unwrap_or_else(|| "en".to_string());
     let packs = load_pack_index(state.resource_dir.as_ref()).unwrap_or_default();
     Ok(AppOverview {
         hardware,
         engine,
         stats,
         hai_def_accepted,
+        onboarding_completed,
+        ui_lang,
         packs,
     })
 }
@@ -174,6 +207,18 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
 async fn accept_hai_def(state: State<'_, AppState>) -> Result<bool, String> {
     state.db.set_setting("hai_def_accepted", "true")?;
     Ok(true)
+}
+
+#[tauri::command]
+async fn complete_onboarding(state: State<'_, AppState>) -> Result<bool, String> {
+    state.db.set_setting("onboarding_completed", "true")?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn set_ui_lang(state: State<'_, AppState>, lang: String) -> Result<String, String> {
+    state.db.set_setting("ui_lang", &lang)?;
+    Ok(lang)
 }
 
 #[tauri::command]
@@ -583,9 +628,10 @@ async fn synthesize_rag(
         ));
     }
 
+    let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
     let answer = state
         .engine
-        .chat_rag(&query, &ctx, lang.as_deref().unwrap_or("uk"))
+        .chat_rag(&query, &ctx, lang_name)
         .await?;
 
     Ok(RagResponse {
@@ -593,6 +639,30 @@ async fn synthesize_rag(
         answer,
         elapsed_ms: t0.elapsed().as_millis(),
         hits: search_res.hits,
+    })
+}
+
+#[tauri::command]
+async fn chat_direct(
+    state: State<'_, AppState>,
+    query: String,
+    lang: Option<String>,
+) -> Result<DirectChatResponse, String> {
+    let q_trimmed = query.trim();
+    if q_trimmed.is_empty() {
+        return Err("Empty query.".to_string());
+    }
+    let eng = state.engine.status().await;
+    if !eng.engine_running || !eng.medgemma2_available {
+        return Err("MODEL_MISSING:medgemma2".to_string());
+    }
+    let t0 = std::time::Instant::now();
+    let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
+    let answer = state.engine.chat_direct(q_trimmed, lang_name).await?;
+    Ok(DirectChatResponse {
+        query: q_trimmed.to_string(),
+        answer,
+        elapsed_ms: t0.elapsed().as_millis(),
     })
 }
 
@@ -631,6 +701,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_overview,
             accept_hai_def,
+            complete_onboarding,
+            set_ui_lang,
             start_engine,
             pull_model,
             get_pack_details,
@@ -641,7 +713,8 @@ pub fn run() {
             get_document,
             delete_document,
             search_library,
-            synthesize_rag
+            synthesize_rag,
+            chat_direct
         ])
         .build(tauri::generate_context!())
         .expect("error while building MedAtlas Offline");

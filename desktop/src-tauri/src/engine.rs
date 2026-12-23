@@ -385,33 +385,20 @@ impl EngineManager {
         &self,
         query: &str,
         context_blocks: &str,
-        lang: &str,
+        lang_name: &str,
     ) -> Result<String, String> {
-        let system_prompt = if lang == "ru" {
-            "Ты — локальный оффлайн-аналитик доказательной медицины для врачей. Отвечай на РУССКОМ языке, строго, кратко и структурированно.\n\
-            СТРОГИЕ ПРАВИЛА:\n\
-            1. Опирайся ИСКЛЮЧИТЕЛЬНО на предоставленные фрагменты из локальной библиотеки. Не выдумывай дозировок, критериев или фактов, которых нет в тексте.\n\
-            2. НЕ выдавай индивидуальных клинических назначений пациенту — лишь систематизируй доказательства из источников.\n\
-            3. Указывай название источника/протокола (и страницу/раздел) в квадратных скобках после каждого утверждения.\n\
-            4. Заверши коротким разделом «Пробелы и ограничения найденных фрагментов»."
-        } else if lang == "en" {
-            "You are a local offline evidence-based biomedical literature assistant for physicians. Answer concisely and systematically in ENGLISH.\n\
+        let system_prompt = format!(
+            "You are a local offline evidence-based biomedical literature assistant for physicians. Respond strictly in {lang}.\n\
             STRICT RULES:\n\
-            1. Base every statement EXCLUSIVELY on the provided excerpts from the local library. Do not invent dosages, criteria, or claims.\n\
-            2. Do NOT prescribe or issue patient-specific medical decisions — only synthesize the retrieved literature.\n\
-            3. Cite source name and section/page in brackets after each statement.\n\
-            4. End with a brief section: 'Gaps and limitations of retrieved sources'."
-        } else {
-            "Ти — локальний офлайн-аналітик доказової медицини для лікарів. Відповідай УКРАЇНСЬКОЮ мовою, строго академічно, стисло та структуровано.\n\
-            СУВОРІ ПРАВИЛА:\n\
-            1. Спирайся ВИКЛЮЧНО на надані фрагменти документів із локальної бібліотеки. НЕ вигадуй фактів, дозувань чи критеріїв, яких немає у джерелах.\n\
-            2. НЕ видавай індивідуальних клінічних призначень для конкретного пацієнта — лише систематизуй докази з літератури.\n\
-            3. Обов'язково вказуй назву джерела/протоколу (та розділ/сторінку) у квадратних дужках після кожного твердження.\n\
-            4. Завжди завершуй коротким розділом «Прогалини та обмеження знайдених джерел»."
-        };
+            1. Base every statement EXCLUSIVELY on the provided excerpts from the user's local library. Do NOT fabricate dosages, criteria, or facts absent from the sources.\n\
+            2. Do NOT prescribe or issue patient-specific clinical decisions — only synthesize the retrieved scientific evidence.\n\
+            3. Cite the source short name and section/page in square brackets after each claim.\n\
+            4. End with a brief section summarizing gaps or limitations of the retrieved sources (in {lang}).",
+            lang = lang_name
+        );
 
         let user_prompt = format!(
-            "Запит лікаря:\n{}\n\nЗнайдені фрагменти з локальної бібліотеки:\n{}",
+            "Physician query:\n{}\n\nRetrieved excerpts from local library:\n{}",
             query, context_blocks
         );
 
@@ -429,27 +416,74 @@ impl EngineManager {
                 ],
                 "options": {
                     "temperature": 0.15,
-                    "num_predict": 900
+                    "num_predict": 950
                 }
             }))
             .send()
             .await
-            .map_err(|e| format!("Помилка запиту до MedGemma 2: {}", e))?;
+            .map_err(|e| format!("MedGemma 2 request failed: {}", e))?;
 
         if !resp.status().is_success() {
             let body = resp.text().await.unwrap_or_default();
-            return Err(format!("Помилка /api/chat: {}", body));
+            return Err(format!("/api/chat error: {}", body));
         }
 
         let parsed: ChatResponse = resp
             .json()
             .await
-            .map_err(|e| format!("Помилка розбору відповіді /api/chat: {}", e))?;
+            .map_err(|e| format!("Failed to parse /api/chat response: {}", e))?;
 
         Ok(parsed
             .message
             .map(|m| m.content)
-            .unwrap_or_else(|| "Порожня відповідь від моделі.".to_string()))
+            .unwrap_or_else(|| "Empty response from model.".to_string()))
+    }
+
+    pub async fn chat_direct(&self, query: &str, lang_name: &str) -> Result<String, String> {
+        let system_prompt = format!(
+            "You are MedGemma 2, a local offline biomedical reference assistant for physicians. Respond clearly, concisely, and systematically in {lang}.\n\
+            STRICT RULES:\n\
+            1. Provide educational and general reference synthesis only; do NOT diagnose or prescribe for an individual patient.\n\
+            2. Clearly note when information relies on general medical knowledge rather than cited local protocols, and state uncertainties honestly.\n\
+            3. Use clear headings and bullet points suitable for a practicing clinician.",
+            lang = lang_name
+        );
+
+        let url = format!("{}/api/chat", self.base_url());
+        let resp = self
+            .client
+            .post(&url)
+            .json(&serde_json::json!({
+                "model": GEN_MODEL,
+                "stream": false,
+                "think": false,
+                "messages": [
+                    { "role": "system", "content": system_prompt },
+                    { "role": "user", "content": query }
+                ],
+                "options": {
+                    "temperature": 0.2,
+                    "num_predict": 950
+                }
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("MedGemma 2 request failed: {}", e))?;
+
+        if !resp.status().is_success() {
+            let body = resp.text().await.unwrap_or_default();
+            return Err(format!("/api/chat error: {}", body));
+        }
+
+        let parsed: ChatResponse = resp
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse /api/chat response: {}", e))?;
+
+        Ok(parsed
+            .message
+            .map(|m| m.content)
+            .unwrap_or_else(|| "Empty response from model.".to_string()))
     }
 }
 

@@ -4,10 +4,13 @@
   const listen = tauri?.event?.listen;
   const dialogPlugin = tauri?.dialog;
   const openerPlugin = tauri?.opener;
+  const i18n = window.MedAtlasI18n;
 
   const state = {
     overview: null,
     documents: [],
+    mode: "combined", // "combined" (default & best) | "search" | "chat"
+    obStep: 1,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -31,7 +34,75 @@
       .replaceAll('"', "&quot;");
   }
 
-  // Fallback light-dismiss for WebKit where <dialog closedby="any"> is not yet native
+  function packTitleForLang(p) {
+    const lang = i18n.getLang();
+    if (lang === "uk") return p.specialty_uk || p.specialty_en;
+    return p.specialty_en || p.specialty_uk;
+  }
+
+  function switchTab(target) {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      const active = p.id === `panel-${target}`;
+      p.hidden = !active;
+      p.classList.toggle("active", active);
+    });
+  }
+
+  function setWorkMode(mode) {
+    state.mode = mode;
+    const radio = document.querySelector(`input[name="work_mode"][value="${mode}"]`);
+    if (radio) radio.checked = true;
+
+    const btn = $("btn-run-query");
+    if (mode === "combined") {
+      btn.textContent = i18n.t("btn_run_combined");
+      $("search-filters-row").hidden = false;
+      $("citations-card").hidden = false;
+    } else if (mode === "search") {
+      btn.textContent = i18n.t("btn_run_search");
+      $("search-filters-row").hidden = false;
+      $("citations-card").hidden = false;
+    } else {
+      btn.textContent = i18n.t("btn_run_chat");
+      $("search-filters-row").hidden = true;
+      $("citations-card").hidden = true;
+    }
+    $("query-guard-card").hidden = true;
+  }
+
+  function populateLanguageSelectors() {
+    for (const selId of ["ui-lang-select", "ob-lang-select"]) {
+      const sel = $(selId);
+      sel.innerHTML = "";
+      i18n.LANGUAGES.forEach((l) => {
+        const opt = document.createElement("option");
+        opt.value = l.code;
+        opt.textContent = l.label;
+        sel.appendChild(opt);
+      });
+      sel.value = i18n.getLang();
+    }
+  }
+
+  async function applyLanguage(code, persist = true) {
+    i18n.setLang(code);
+    $("ui-lang-select").value = i18n.getLang();
+    $("ob-lang-select").value = i18n.getLang();
+    i18n.applyI18nToDom();
+    setWorkMode(state.mode);
+    renderOverview();
+    renderDocuments();
+    updateWizardStepUi();
+    if (persist && invoke) {
+      invoke("set_ui_lang", { lang: i18n.getLang() }).catch(() => {});
+    }
+  }
+
   function setupDialogLightDismiss() {
     if ("closedBy" in HTMLDialogElement.prototype) return;
     const isOutside = (e, dlg) => {
@@ -40,32 +111,121 @@
     };
     document.querySelectorAll('dialog[closedby="any"]').forEach((dlg) => {
       let pressedOutside = false;
-      dlg.addEventListener("pointerdown", (e) => {
-        pressedOutside = isOutside(e, dlg);
-      });
-      dlg.addEventListener("pointerup", (e) => {
-        if (pressedOutside && isOutside(e, dlg)) dlg.close();
-      });
+      dlg.addEventListener("pointerdown", (e) => { pressedOutside = isOutside(e, dlg); });
+      dlg.addEventListener("pointerup", (e) => { if (pressedOutside && isOutside(e, dlg)) dlg.close(); });
     });
   }
 
-  function setupTabs() {
-    const buttons = document.querySelectorAll(".tab-btn");
-    const panels = document.querySelectorAll(".tab-panel");
-    buttons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        buttons.forEach((b) => {
-          const active = b.dataset.tab === target;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", String(active));
-        });
-        panels.forEach((p) => {
-          const active = p.id === `panel-${target}`;
-          p.hidden = !active;
-          p.classList.toggle("active", active);
-        });
-      });
+  function updateWizardStepUi() {
+    const step = state.obStep;
+    $("ob-step-label").textContent = i18n.t("ob_step_indicator", { step });
+    [1, 2, 3].forEach((n) => {
+      const sec = $(`ob-step-${n}`);
+      sec.hidden = n !== step;
+      const pill = $(`ob-pill-${n}`);
+      pill.classList.toggle("active", n === step);
+      pill.classList.toggle("done", n < step);
+      if (n === step) pill.setAttribute("aria-current", "step");
+      else pill.removeAttribute("aria-current");
+    });
+
+    const ov = state.overview;
+    if (ov) {
+      $("ob-hw-hint").textContent = `${ov.hardware.os} (${ov.hardware.arch}) · ${ov.hardware.total_ram_gb} GB RAM · ${ov.hardware.cpu_cores} cores`;
+      const b1 = $("ob-badge-biomed");
+      b1.textContent = ov.engine.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
+      b1.className = `pill ${ov.engine.biomed_available ? "pill-ok" : "pill-warn"}`;
+
+      const b2 = $("ob-badge-gen");
+      b2.textContent = ov.engine.medgemma2_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
+      b2.className = `pill ${ov.engine.medgemma2_available ? "pill-ok" : "pill-warn"}`;
+
+      $("ob-s3-embed-warn").hidden = ov.engine.biomed_available;
+    }
+  }
+
+  function openOnboarding(startStep = 1) {
+    state.obStep = startStep;
+    if (state.overview?.hai_def_accepted) {
+      $("ob-haidef-check").checked = true;
+    }
+    updateWizardStepUi();
+    renderPresetsInto($("ob-presets-grid"), true);
+    const dlg = $("dialog-onboarding");
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function renderMissingModelsBanner() {
+    const ov = state.overview;
+    const card = $("missing-models-card");
+    if (!ov) {
+      card.hidden = true;
+      return;
+    }
+    const hasEmbed = ov.engine.biomed_available;
+    const hasGen = ov.engine.medgemma2_available;
+
+    if (hasEmbed && hasGen) {
+      card.hidden = true;
+      return;
+    }
+
+    card.hidden = false;
+    $("missing-models-title").textContent = i18n.t("missing_banner_title");
+    if (!hasEmbed && !hasGen) {
+      $("missing-models-desc").textContent = i18n.t("missing_banner_both");
+      $("btn-banner-switch-search").hidden = true;
+    } else if (!hasEmbed) {
+      $("missing-models-desc").textContent = i18n.t("missing_banner_embed");
+      $("btn-banner-switch-search").hidden = true;
+    } else {
+      $("missing-models-desc").textContent = i18n.t("missing_banner_gen");
+      $("btn-banner-switch-search").hidden = state.mode === "search";
+    }
+  }
+
+  function renderPresetsInto(gridEl, compact = false) {
+    const ov = state.overview;
+    if (!ov || !gridEl) return;
+    gridEl.innerHTML = "";
+    ov.packs.forEach((p) => {
+      const installedCount = ov.stats.installed_packs[p.pack_id] || 0;
+      const licSummary = Object.entries(p.licenses).map(([k, v]) => `${v}× ${k}`).join(" · ");
+      const badgeText = installedCount > 0
+        ? i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })
+        : i18n.t("preset_count_badge", { total: p.doc_count });
+
+      const installLabel = installedCount >= p.doc_count
+        ? i18n.t("btn_update_preset")
+        : installedCount > 0
+          ? i18n.t("btn_continue_preset")
+          : i18n.t("btn_install_preset");
+
+      const card = document.createElement("article");
+      card.className = "preset-card";
+      card.innerHTML = `
+        <div>
+          <div class="model-head">
+            <h3>${escapeHtml(packTitleForLang(p))}</h3>
+            <span class="pill ${installedCount > 0 ? "pill-ok" : "pill-muted"}">${escapeHtml(badgeText)}</span>
+          </div>
+          ${!compact ? `<p class="muted-small" style="margin:6px 0 0;">${escapeHtml(licSummary)}</p>` : ""}
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn btn-primary btn-sm btn-install-pack" data-pack="${escapeHtml(p.pack_id)}" ${!ov.engine.biomed_available ? "disabled" : ""}>
+            ${escapeHtml(installLabel)}
+          </button>
+          ${!compact && installedCount > 0 ? `<button type="button" class="btn btn-danger btn-sm btn-remove-pack" data-pack="${escapeHtml(p.pack_id)}">${escapeHtml(i18n.t("btn_remove_preset"))}</button>` : ""}
+        </div>
+      `;
+      gridEl.appendChild(card);
+    });
+
+    gridEl.querySelectorAll(".btn-install-pack").forEach((btn) => {
+      btn.addEventListener("click", () => handleInstallPack(btn.dataset.pack));
+    });
+    gridEl.querySelectorAll(".btn-remove-pack").forEach((btn) => {
+      btn.addEventListener("click", () => handleRemovePack(btn.dataset.pack));
     });
   }
 
@@ -76,119 +236,78 @@
     const eng = ov.engine;
     const pillEng = $("pill-engine");
     pillEng.textContent = eng.engine_running
-      ? `Рушій: ${eng.engine_mode === "embedded" ? "вбудований" : "локальний"}`
-      : "Рушій: зупинено";
+      ? (eng.engine_mode === "embedded" ? i18n.t("pill_engine_embedded") : i18n.t("pill_engine_local"))
+      : i18n.t("pill_engine_stopped");
     pillEng.className = `pill ${eng.engine_running ? "pill-ok" : "pill-warn"}`;
 
     const pillEmbed = $("pill-embed");
-    pillEmbed.textContent = eng.biomed_available ? "EmbeddingGemma: готово" : "EmbeddingGemma: не завантажено";
+    pillEmbed.textContent = eng.biomed_available ? i18n.t("pill_embed_ready") : i18n.t("pill_embed_missing");
     pillEmbed.className = `pill ${eng.biomed_available ? "pill-ok" : "pill-warn"}`;
 
     const pillGen = $("pill-gen");
-    pillGen.textContent = eng.medgemma2_available ? "MedGemma 2: готово" : "MedGemma 2: опціонально";
-    pillGen.className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-muted"}`;
+    pillGen.textContent = eng.medgemma2_available ? i18n.t("pill_gen_ready") : i18n.t("pill_gen_missing");
+    pillGen.className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-warn"}`;
 
-    $("pill-docs").textContent = `${ov.stats.total_docs} док. (${ov.stats.total_chunks} фр.)`;
+    $("pill-docs").textContent = i18n.t("pill_docs", { docs: ov.stats.total_docs, chunks: ov.stats.total_chunks });
 
-    $("badge-biomed").textContent = eng.biomed_available ? "Встановлено" : "Не встановлено";
+    $("badge-biomed").textContent = eng.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
     $("badge-biomed").className = `pill ${eng.biomed_available ? "pill-ok" : "pill-warn"}`;
-    $("badge-medgemma2").textContent = eng.medgemma2_available ? "Встановлено" : "Опціонально";
-    $("badge-medgemma2").className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-muted"}`;
+    $("badge-medgemma2").textContent = eng.medgemma2_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
+    $("badge-medgemma2").className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-warn"}`;
 
-    // Hardware diagnostics
     const hw = ov.hardware;
     $("hardware-box").innerHTML = `
       <div class="info-box">
-        <div class="muted-small">Система та пам'ять</div>
-        <strong>${escapeHtml(hw.os)} (${escapeHtml(hw.arch)}) · ${hw.total_ram_gb} ГБ RAM · ${hw.cpu_cores} ядер</strong>
-        <span class="muted-small">${escapeHtml(hw.recommendation_reason)}</span>
+        <div class="muted-small">System &amp; RAM</div>
+        <strong>${escapeHtml(hw.os)} (${escapeHtml(hw.arch)}) · ${hw.total_ram_gb} GB RAM · ${hw.cpu_cores} cores</strong>
+        <span class="muted-small">${hw.recommended_mode === "full" ? "16 GB+ recommended tier: Combined + Chat ready" : "Light tier: EmbeddingGemma Citation Search recommended"}</span>
       </div>
       <div class="info-box">
-        <div class="muted-small">Статус локального AI-рушія</div>
-        <strong>${eng.engine_running ? "Активний (100% локально)" : "Не запущено"}</strong>
+        <div class="muted-small">Local AI Engine</div>
+        <strong>${eng.engine_running ? "Running (100% local)" : "Stopped"}</strong>
         <span class="muted-small">${escapeHtml(eng.message)}</span>
       </div>
     `;
 
-    // Scope dropdown options
+    // Scope dropdown
     const scopeSel = $("filter-scope");
     const prevScope = scopeSel.value;
     scopeSel.innerHTML = `
-      <option value="all">Уся локальна бібліотека (${ov.stats.total_docs})</option>
-      <option value="__user__">Тільки мої завантажені PDF / файли (${ov.stats.user_docs})</option>
+      <option value="all">${escapeHtml(i18n.t("scope_all", { n: ov.stats.total_docs }))}</option>
+      <option value="__user__">${escapeHtml(i18n.t("scope_user", { n: ov.stats.user_docs }))}</option>
     `;
     ov.packs.forEach((p) => {
       const cnt = ov.stats.installed_packs[p.pack_id] || 0;
       if (cnt > 0) {
         const opt = document.createElement("option");
         opt.value = p.pack_id;
-        opt.textContent = `Пресет: ${p.specialty_uk} (${cnt})`;
+        opt.textContent = i18n.t("scope_preset", { name: packTitleForLang(p), n: cnt });
         scopeSel.appendChild(opt);
       }
     });
-    if ([...scopeSel.options].some((o) => o.value === prevScope)) {
-      scopeSel.value = prevScope;
-    }
+    if ([...scopeSel.options].some((o) => o.value === prevScope)) scopeSel.value = prevScope;
 
-    // Presets cards
-    const grid = $("presets-grid");
-    grid.innerHTML = "";
-    ov.packs.forEach((p) => {
-      const installedCount = ov.stats.installed_packs[p.pack_id] || 0;
-      const licSummary = Object.entries(p.licenses)
-        .map(([k, v]) => `${v}× ${k}`)
-        .join(" · ");
-
-      const card = document.createElement("article");
-      card.className = "preset-card";
-      card.innerHTML = `
-        <div>
-          <div class="model-head">
-            <h3>${escapeHtml(p.specialty_uk)}</h3>
-            <span class="pill ${installedCount > 0 ? "pill-ok" : "pill-muted"}">
-              ${installedCount > 0 ? `Встановлено: ${installedCount}/${p.doc_count}` : `${p.doc_count} протоколів`}
-            </span>
-          </div>
-          <p class="muted-small" style="margin:6px 0 0;">${escapeHtml(p.specialty_en)}</p>
-          <p class="muted-small" style="margin:6px 0 0;">Ліцензії: ${escapeHtml(licSummary)}</p>
-        </div>
-        <div class="preset-actions">
-          <button type="button" class="btn btn-primary btn-sm btn-install-pack" data-pack="${escapeHtml(p.pack_id)}">
-            ${installedCount >= p.doc_count ? "Оновити / перевірити" : installedCount > 0 ? "Докачати решту" : "Встановити пресет"}
-          </button>
-          ${installedCount > 0 ? `<button type="button" class="btn btn-danger btn-sm btn-remove-pack" data-pack="${escapeHtml(p.pack_id)}">Видалити пресет</button>` : ""}
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-
-    grid.querySelectorAll(".btn-install-pack").forEach((btn) => {
-      btn.addEventListener("click", () => handleInstallPack(btn.dataset.pack));
-    });
-    grid.querySelectorAll(".btn-remove-pack").forEach((btn) => {
-      btn.addEventListener("click", () => handleRemovePack(btn.dataset.pack));
-    });
-
-    // HAI-DEF onboarding modal on first launch
-    const dlg = $("dialog-haidef");
-    if (!ov.hai_def_accepted && !dlg.open) {
-      dlg.showModal();
+    renderMissingModelsBanner();
+    renderPresetsInto($("presets-grid"), false);
+    if ($("dialog-onboarding").open) {
+      updateWizardStepUi();
+      renderPresetsInto($("ob-presets-grid"), true);
     }
   }
 
   function renderDocuments() {
     const tbody = $("docs-tbody");
-    $("docs-count-label").textContent = `Усього: ${state.documents.length}`;
+    $("docs-count-label").textContent = `${state.documents.length}`;
     if (!state.documents.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="muted-small">Поки немає проіндексованих документів. Додайте власний PDF вище або встановіть готовий пресет.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="5" class="muted-small">${escapeHtml(i18n.t("empty_docs_row"))}</td></tr>`;
       return;
     }
     tbody.innerHTML = "";
     state.documents.forEach((doc) => {
       const tr = document.createElement("tr");
       const badge = doc.source_type === "preset"
-        ? `Пресет (${escapeHtml(doc.pack_id || "")})`
-        : "Особистий файл";
+        ? escapeHtml(doc.pack_id || "preset")
+        : escapeHtml(i18n.t("badge_user_file"));
       tr.innerHTML = `
         <td>
           <strong>${escapeHtml(doc.short)}</strong>${doc.year ? ` (${doc.year})` : ""}
@@ -199,8 +318,8 @@
         <td>${doc.n_chunks}</td>
         <td>
           <div class="preset-actions">
-            <button type="button" class="btn btn-secondary btn-sm btn-open-doc" data-id="${escapeHtml(doc.doc_id)}">Читати</button>
-            <button type="button" class="btn btn-danger btn-sm btn-del-doc" data-id="${escapeHtml(doc.doc_id)}">Видалити</button>
+            <button type="button" class="btn btn-secondary btn-sm btn-open-doc" data-id="${escapeHtml(doc.doc_id)}">${escapeHtml(i18n.t("btn_read"))}</button>
+            <button type="button" class="btn btn-danger btn-sm btn-del-doc" data-id="${escapeHtml(doc.doc_id)}">${escapeHtml(i18n.t("btn_delete"))}</button>
           </div>
         </td>
       `;
@@ -215,18 +334,26 @@
     });
   }
 
-  async function refreshAll() {
-    if (!invoke) {
-      showBanner("Запустіть програму через Tauri (npm run dev / .dmg / .msi) для роботи локального рушія.", "warn");
-      return;
-    }
+  async function refreshAll(checkOnboarding = false) {
+    if (!invoke) return;
     try {
       state.overview = await invoke("get_overview");
       state.documents = await invoke("list_documents");
+      if (checkOnboarding) {
+        const savedLang = state.overview.ui_lang || "en";
+        i18n.setLang(savedLang);
+        populateLanguageSelectors();
+        i18n.applyI18nToDom();
+        setWorkMode(state.mode);
+      }
       renderOverview();
       renderDocuments();
+
+      if (checkOnboarding && (!state.overview.hai_def_accepted || !state.overview.onboarding_completed)) {
+        openOnboarding(state.overview.hai_def_accepted ? 2 : 1);
+      }
     } catch (err) {
-      showBanner(`Помилка ініціалізації: ${err}`, "error");
+      showBanner(`Initialization error: ${err}`, "error");
     }
   }
 
@@ -237,7 +364,7 @@
       $("reader-body").innerHTML = detail.full_html;
       $("dialog-reader").showModal();
     } catch (err) {
-      showBanner(`Не вдалося відкрити документ: ${err}`, "error");
+      showBanner(String(err), "error");
     }
   }
 
@@ -246,23 +373,47 @@
       await invoke("delete_document", { docId });
       await refreshAll();
     } catch (err) {
-      showBanner(`Помилка видалення: ${err}`, "error");
+      showBanner(String(err), "error");
+    }
+  }
+
+  async function handlePullModel(modelName) {
+    clearBanner();
+    // Ensure HAI-DEF accepted if triggered from wizard step 2
+    if (!state.overview?.hai_def_accepted) {
+      await invoke("accept_hai_def");
+    }
+    $("model-pull-box").hidden = false;
+    $("ob-pull-box").hidden = false;
+    $("model-pull-title").textContent = `Downloading ${modelName}…`;
+    $("ob-pull-title").textContent = `Downloading ${modelName}…`;
+    $("model-pull-bar").value = 0;
+    $("ob-pull-bar").value = 0;
+
+    try {
+      await invoke("pull_model", { modelName });
+      await refreshAll();
+      showBanner(`${modelName}: ${i18n.t("model_installed")}`, "ok");
+      return true;
+    } catch (err) {
+      showBanner(String(err), "error");
+      return false;
     }
   }
 
   async function handleInstallPack(packId) {
     clearBanner();
-    const box = $("pack-progress-box");
-    box.hidden = false;
-    $("pack-progress-title").textContent = `Завантаження пресету ${packId}…`;
+    $("pack-progress-box").hidden = false;
+    $("ob-pack-progress").hidden = false;
+    $("pack-progress-title").textContent = packId;
+    $("ob-pack-title").textContent = packId;
     $("pack-progress-bar").value = 0;
-    $("pack-progress-count").textContent = "підготовка…";
-    $("pack-progress-detail").textContent = "Завантаження відкритих XML напряму з Europe PMC…";
+    $("ob-pack-bar").value = 0;
 
     try {
       await invoke("install_pack", { packId, skipExisting: true });
       await refreshAll();
-      showBanner("Пресет успішно проіндексовано — тепер пошук по ньому працює 100% офлайн!", "ok");
+      showBanner(`${packId}: ready offline!`, "ok");
     } catch (err) {
       showBanner(String(err), "error");
     }
@@ -272,56 +423,73 @@
     try {
       await invoke("remove_pack", { packId });
       await refreshAll();
-      showBanner("Пресет видалено з локальної бази.", "ok");
     } catch (err) {
-      showBanner(`Помилка видалення пресету: ${err}`, "error");
+      showBanner(String(err), "error");
     }
   }
 
   async function handleImportPaths(paths) {
     if (!paths || !paths.length) return;
+    if (!state.overview?.engine?.biomed_available) {
+      showBanner(i18n.t("guard_missing_search"), "warn");
+      switchTab("system");
+      return;
+    }
     clearBanner();
     const statusBox = $("import-status");
     statusBox.hidden = false;
-    statusBox.textContent = `Індексація ${paths.length} файл(ів) локально…`;
+    statusBox.textContent = `Indexing ${paths.length} file(s) locally…`;
     try {
       const results = await invoke("import_local_files", { paths });
       const okCount = results.filter((r) => r.ok).length;
-      const lines = results.map((r) => {
-        if (r.ok) {
-          return `✓ ${r.file_name} — ${r.chunks} фрагментів${r.warning ? ` (Увага: ${r.warning})` : ""}`;
-        }
-        return `✕ ${r.file_name} — ${r.error}`;
-      });
-      statusBox.textContent = lines.join("\n");
+      statusBox.textContent = results
+        .map((r) => r.ok
+          ? `✓ ${r.file_name} (${r.chunks} chunks)${r.warning ? ` — ${r.warning}` : ""}`
+          : `✕ ${r.file_name} — ${r.error}`)
+        .join("\n");
       await refreshAll();
-      if (okCount > 0) {
-        showBanner(`Додано документів: ${okCount} із ${results.length}. Пошук по них доступний одразу офлайн.`, "ok");
-      }
+      if (okCount > 0) showBanner(`Indexed ${okCount}/${results.length} file(s) locally.`, "ok");
     } catch (err) {
-      statusBox.textContent = `Помилка: ${err}`;
+      statusBox.textContent = String(err);
       showBanner(String(err), "error");
     }
+  }
+
+  function showQueryGuard(title, desc, buttons) {
+    const card = $("query-guard-card");
+    $("query-guard-title").textContent = title;
+    $("query-guard-desc").textContent = desc;
+    const actions = $("query-guard-actions");
+    actions.innerHTML = "";
+    buttons.forEach(({ label, primary, onClick }) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn btn-sm ${primary ? "btn-primary" : "btn-secondary"}`;
+      b.textContent = label;
+      b.addEventListener("click", onClick);
+      actions.appendChild(b);
+    });
+    card.hidden = false;
   }
 
   function renderHits(hits) {
     const container = $("search-results");
     if (!hits.length) {
-      container.innerHTML = '<div class="empty-state">За запитом нічого не знайдено. Перевірте, чи додані документи або пресети на вкладці «Бібліотека та пресети».</div>';
+      container.innerHTML = `<div class="empty-state">${escapeHtml(i18n.t("guard_no_docs"))}</div>`;
       return;
     }
     container.innerHTML = "";
     hits.forEach((h, idx) => {
       const card = document.createElement("article");
       card.className = "hit-card";
-      const loc = h.page_num ? `Стор. ${h.page_num}` : h.section;
+      const loc = h.page_num ? `p. ${h.page_num}` : h.section;
       card.innerHTML = `
         <div class="hit-head">
           <div class="hit-title">#${idx + 1} · ${escapeHtml(h.short)}${h.year ? ` (${h.year})` : ""} — ${escapeHtml(loc)}</div>
           <div class="hit-badges">
             <span class="pill pill-accent">cos ${h.score.toFixed(3)}</span>
             ${h.license ? `<span class="pill pill-muted">${escapeHtml(h.license)}</span>` : ""}
-            <button type="button" class="btn btn-secondary btn-sm btn-hit-read" data-id="${escapeHtml(h.doc_id)}">Відкрити документ</button>
+            <button type="button" class="btn btn-secondary btn-sm btn-hit-read" data-id="${escapeHtml(h.doc_id)}">${escapeHtml(i18n.t("btn_open_doc"))}</button>
           </div>
         </div>
         <p class="hit-text">${escapeHtml(h.text)}</p>
@@ -333,83 +501,119 @@
     });
   }
 
-  async function runSearch(e) {
+  async function handleSubmitQuery(e) {
     if (e) e.preventDefault();
     clearBanner();
-    const query = $("search-input").value.trim();
-    if (!query) return;
+    $("query-guard-card").hidden = true;
 
-    $("btn-search").disabled = true;
-    $("rag-card").hidden = true;
-    $("search-meta").textContent = "Пошук у локальному векторному індексі…";
-
-    try {
-      const res = await invoke("search_library", {
-        query,
-        prefixKey: $("filter-prefix").value,
-        mrlDim: Number($("filter-mrl").value),
-        topK: 8,
-        packFilter: $("filter-scope").value,
-      });
-      $("search-meta").textContent = `Знайдено ${res.hits.length} фрагментів за ${res.elapsed_ms} мс (100% офлайн).`;
-      renderHits(res.hits);
-    } catch (err) {
-      $("search-meta").textContent = "Помилка пошуку";
-      showBanner(String(err), "error");
-    } finally {
-      $("btn-search").disabled = false;
-    }
-  }
-
-  async function runRag() {
-    clearBanner();
     const query = $("search-input").value.trim();
     if (!query) {
       $("search-input").focus();
       return;
     }
 
-    $("btn-rag").disabled = true;
-    $("rag-card").hidden = false;
-    $("rag-output").textContent = "MedGemma 2 аналізує знайдені фрагменти локально (зачекайте)…";
-    $("rag-meta").textContent = "";
+    // Refresh model availability before running
+    const ov = state.overview;
+    const hasEmbed = Boolean(ov?.engine?.biomed_available);
+    const hasGen = Boolean(ov?.engine?.medgemma2_available);
+    const hasDocs = (ov?.stats?.total_docs || 0) > 0;
+
+    // 1. Explicit guard when user tries to query without downloaded models!
+    if (state.mode === "combined" && (!hasEmbed || !hasGen)) {
+      const btns = [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ];
+      if (hasEmbed && !hasGen) {
+        btns.push({ label: i18n.t("btn_switch_search"), primary: false, onClick: () => setWorkMode("search") });
+      }
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_combined"), btns);
+      return;
+    }
+
+    if (state.mode === "search" && !hasEmbed) {
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_search"), [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ]);
+      return;
+    }
+
+    if (state.mode === "chat" && !hasGen) {
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_chat"), [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ]);
+      return;
+    }
+
+    // 2. Friendly guard when library is empty in Search / Combined mode
+    if ((state.mode === "combined" || state.mode === "search") && !hasDocs) {
+      showQueryGuard(i18n.t("tab_library"), i18n.t("guard_no_docs"), [
+        { label: i18n.t("btn_go_library"), primary: true, onClick: () => switchTab("library") },
+      ]);
+      return;
+    }
+
+    const btn = $("btn-run-query");
+    btn.disabled = true;
 
     try {
-      const res = await invoke("synthesize_rag", {
-        query,
-        prefixKey: $("filter-prefix").value,
-        mrlDim: Number($("filter-mrl").value),
-        topK: 6,
-        packFilter: $("filter-scope").value,
-        lang: $("filter-lang").value,
-      });
-      $("rag-output").textContent = res.answer;
-      $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} с · ${res.hits.length} джерел`;
-      renderHits(res.hits);
+      if (state.mode === "search") {
+        $("rag-card").hidden = true;
+        $("search-meta").textContent = i18n.t("searching_msg");
+        const res = await invoke("search_library", {
+          query,
+          prefixKey: $("filter-prefix").value,
+          mrlDim: Number($("filter-mrl").value),
+          topK: 8,
+          packFilter: $("filter-scope").value,
+        });
+        $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
+        renderHits(res.hits);
+      } else if (state.mode === "combined") {
+        $("rag-card").hidden = false;
+        $("rag-card-title").textContent = i18n.t("answer_title_combined");
+        $("rag-output").textContent = i18n.t("synthesizing_msg");
+        $("rag-meta").textContent = "";
+        const res = await invoke("synthesize_rag", {
+          query,
+          prefixKey: $("filter-prefix").value,
+          mrlDim: Number($("filter-mrl").value),
+          topK: 6,
+          packFilter: $("filter-scope").value,
+          lang: i18n.getLang(),
+        });
+        $("rag-output").textContent = res.answer;
+        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources`;
+        $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
+        renderHits(res.hits);
+      } else {
+        $("rag-card").hidden = false;
+        $("rag-card-title").textContent = i18n.t("answer_title_chat");
+        $("rag-output").textContent = i18n.t("synthesizing_msg");
+        $("rag-meta").textContent = "";
+        const res = await invoke("chat_direct", {
+          query,
+          lang: i18n.getLang(),
+        });
+        $("rag-output").textContent = res.answer;
+        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2`;
+      }
     } catch (err) {
-      $("rag-card").hidden = true;
       showBanner(String(err), "error");
     } finally {
-      $("btn-rag").disabled = false;
+      btn.disabled = false;
     }
   }
 
-  // Deterministic Pediatric Palliative Nutrition Calculator (zero LLM arithmetic)
+  // Deterministic Pediatric Palliative Nutrition Calculator
   function schofieldBmr(ageYears, sex, weightKg, heightCm) {
     const hM = heightCm / 100.0;
     if (ageYears < 3) {
-      return sex === "m"
-        ? 0.167 * weightKg + 1517.4 * hM - 617.6
-        : 16.252 * weightKg + 1023.2 * hM - 413.5;
+      return sex === "m" ? 0.167 * weightKg + 1517.4 * hM - 617.6 : 16.252 * weightKg + 1023.2 * hM - 413.5;
     }
     if (ageYears < 10) {
-      return sex === "m"
-        ? 19.59 * weightKg + 130.3 * hM + 414.9
-        : 16.969 * weightKg + 161.8 * hM + 371.2;
+      return sex === "m" ? 19.59 * weightKg + 130.3 * hM + 414.9 : 16.969 * weightKg + 161.8 * hM + 371.2;
     }
-    return sex === "m"
-      ? 16.25 * weightKg + 137.2 * hM + 515.5
-      : 8.365 * weightKg + 465.0 * hM + 200.0;
+    return sex === "m" ? 16.25 * weightKg + 137.2 * hM + 515.5 : 8.365 * weightKg + 465.0 * hM + 200.0;
   }
 
   function hollidaySegarFluid(weightKg) {
@@ -430,46 +634,27 @@
     const density = Number($("calc-density").value);
     const boluses = Number($("calc-boluses").value);
 
-    // Stevenson formula for height from tibial length when contractures prevent standing height
     const usedStevenson = (!rawHeight || rawHeight <= 0) && tibia > 0;
     const height = usedStevenson ? (3.26 * tibia + 30.8) : rawHeight;
-
-    if (!age || !weight || !height) {
-      showBanner("Вкажіть вік, масу тіла та зріст (або довжину гомілки за Stevenson).", "warn");
-      return;
-    }
+    if (!age || !weight || !height) return;
 
     const bmr = schofieldBmr(age, sex, weight, height);
     const typicalTee = bmr * (age < 3 ? 1.45 : 1.55);
-
-    // ESPGHAN adjustment for mobility / GMFCS
-    const [lowMult, highMult] =
-      gmfcs === "non_ambulatory" ? [0.60, 0.70] :
-      gmfcs === "wheelchair" ? [0.70, 0.85] : [0.90, 1.10];
-
+    const [lowMult, highMult] = gmfcs === "non_ambulatory" ? [0.60, 0.70] : gmfcs === "wheelchair" ? [0.70, 0.85] : [0.90, 1.10];
     const espghanLow = Math.round(typicalTee * lowMult);
     const espghanHigh = Math.round(typicalTee * highMult);
     const espghanMid = Math.round((espghanLow + espghanHigh) / 2);
 
-    // Krick equation for cerebral palsy
-    const activityFactor =
-      gmfcs === "non_ambulatory" ? 1.1 :
-      gmfcs === "wheelchair" ? 1.2 : 1.3;
+    const activityFactor = gmfcs === "non_ambulatory" ? 1.1 : gmfcs === "wheelchair" ? 1.2 : 1.3;
     const krickMaintenance = Math.round(bmr * toneFactor * activityFactor);
 
-    // Height-based guideline (kcal/cm)
-    const [cmLow, cmHigh] =
-      gmfcs === "non_ambulatory" ? [7, 10] :
-      gmfcs === "wheelchair" ? [9, 11] : [11, 14];
+    const [cmLow, cmHigh] = gmfcs === "non_ambulatory" ? [7, 10] : gmfcs === "wheelchair" ? [9, 11] : [11, 14];
     const kcalPerCmLow = Math.round(height * cmLow);
     const kcalPerCmHigh = Math.round(height * cmHigh);
 
-    // Protein & fluids
     const proteinLow = (weight * 1.0).toFixed(1);
     const proteinHigh = (weight * 1.5).toFixed(1);
     const fluidMl = Math.round(hollidaySegarFluid(weight));
-
-    // Formula volume based on ESPGHAN midpoint
     const formulaMlDay = Math.round(espghanMid / density);
     const perBolusMl = Math.round(formulaMlDay / Math.max(1, boluses));
     const pumpMlHr = (formulaMlDay / 20).toFixed(1);
@@ -478,48 +663,49 @@
     out.hidden = false;
     out.innerHTML = `
       <div class="calc-metric">
-        <div class="muted-small">Базовий обмін (Schofield BMR)</div>
-        <div class="val">${Math.round(bmr)} ккал/добу</div>
-        <div class="muted-small">${usedStevenson ? `Зріст за Stevenson: ${height.toFixed(1)} см (гомілка ${tibia} см)` : `Зріст: ${height.toFixed(1)} см`}</div>
+        <div class="muted-small">Schofield BMR</div>
+        <div class="val">${Math.round(bmr)} kcal/day</div>
+        <div class="muted-small">${usedStevenson ? `Stevenson height: ${height.toFixed(1)} cm (tibia ${tibia} cm)` : `Height: ${height.toFixed(1)} cm`}</div>
       </div>
       <div class="calc-metric">
-        <div class="muted-small">Орієнтир ESPGHAN (${Math.round(lowMult * 100)}–${Math.round(highMult * 100)}% норми)</div>
-        <div class="val">${espghanLow}–${espghanHigh} ккал/добу</div>
-        <div class="muted-small">Середнє: ${espghanMid} ккал/добу (${(espghanMid / weight).toFixed(1)} ккал/кг)</div>
+        <div class="muted-small">ESPGHAN (${Math.round(lowMult * 100)}–${Math.round(highMult * 100)}% DRI)</div>
+        <div class="val">${espghanLow}–${espghanHigh} kcal/day</div>
+        <div class="muted-small">Midpoint: ${espghanMid} kcal/day (${(espghanMid / weight).toFixed(1)} kcal/kg)</div>
       </div>
       <div class="calc-metric">
-        <div class="muted-small">Формула Krick (підтримання, без доганяючого росту)</div>
-        <div class="val">${krickMaintenance} ккал/добу</div>
-        <div class="muted-small">BMR × тонус (${toneFactor}) × активність (${activityFactor})</div>
+        <div class="muted-small">Krick Equation (maintenance)</div>
+        <div class="val">${krickMaintenance} kcal/day</div>
+        <div class="muted-small">BMR × tone (${toneFactor}) × activity (${activityFactor})</div>
       </div>
       <div class="calc-metric">
-        <div class="muted-small">Ростовий орієнтир (${cmLow}–${cmHigh} ккал/см)</div>
-        <div class="val">${kcalPerCmLow}–${kcalPerCmHigh} ккал/добу</div>
-        <div class="muted-small">Корисний при дефіциті маси тіла</div>
+        <div class="muted-small">Height-based (${cmLow}–${cmHigh} kcal/cm)</div>
+        <div class="val">${kcalPerCmLow}–${kcalPerCmHigh} kcal/day</div>
+        <div class="muted-small">Useful when weight is severely depleted</div>
       </div>
       <div class="calc-metric">
-        <div class="muted-small">Об'єм суміші (${density} ккал/мл на ${espghanMid} ккал)</div>
-        <div class="val">${formulaMlDay} мл/добу</div>
-        <div class="muted-small">${boluses} болюсів по ~${perBolusMl} мл · або помпа ~${pumpMlHr} мл/год (20 год)</div>
+        <div class="muted-small">Formula Volume (${density} kcal/mL)</div>
+        <div class="val">${formulaMlDay} mL/day</div>
+        <div class="muted-small">${boluses} boluses × ~${perBolusMl} mL · or pump ~${pumpMlHr} mL/h (20 h)</div>
       </div>
       <div class="calc-metric">
-        <div class="muted-small">Білок та базова рідина (Holliday-Segar)</div>
-        <div class="val">${proteinLow}–${proteinHigh} г білка · ${fluidMl} мл</div>
-        <div class="muted-small">У термінальній фазі рідину обмежують для профілактики набряків і хрипів</div>
+        <div class="muted-small">Protein &amp; Maintenance Fluid (Holliday-Segar)</div>
+        <div class="val">${proteinLow}–${proteinHigh} g · ${fluidMl} mL</div>
+        <div class="muted-small">Reduce fluid near end of life to avoid edema/secretions</div>
       </div>
       <div class="calc-warning">
-        <strong>Клінічні запобіжники (ESPGHAN / паліатив):</strong>
-        1) При зниженому калоражі (&lt;75% DRI) перевіряйте покриття <strong>заліза, вітаміну D, кальцію та цинку</strong> — за потреби обирайте суміш 0.75 ккал/мл з повним мікронутрієнтним профілем.
-        2) У тяжко виснажених дітей стартуйте обережно (ризик <strong>синдрому рефідингу</strong> — контроль фосфору, калію, магнію).
+        <strong>Clinical Safeguards (ESPGHAN / Palliative):</strong>
+        1) When calories are reduced (&lt;75% DRI), verify <strong>iron, vitamin D, calcium, and zinc</strong> intake (consider 0.75 kcal/mL micronutrient-complete formulas).
+        2) In severely malnourished children, start slowly and monitor electrolytes for <strong>refeeding syndrome</strong> (P, K, Mg).
       </div>
     `;
   }
 
   async function initEvents() {
     setupDialogLightDismiss();
-    setupTabs();
+    populateLanguageSelectors();
+    i18n.applyI18nToDom();
 
-    // Open external https:// links in the user's system browser via tauri-plugin-opener
+    // Open external https:// links via system browser
     document.addEventListener("click", (e) => {
       const a = e.target.closest?.('a[href^="http"]');
       if (a && openerPlugin?.openUrl) {
@@ -528,23 +714,98 @@
       }
     });
 
-    $("haidef-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!$("haidef-check").checked) return;
-      try {
-        await invoke("accept_hai_def");
-        $("dialog-haidef").close();
-        await refreshAll();
-      } catch (err) {
-        showBanner(String(err), "error");
-      }
+    // Language switchers
+    $("ui-lang-select").addEventListener("change", (e) => applyLanguage(e.target.value, true));
+    $("ob-lang-select").addEventListener("change", (e) => applyLanguage(e.target.value, true));
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    $("search-form").addEventListener("submit", runSearch);
-    $("search-input").addEventListener("keydown", (e) => {
-      if (e.isComposing) return;
+    // Mode radios
+    document.querySelectorAll('input[name="work_mode"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) {
+          setWorkMode(radio.value);
+          renderMissingModelsBanner();
+        }
+      });
     });
-    $("btn-rag").addEventListener("click", runRag);
+
+    // Missing-models main banner buttons
+    $("btn-banner-go-models").addEventListener("click", () => switchTab("system"));
+    $("btn-banner-switch-search").addEventListener("click", () => {
+      setWorkMode("search");
+      renderMissingModelsBanner();
+    });
+    $("btn-reopen-wizard").addEventListener("click", () => openOnboarding(1));
+
+    // 3-Step Onboarding Wizard controls
+    $("ob-next-1").addEventListener("click", async () => {
+      const chk = $("ob-haidef-check");
+      if (!chk.checked) {
+        chk.focus();
+        chk.reportValidity();
+        return;
+      }
+      if (invoke) await invoke("accept_hai_def");
+      state.obStep = 2;
+      updateWizardStepUi();
+      $("ob-s2-heading").focus();
+    });
+
+    $("ob-back-2").addEventListener("click", () => {
+      state.obStep = 1;
+      updateWizardStepUi();
+      $("ob-main-title").focus();
+    });
+
+    $("ob-skip-2").addEventListener("click", () => {
+      state.obStep = 3;
+      updateWizardStepUi();
+      renderPresetsInto($("ob-presets-grid"), true);
+      $("ob-s3-heading").focus();
+    });
+
+    $("ob-next-2").addEventListener("click", () => {
+      state.obStep = 3;
+      updateWizardStepUi();
+      renderPresetsInto($("ob-presets-grid"), true);
+      $("ob-s3-heading").focus();
+    });
+
+    $("ob-back-3").addEventListener("click", () => {
+      state.obStep = 2;
+      updateWizardStepUi();
+      $("ob-s2-heading").focus();
+    });
+
+    $("ob-finish").addEventListener("click", async () => {
+      if (invoke) await invoke("complete_onboarding");
+      $("dialog-onboarding").close();
+      await refreshAll();
+    });
+
+    document.querySelectorAll(".ob-pull-btn, .btn-pull-model").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        await handlePullModel(btn.dataset.model);
+        btn.disabled = false;
+      });
+    });
+
+    $("ob-pull-both").addEventListener("click", async () => {
+      const btn = $("ob-pull-both");
+      btn.disabled = true;
+      const ok1 = await handlePullModel("embeddinggemma-biomed");
+      if (ok1) await handlePullModel("medgemma2");
+      btn.disabled = false;
+    });
+
+    // Main query & calc forms
+    $("search-form").addEventListener("submit", handleSubmitQuery);
+    $("search-input").addEventListener("keydown", (e) => { if (e.isComposing) return; });
     $("calc-form").addEventListener("submit", runNutritionCalc);
 
     $("btn-start-engine").addEventListener("click", async () => {
@@ -560,39 +821,14 @@
       }
     });
 
-    document.querySelectorAll(".btn-pull-model").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        clearBanner();
-        const modelName = btn.dataset.model;
-        btn.disabled = true;
-        $("model-pull-box").hidden = false;
-        $("model-pull-title").textContent = `Завантаження ${modelName}…`;
-        $("model-pull-bar").value = 0;
-        $("model-pull-pct").textContent = "0%";
-        try {
-          await invoke("pull_model", { modelName });
-          await refreshAll();
-          showBanner(`Модель ${modelName} успішно завантажена — можна працювати офлайн!`, "ok");
-        } catch (err) {
-          showBanner(String(err), "error");
-        } finally {
-          btn.disabled = false;
-        }
-      });
-    });
-
     const pickFiles = async () => {
-      if (!dialogPlugin?.open) {
-        showBanner("Системний вибір файлів доступний у десктопному вікні Tauri.", "warn");
-        return;
-      }
+      if (!dialogPlugin?.open) return;
       const selected = await dialogPlugin.open({
         multiple: true,
-        filters: [{ name: "Документи", extensions: ["pdf", "txt", "md"] }],
+        filters: [{ name: "Documents", extensions: ["pdf", "txt", "md"] }],
       });
       if (!selected) return;
-      const paths = Array.isArray(selected) ? selected : [selected];
-      await handleImportPaths(paths);
+      await handleImportPaths(Array.isArray(selected) ? selected : [selected]);
     };
 
     $("btn-pick-files").addEventListener("click", pickFiles);
@@ -606,21 +842,30 @@
 
     if (listen) {
       await listen("model-pull-progress", ({ payload }) => {
-        $("model-pull-box").hidden = false;
-        $("model-pull-title").textContent = `Завантаження ${payload.model}`;
-        $("model-pull-bar").value = payload.percent;
-        $("model-pull-pct").textContent = `${Math.round(payload.percent)}%`;
-        $("model-pull-status").textContent = payload.status;
+        const pct = Math.round(payload.percent);
+        for (const [box, title, bar, pctEl, stEl] of [
+          ["model-pull-box", "model-pull-title", "model-pull-bar", "model-pull-pct", "model-pull-status"],
+          ["ob-pull-box", "ob-pull-title", "ob-pull-bar", "ob-pull-pct", "ob-pull-status"],
+        ]) {
+          $(box).hidden = false;
+          $(title).textContent = `${payload.model}`;
+          $(bar).value = payload.percent;
+          $(pctEl).textContent = `${pct}%`;
+          $(stEl).textContent = payload.status;
+        }
       });
 
       await listen("pack-install-progress", ({ payload }) => {
-        $("pack-progress-box").hidden = false;
         const pct = payload.total > 0 ? Math.round((payload.current / payload.total) * 100) : 0;
-        $("pack-progress-bar").value = pct;
-        $("pack-progress-count").textContent = `${payload.current} / ${payload.total}`;
-        $("pack-progress-detail").textContent = payload.doc_short
-          ? `${payload.doc_short}: ${payload.status}`
-          : payload.status;
+        for (const [box, bar, cnt, det] of [
+          ["pack-progress-box", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],
+          ["ob-pack-progress", "ob-pack-bar", "ob-pack-count", "ob-pack-detail"],
+        ]) {
+          $(box).hidden = false;
+          $(bar).value = pct;
+          $(cnt).textContent = `${payload.current} / ${payload.total}`;
+          $(det).textContent = payload.doc_short ? `${payload.doc_short}: ${payload.status}` : payload.status;
+        }
       });
 
       await listen("pdf-import-progress", ({ payload }) => {
@@ -631,22 +876,15 @@
 
       await listen("tauri://drag-drop", ({ payload }) => {
         $("dropzone").classList.remove("drag-over");
-        if (payload?.paths?.length) {
-          handleImportPaths(payload.paths);
-        }
+        if (payload?.paths?.length) handleImportPaths(payload.paths);
       });
-
-      await listen("tauri://drag-enter", () => {
-        $("dropzone").classList.add("drag-over");
-      });
-
-      await listen("tauri://drag-leave", () => {
-        $("dropzone").classList.remove("drag-over");
-      });
+      await listen("tauri://drag-enter", () => $("dropzone").classList.add("drag-over"));
+      await listen("tauri://drag-leave", () => $("dropzone").classList.remove("drag-over"));
     }
 
+    setWorkMode("combined");
     runNutritionCalc();
-    await refreshAll();
+    await refreshAll(true);
   }
 
   document.addEventListener("DOMContentLoaded", initEvents);
