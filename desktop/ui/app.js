@@ -3,6 +3,7 @@
   const invoke = tauri?.core?.invoke;
   const listen = tauri?.event?.listen;
   const dialogPlugin = tauri?.dialog;
+  const openerPlugin = tauri?.opener;
 
   const state = {
     overview: null,
@@ -517,6 +518,15 @@
   async function initEvents() {
     setupDialogLightDismiss();
     setupTabs();
+
+    // Open external https:// links in the user's system browser via tauri-plugin-opener
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.('a[href^="http"]');
+      if (a && openerPlugin?.openUrl) {
+        e.preventDefault();
+        openerPlugin.openUrl(a.href).catch(() => {});
+      }
+    });
 
     $("haidef-form").addEventListener("submit", async (e) => {
       e.preventDefault();

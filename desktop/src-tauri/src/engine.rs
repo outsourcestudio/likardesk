@@ -81,8 +81,8 @@ struct EngineInner {
 impl EngineManager {
     pub fn new() -> Self {
         let client = Client::builder()
-            .connect_timeout(Duration::from_secs(5))
-            .timeout(Duration::from_secs(300))
+            .connect_timeout(Duration::from_secs(10))
+            .read_timeout(Duration::from_secs(300))
             .build()
             .expect("Failed to create HTTP client");
         Self {
@@ -293,7 +293,7 @@ impl EngineManager {
         let resp = self
             .client
             .post(&url)
-            .json(&serde_json::json!({ "name": model_name, "stream": true }))
+            .json(&serde_json::json!({ "model": model_name, "stream": true }))
             .send()
             .await
             .map_err(|e| format!("Помилка з'єднання з локальним рушієм: {}", e))?;
