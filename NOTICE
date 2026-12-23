@@ -1,0 +1,23 @@
+MedAtlas Offline — Third-Party Licenses & Legal Notice
+
+1. Application Source Code
+   Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+2. AI Models (Downloaded separately by end users — NOT bundled in repository)
+   - Google EmbeddingGemma for Biomedicine (`embeddinggemma-biomed`)
+   - Google MedGemma 2 (`medgemma2`)
+   Governed by Google Health AI Developer Foundations (HAI-DEF) Terms of Use:
+   https://developers.google.com/health-ai-developer-foundations/terms
+   and Prohibited Use Policy:
+   https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy
+   These models are NOT pre-certified medical devices and must NOT be used for
+   direct clinical diagnosis or autonomous treatment decisions.
+
+3. Local Inference Engine (MIT License)
+   - Ollama (https://github.com/ollama/ollama), MIT License.
+
+4. Open-Access Scientific Literature Metadata (`packs/*.json`)
+   Metadata retrieved from Europe PMC (https://europepmc.org/).
+   Full texts are downloaded directly by the user from Europe PMC / NCBI Open
+   Access and remain subject to each article's individual Creative Commons
+   license (`CC-BY-4.0`, `CC-BY-NC-4.0`, or `CC-BY-NC-ND-4.0`).

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>MedAtlas Offline — Локальна бібліотека доказових протоколів</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">M+</div>
+        <div>
+          <h1>MedAtlas Offline</h1>
+          <p class="subtitle">100% локальний пошуковик по ваших PDF та відкритих протоколах · 0 даних пацієнтів</p>
+        </div>
+      </div>
+      <div class="status-pills" role="status" aria-live="polite">
+        <span id="pill-engine" class="pill pill-muted">Рушій: перевірка…</span>
+        <span id="pill-embed" class="pill pill-muted">EmbeddingGemma: —</span>
+        <span id="pill-gen" class="pill pill-muted">MedGemma 2: —</span>
+        <span id="pill-docs" class="pill pill-accent">0 документів</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Розділи програми">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search">
+        Пошук і синтез
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library">
+        Бібліотека та пресети
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition">
+        Калькулятор харчування (педіатрія / паліатив)
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system">
+        Моделі та система
+      </button>
+    </nav>
+
+    <div id="global-banner" class="banner" hidden role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: SEARCH & SYNTHESIS -->
+    <main id="panel-search" class="tab-panel active" role="tabpanel">
+      <section class="card">
+        <search>
+          <form id="search-form" class="search-form">
+            <div class="field">
+              <label for="search-input">Клінічний або науковий запит (українською, російською або англійською)</label>
+              <div class="search-row">
+                <input
+                  type="search"
+                  id="search-input"
+                  name="query"
+                  placeholder="Напр.: профілактика РТПХ PTCy, розрахунок калорій при ДЦП GMFCS V, критерії ДКА, дозування левотироксину…"
+                  autocorrect="off"
+                  enterkeyhint="search"
+                  required
+                >
+                <button type="submit" id="btn-search" class="btn btn-primary">Знайти цитати</button>
+                <button type="button" id="btn-rag" class="btn btn-secondary">Синтез (MedGemma 2)</button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <div class="field-inline">
+                <label for="filter-scope">Джерела пошуку</label>
+                <select id="filter-scope" name="scope">
+                  <option value="all">Уся локальна бібліотека</option>
+                  <option value="__user__">Тільки мої завантажені PDF / файли</option>
+                </select>
+              </div>
+              <div class="field-inline">
+                <label for="filter-prefix">Task-префікс Google</label>
+                <select id="filter-prefix" name="prefix">
+                  <option value="clinical_guideline">Clinical Guideline (протоколи)</option>
+                  <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
+                  <option value="treatment_plan">Treatment Plan</option>
+                  <option value="search_result">Загальний пошук</option>
+                </select>
+              </div>
+              <div class="field-inline">
+                <label for="filter-mrl">Matryoshka розмірність</label>
+                <select id="filter-mrl" name="mrl">
+                  <option value="768">768d (максимальна точність)</option>
+                  <option value="512">512d (баланс)</option>
+                  <option value="256">256d (компактна)</option>
+                </select>
+              </div>
+              <div class="field-inline">
+                <label for="filter-lang">Мова синтезу</label>
+                <select id="filter-lang" name="lang">
+                  <option value="uk">Українська</option>
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        </search>
+      </section>
+
+      <section id="rag-card" class="card rag-card" hidden>
+        <div class="card-head">
+          <h2>Аналітичний синтез MedGemma 2 (строго за знайденими джерелами)</h2>
+          <span id="rag-meta" class="muted-small"></span>
+        </div>
+        <div id="rag-output" class="rag-output"></div>
+        <p class="disclaimer-inline">
+          Довідковий синтез наукової літератури. Не є клінічним призначенням або медичним виробом — перевіряйте кожне твердження за першоджерелами нижче.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Дослівні цитати з локальної бібліотеки (0% галюцинацій)</h2>
+          <span id="search-meta" class="muted-small">Введіть запит вище або додайте документи на вкладці «Бібліотека та пресети».</span>
+        </div>
+        <div id="search-results" class="results-list">
+          <div class="empty-state">
+            <p>Бібліотека готова до офлайн-пошуку. Ви можете одразу завантажити власні PDF (накази МОЗ, СОПи, гайдлайни) без вибору спеціальності, або підключити готові пресети.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: LIBRARY & PRESETS -->
+    <main id="panel-library" class="tab-panel" role="tabpanel" hidden>
+      <section class="card upload-card">
+        <div class="card-head">
+          <div>
+            <h2>1. Додати власні документи (спеціальність обирати не обов'язково)</h2>
+            <p class="muted-small">Файли PDF, TXT або MD індексуються локально на вашому ПК та нікуди не відправляються. Працює навіть без інтернету.</p>
+          </div>
+          <button type="button" id="btn-pick-files" class="btn btn-primary">Обрати PDF / TXT / MD…</button>
+        </div>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <strong>Перетягніть PDF, TXT або MD файли сюди</strong>
+          <span class="muted-small">Накази МОЗ, лікарняні СОПи, протоколи NCCN/ESMO, методички, власні нотатки</span>
+        </div>
+        <div id="import-status" class="progress-box" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>2. Готові пресети відкритих протоколів (опціонально)</h2>
+            <p class="muted-small">
+              Тексти статей не вшиті в програму: при натисканні «Встановити пресет» програма завантажує відкриті JATS XML напряму з
+              <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> та індексує їх локально. Можна поєднувати кілька пресетів.
+            </p>
+          </div>
+        </div>
+        <div id="pack-progress-box" class="progress-box" hidden>
+          <div class="progress-head">
+            <strong id="pack-progress-title">Завантаження пресету…</strong>
+            <span id="pack-progress-count" class="muted-small"></span>
+          </div>
+          <progress id="pack-progress-bar" max="100" value="0"></progress>
+          <div id="pack-progress-detail" class="muted-small"></div>
+        </div>
+        <div id="presets-grid" class="presets-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>3. Проіндексовані документи у вашій локальній базі</h2>
+          <span id="docs-count-label" class="muted-small"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th>Документ</th>
+                <th>Джерело / Пресет</th>
+                <th>Ліцензія</th>
+                <th>Фрагментів</th>
+                <th>Дії</th>
+              </tr>
+            </thead>
+            <tbody id="docs-tbody">
+              <tr><td colspan="5" class="muted-small">Поки немає проіндексованих документів.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: PEDIATRIC PALLIATIVE NUTRITION CALCULATOR -->
+    <main id="panel-nutrition" class="tab-panel" role="tabpanel" hidden>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Калькулятор розрахунку харчування (педіатрія та дитячий паліатив)</h2>
+            <p class="muted-small">
+              Детермінований офлайн-розрахунок за доказовими рівняннями (Schofield, ESPGHAN для неврологічних порушень, Krick, Stevenson, Holliday-Segar) — <strong>без арифметики LLM</strong>.
+            </p>
+          </div>
+        </div>
+
+        <form id="calc-form" class="calc-grid">
+          <div class="field">
+            <label for="calc-age">Вік дитини (років)</label>
+            <input type="number" id="calc-age" name="age" min="0.1" max="18" step="0.1" value="6" required>
+          </div>
+          <div class="field">
+            <label for="calc-sex">Стать</label>
+            <select id="calc-sex" name="sex">
+              <option value="m">Хлопчик</option>
+              <option value="f">Дівчинка</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-weight">Маса тіла (кг)</label>
+            <input type="number" id="calc-weight" name="weight" min="2" max="120" step="0.1" value="16" required>
+          </div>
+          <div class="field">
+            <label for="calc-height">Зріст (см) — або залиште порожнім при контрактурах</label>
+            <input type="number" id="calc-height" name="height" min="45" max="200" step="0.5" value="108">
+          </div>
+          <div class="field">
+            <label for="calc-tibia">Довжина гомілки (см, за Stevenson — опціонально)</label>
+            <input type="number" id="calc-tibia" name="tibia" min="10" max="55" step="0.1" placeholder="Якщо зріст неможливо виміряти">
+          </div>
+          <div class="field">
+            <label for="calc-gmfcs">Мобільність / GMFCS</label>
+            <select id="calc-gmfcs" name="gmfcs">
+              <option value="non_ambulatory">Неходяча дитина (GMFCS IV–V / лежача)</option>
+              <option value="wheelchair">Коляска / обмежена активність (GMFCS III–IV)</option>
+              <option value="ambulatory">Ходяча дитина (GMFCS I–II)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-tone">М'язовий тонус (для формули Krick)</label>
+            <select id="calc-tone" name="tone">
+              <option value="0.9">Знижений (гіпотонія, ×0.9)</option>
+              <option value="1.0">Нормальний (×1.0)</option>
+              <option value="1.1" selected>Підвищений / спастика (×1.1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-density">Калорійність суміші (ккал/мл)</label>
+            <select id="calc-density" name="density">
+              <option value="0.75">0.75 ккал/мл (низькокалорійна з повним профілем мікронутрієнтів)</option>
+              <option value="1.0" selected>1.0 ккал/мл (стандартна педіатрична)</option>
+              <option value="1.2">1.2 ккал/мл</option>
+              <option value="1.5">1.5 ккал/мл (гіперкалорійна при обмеженні рідини)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-boluses">Кількість болюсів на добу</label>
+            <input type="number" id="calc-boluses" name="boluses" min="3" max="10" step="1" value="5" required>
+          </div>
+          <div class="field calc-actions">
+            <button type="submit" class="btn btn-primary">Розрахувати орієнтири</button>
+          </div>
+        </form>
+
+        <div id="calc-results" class="calc-results" hidden></div>
+
+        <p class="disclaimer-inline">
+          Усі формули дають лише <strong>стартову оцінку</strong>. У дитячому паліативі головний критерій — комфорт дитини (відсутність блювання, рефлюксу, болю, перевантаження рідиною) та динаміка антропометрії кожні 3–6 місяців.
+        </p>
+      </section>
+    </main>
+
+    <!-- TAB 4: MODELS & SYSTEM -->
+    <main id="panel-system" class="tab-panel" role="tabpanel" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h2>Діагностика комп'ютера та локального AI-рушія</h2>
+          <button type="button" id="btn-start-engine" class="btn btn-secondary">Запустити / Оновити рушій</button>
+        </div>
+        <div id="hardware-box" class="info-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Локальні моделі Google HAI-DEF (завантажуються 1 раз напряму з публічного реєстру)</h2>
+            <p class="muted-small">Після завантаження додаток працює 100% без інтернету. Не потребує облікового запису Hugging Face.</p>
+          </div>
+        </div>
+
+        <div id="model-pull-box" class="progress-box" hidden>
+          <div class="progress-head">
+            <strong id="model-pull-title">Завантаження моделі…</strong>
+            <span id="model-pull-pct" class="muted-small">0%</span>
+          </div>
+          <progress id="model-pull-bar" max="100" value="0"></progress>
+          <div id="model-pull-status" class="muted-small"></div>
+        </div>
+
+        <div class="models-grid">
+          <div class="model-card">
+            <div class="model-head">
+              <h3>EmbeddingGemma for Biomedicine</h3>
+              <span id="badge-biomed" class="pill pill-muted">—</span>
+            </div>
+            <p class="muted-small"><strong>~1.4 ГБ</strong> · Працює на будь-якому ПК від 8 ГБ RAM (CPU/GPU). Забезпечує миттєвий крос-мовний пошук цитат з 0% галюцинацій.</p>
+            <button type="button" class="btn btn-primary btn-pull-model" data-model="embeddinggemma-biomed">
+              Завантажити embeddinggemma-biomed
+            </button>
+          </div>
+
+          <div class="model-card">
+            <div class="model-head">
+              <h3>MedGemma 2 E4B (опціонально)</h3>
+              <span id="badge-medgemma2" class="pill pill-muted">—</span>
+            </div>
+            <p class="muted-small"><strong>~7.5 ГБ</strong> · Рекомендовано для ПК від 16 ГБ RAM (Mac Apple Silicon або GPU). Додає структурований синтез відповіді за знайденими цитатами.</p>
+            <button type="button" class="btn btn-secondary btn-pull-model" data-model="medgemma2">
+              Завантажити medgemma2
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ліцензії та юридична чистота (Open-Source)</h2>
+        <ul class="legal-list">
+          <li><strong>Код додатку MedAtlas Offline:</strong> Apache License 2.0 (без AGPL-бібліотек).</li>
+          <li><strong>Локальний AI-рушій:</strong> Ollama (MIT License), запускається ізольовано локально.</li>
+          <li><strong>Моделі Google (<code>embeddinggemma-biomed</code>, <code>medgemma2</code>):</strong> поширюються за умовами <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">Google HAI-DEF Terms of Use</a> та <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>. Не призначені для прямої діагностики чи призначення лікування без лікаря.</li>
+          <li><strong>Відкриті клінічні протоколи:</strong> завантажуються користувачем напряму з <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> під індивідуальними ліцензіями Creative Commons, зазначеними для кожного документа.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- NATIVE MODAL 1: HAI-DEF ONBOARDING -->
+  <dialog id="dialog-haidef" aria-labelledby="haidef-title" closedby="none">
+    <h1 id="haidef-title">Ласкаво просимо до MedAtlas Offline</h1>
+    <p>
+      Це безкоштовний open-source офлайн-пошуковик по доказах із наукової літератури та ваших власних PDF-документів.
+    </p>
+    <ul class="legal-list">
+      <li><strong>100% приватність:</strong> програма не збирає телеметрію, не зберігає персональні дані пацієнтів (PHI) і після завантаження моделей працює без інтернету.</li>
+      <li><strong>Не є медичним виробом (SaMD):</strong> додаток призначений виключно для швидкого пошуку цитат і систематизації джерел; усі клінічні рішення приймає лікар.</li>
+      <li><strong>Моделі Google HAI-DEF:</strong> використовуючи <code>embeddinggemma-biomed</code> та <code>medgemma2</code>, ви погоджуєтесь із <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">HAI-DEF Terms of Use</a> та <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>.</li>
+      <li><strong>Свобода вибору:</strong> обирати спеціальність не обов'язково — ви можете одразу завантажити власні PDF або скористатися готовими пресетами.</li>
+    </ul>
+    <form id="haidef-form" method="dialog" class="dialog-actions">
+      <div class="checkbox-row">
+        <input type="checkbox" id="haidef-check" required>
+        <label for="haidef-check">Я розумію, що це довідковий інструмент, і приймаю умови Google HAI-DEF</label>
+      </div>
+      <button type="submit" id="btn-accept-haidef" class="btn btn-primary" autofocus>Продовжити до програми</button>
+    </form>
+  </dialog>
+
+  <!-- NATIVE MODAL 2: OFFLINE DOCUMENT READER -->
+  <dialog id="dialog-reader" aria-labelledby="reader-title" closedby="any">
+    <div class="reader-header">
+      <h1 id="reader-title">Перегляд документа</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-secondary" autofocus>Закрити</button>
+      </form>
+    </div>
+    <div id="reader-body" class="reader-body"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

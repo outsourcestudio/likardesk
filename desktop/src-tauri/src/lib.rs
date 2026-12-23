@@ -1,0 +1,654 @@
+mod db;
+mod engine;
+mod hardware;
+mod ingest_pdf;
+mod ingest_pmc;
+
+use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
+use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL};
+use hardware::{detect_hardware, HardwareInfo};
+use ingest_pdf::parse_local_file;
+use ingest_pmc::fetch_and_parse_pmc;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
+
+pub struct AppState {
+    pub db: Arc<LibraryDb>,
+    pub engine: Arc<EngineManager>,
+    pub app_data_dir: PathBuf,
+    pub resource_dir: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackIndexFile {
+    pub schema_version: String,
+    pub packs: Vec<PackIndexEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackIndexEntry {
+    pub pack_id: String,
+    pub file: String,
+    pub version: String,
+    pub specialty_uk: String,
+    pub specialty_ru: String,
+    pub specialty_en: String,
+    pub doc_count: usize,
+    pub licenses: HashMap<String, usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackFullFile {
+    pub pack_id: String,
+    pub version: String,
+    pub specialty_uk: String,
+    pub specialty_ru: String,
+    pub specialty_en: String,
+    pub description: String,
+    pub license_notice: String,
+    pub documents: Vec<PackDocEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackDocEntry {
+    pub pmcid: String,
+    pub doi: String,
+    pub short: String,
+    pub year: Option<i32>,
+    pub condition: String,
+    pub title: String,
+    pub journal: String,
+    pub license: String,
+    pub license_url: String,
+    pub source_url: String,
+    pub xml_api_url: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AppOverview {
+    pub hardware: HardwareInfo,
+    pub engine: EngineStatus,
+    pub stats: LibraryStats,
+    pub hai_def_accepted: bool,
+    pub packs: Vec<PackIndexEntry>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PackInstallProgress {
+    pub pack_id: String,
+    pub current: usize,
+    pub total: usize,
+    pub doc_short: String,
+    pub status: String,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ImportFileResult {
+    pub file_name: String,
+    pub ok: bool,
+    pub doc_id: Option<String>,
+    pub chunks: usize,
+    pub warning: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchResponse {
+    pub query: String,
+    pub elapsed_ms: u128,
+    pub hits: Vec<SearchHit>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RagResponse {
+    pub query: String,
+    pub answer: String,
+    pub elapsed_ms: u128,
+    pub hits: Vec<SearchHit>,
+}
+
+fn locate_packs_dir(resource_dir: Option<&PathBuf>) -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(res) = resource_dir {
+        candidates.push(res.join("packs"));
+        candidates.push(res.join("_up_").join("_up_").join("packs"));
+        candidates.push(res.clone());
+    }
+    // Dev mode: running from desktop/src-tauri or desktop/
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("packs"));
+        candidates.push(cwd.join("..").join("packs"));
+        candidates.push(cwd.join("..").join("..").join("packs"));
+    }
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    candidates.push(manifest_dir.join("..").join("..").join("packs"));
+
+    for c in candidates {
+        if c.join("index.json").exists() {
+            return Some(c);
+        }
+    }
+    None
+}
+
+fn load_pack_index(resource_dir: Option<&PathBuf>) -> Result<Vec<PackIndexEntry>, String> {
+    let dir = locate_packs_dir(resource_dir)
+        .ok_or_else(|| "Не знайдено каталог пресетів packs/index.json.".to_string())?;
+    let raw = std::fs::read_to_string(dir.join("index.json"))
+        .map_err(|e| format!("Помилка читання packs/index.json: {}", e))?;
+    let parsed: PackIndexFile = serde_json::from_str(&raw)
+        .map_err(|e| format!("Помилка розбору packs/index.json: {}", e))?;
+    Ok(parsed.packs)
+}
+
+fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackFullFile, String> {
+    let dir = locate_packs_dir(resource_dir)
+        .ok_or_else(|| "Не знайдено каталог пресетів packs/.".to_string())?;
+    let path = dir.join(format!("{}.json", pack_id));
+    let raw = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Не вдалося відкрити пресет {}: {}", pack_id, e))?;
+    serde_json::from_str(&raw).map_err(|e| format!("Помилка JSON у пресеті {}: {}", pack_id, e))
+}
+
+#[tauri::command]
+async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String> {
+    let hardware = detect_hardware();
+    let engine = state.engine.status().await;
+    let stats = state.db.stats()?;
+    let hai_def_accepted = state.db.get_setting("hai_def_accepted").as_deref() == Some("true");
+    let packs = load_pack_index(state.resource_dir.as_ref()).unwrap_or_default();
+    Ok(AppOverview {
+        hardware,
+        engine,
+        stats,
+        hai_def_accepted,
+        packs,
+    })
+}
+
+#[tauri::command]
+async fn accept_hai_def(state: State<'_, AppState>) -> Result<bool, String> {
+    state.db.set_setting("hai_def_accepted", "true")?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn start_engine(state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    Ok(state
+        .engine
+        .ensure_started(&state.app_data_dir, state.resource_dir.as_deref())
+        .await)
+}
+
+#[tauri::command]
+async fn pull_model(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    model_name: String,
+) -> Result<EngineStatus, String> {
+    if state.db.get_setting("hai_def_accepted").as_deref() != Some("true") {
+        return Err("Спочатку необхідно ознайомитися та прийняти умови Google HAI-DEF.".to_string());
+    }
+    let st = state.engine.status().await;
+    if !st.engine_running {
+        let started = state
+            .engine
+            .ensure_started(&state.app_data_dir, state.resource_dir.as_deref())
+            .await;
+        if !started.engine_running {
+            return Err(started.message);
+        }
+    }
+    state.engine.pull_model(&app, &model_name).await
+}
+
+#[tauri::command]
+async fn get_pack_details(
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<PackFullFile, String> {
+    load_pack_file(state.resource_dir.as_ref(), &pack_id)
+}
+
+#[tauri::command]
+async fn install_pack(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pack_id: String,
+    skip_existing: Option<bool>,
+) -> Result<LibraryStats, String> {
+    let eng = state.engine.status().await;
+    if !eng.engine_running || !eng.biomed_available {
+        return Err(
+            "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
+                .to_string(),
+        );
+    }
+
+    let pack = load_pack_file(state.resource_dir.as_ref(), &pack_id)?;
+    let total = pack.documents.len();
+    let skip_existing = skip_existing.unwrap_or(true);
+    let mut errors = Vec::new();
+
+    for (idx, doc) in pack.documents.iter().enumerate() {
+        let current = idx + 1;
+        if skip_existing && state.db.has_document(&doc.pmcid) {
+            let _ = app.emit(
+                "pack-install-progress",
+                PackInstallProgress {
+                    pack_id: pack_id.clone(),
+                    current,
+                    total,
+                    doc_short: doc.short.clone(),
+                    status: "Вже у локальній бібліотеці — пропущено".to_string(),
+                    done: false,
+                },
+            );
+            continue;
+        }
+
+        let _ = app.emit(
+            "pack-install-progress",
+            PackInstallProgress {
+                pack_id: pack_id.clone(),
+                current,
+                total,
+                doc_short: doc.short.clone(),
+                status: "Завантаження XML з Europe PMC...".to_string(),
+                done: false,
+            },
+        );
+
+        match fetch_and_parse_pmc(
+            &state.engine.client,
+            &doc.xml_api_url,
+            &doc.title,
+            &doc.short,
+            &doc.license,
+            &doc.source_url,
+        )
+        .await
+        {
+            Ok(parsed) => {
+                let _ = app.emit(
+                    "pack-install-progress",
+                    PackInstallProgress {
+                        pack_id: pack_id.clone(),
+                        current,
+                        total,
+                        doc_short: doc.short.clone(),
+                        status: format!("Індексація {} фрагментів локально...", parsed.chunks.len()),
+                        done: false,
+                    },
+                );
+
+                let texts: Vec<String> = parsed.chunks.iter().map(|c| c.text.clone()).collect();
+                match state.engine.embed_texts(&texts, BIOMED_MODEL).await {
+                    Ok(vecs) => {
+                        let new_chunks: Vec<NewChunk> = parsed
+                            .chunks
+                            .into_iter()
+                            .zip(vecs.into_iter())
+                            .map(|(c, emb)| NewChunk {
+                                section: c.section,
+                                page_num: c.page_num,
+                                text: c.text,
+                                embedding: emb,
+                            })
+                            .collect();
+
+                        let new_doc = NewDocument {
+                            doc_id: doc.pmcid.clone(),
+                            pack_id: Some(pack_id.clone()),
+                            source_type: "preset".to_string(),
+                            short: doc.short.clone(),
+                            title: doc.title.clone(),
+                            year: doc.year,
+                            condition: doc.condition.clone(),
+                            journal: doc.journal.clone(),
+                            license: doc.license.clone(),
+                            license_url: doc.license_url.clone(),
+                            source_url: doc.source_url.clone(),
+                            local_path: None,
+                            full_html: parsed.full_html,
+                        };
+                        if let Err(e) = state.db.upsert_document(&new_doc, &new_chunks) {
+                            errors.push(format!("{}: {}", doc.short, e));
+                        }
+                    }
+                    Err(e) => errors.push(format!("{}: {}", doc.short, e)),
+                }
+            }
+            Err(e) => errors.push(format!("{}: {}", doc.short, e)),
+        }
+
+        // Polite pause between Europe PMC XML fetches
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+
+    let _ = app.emit(
+        "pack-install-progress",
+        PackInstallProgress {
+            pack_id: pack_id.clone(),
+            current: total,
+            total,
+            doc_short: "".to_string(),
+            status: if errors.is_empty() {
+                "Пресет повністю завантажено й проіндексовано (готово до офлайн-роботи)!".to_string()
+            } else {
+                format!("Завершено з попередженнями ({} пропущено)", errors.len())
+            },
+            done: true,
+        },
+    );
+
+    state.db.stats()
+}
+
+#[tauri::command]
+async fn remove_pack(state: State<'_, AppState>, pack_id: String) -> Result<LibraryStats, String> {
+    state.db.delete_pack(&pack_id)?;
+    state.db.stats()
+}
+
+#[tauri::command]
+async fn import_local_files(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> Result<Vec<ImportFileResult>, String> {
+    let eng = state.engine.status().await;
+    if !eng.engine_running || !eng.biomed_available {
+        return Err(
+            "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
+                .to_string(),
+        );
+    }
+
+    let mut results = Vec::new();
+    let total = paths.len();
+
+    for (idx, p_str) in paths.iter().enumerate() {
+        let p = PathBuf::from(p_str);
+        let file_name = p
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(p_str)
+            .to_string();
+
+        let _ = app.emit(
+            "pdf-import-progress",
+            serde_json::json!({
+                "current": idx + 1,
+                "total": total,
+                "file_name": file_name,
+                "status": "Читання та індексація локально..."
+            }),
+        );
+
+        let parsed = match parse_local_file(&p) {
+            Ok(x) => x,
+            Err(e) => {
+                results.push(ImportFileResult {
+                    file_name,
+                    ok: false,
+                    doc_id: None,
+                    chunks: 0,
+                    warning: None,
+                    error: Some(e),
+                });
+                continue;
+            }
+        };
+
+        let texts: Vec<String> = parsed.chunks.iter().map(|c| c.text.clone()).collect();
+        match state.engine.embed_texts(&texts, BIOMED_MODEL).await {
+            Ok(vecs) => {
+                let doc_id = format!("USER-{}", &uuid::Uuid::new_v4().to_string()[..8].to_uppercase());
+                let n_chunks = parsed.chunks.len();
+                let new_chunks: Vec<NewChunk> = parsed
+                    .chunks
+                    .into_iter()
+                    .zip(vecs.into_iter())
+                    .map(|(c, emb)| NewChunk {
+                        section: c.section,
+                        page_num: c.page_num,
+                        text: c.text,
+                        embedding: emb,
+                    })
+                    .collect();
+
+                let new_doc = NewDocument {
+                    doc_id: doc_id.clone(),
+                    pack_id: None,
+                    source_type: parsed.source_type,
+                    short: parsed.short,
+                    title: parsed.title,
+                    year: None,
+                    condition: "Особистий документ".to_string(),
+                    journal: "Локальний файл".to_string(),
+                    license: "Особиста бібліотека користувача".to_string(),
+                    license_url: "".to_string(),
+                    source_url: "".to_string(),
+                    local_path: Some(p_str.clone()),
+                    full_html: parsed.full_html,
+                };
+
+                match state.db.upsert_document(&new_doc, &new_chunks) {
+                    Ok(()) => results.push(ImportFileResult {
+                        file_name,
+                        ok: true,
+                        doc_id: Some(doc_id),
+                        chunks: n_chunks,
+                        warning: if parsed.is_likely_scan {
+                            Some("Низька щільність тексту — частина сторінок може бути сканами без текстового шару.".to_string())
+                        } else {
+                            None
+                        },
+                        error: None,
+                    }),
+                    Err(e) => results.push(ImportFileResult {
+                        file_name,
+                        ok: false,
+                        doc_id: None,
+                        chunks: 0,
+                        warning: None,
+                        error: Some(e),
+                    }),
+                }
+            }
+            Err(e) => results.push(ImportFileResult {
+                file_name,
+                ok: false,
+                doc_id: None,
+                chunks: 0,
+                warning: None,
+                error: Some(e),
+            }),
+        }
+    }
+
+    Ok(results)
+}
+
+#[tauri::command]
+async fn list_documents(state: State<'_, AppState>) -> Result<Vec<DocSummary>, String> {
+    state.db.list_documents()
+}
+
+#[tauri::command]
+async fn get_document(state: State<'_, AppState>, doc_id: String) -> Result<DocDetail, String> {
+    state.db.get_document(&doc_id)
+}
+
+#[tauri::command]
+async fn delete_document(state: State<'_, AppState>, doc_id: String) -> Result<LibraryStats, String> {
+    state.db.delete_document(&doc_id)?;
+    state.db.stats()
+}
+
+#[tauri::command]
+async fn search_library(
+    state: State<'_, AppState>,
+    query: String,
+    prefix_key: Option<String>,
+    mrl_dim: Option<usize>,
+    top_k: Option<usize>,
+    pack_filter: Option<String>,
+) -> Result<SearchResponse, String> {
+    let q_trimmed = query.trim();
+    if q_trimmed.is_empty() {
+        return Err("Введіть пошуковий запит.".to_string());
+    }
+    let t0 = std::time::Instant::now();
+    let prefix = query_prefix(prefix_key.as_deref().unwrap_or("clinical_guideline"));
+    let full_query = format!("{}{}", prefix, q_trimmed);
+
+    let vecs = state
+        .engine
+        .embed_texts(&[full_query], BIOMED_MODEL)
+        .await?;
+    let q_vec = vecs
+        .first()
+        .ok_or_else(|| "Модель не повернула вектор запиту.".to_string())?;
+
+    let filter = pack_filter
+        .as_deref()
+        .filter(|s| !s.is_empty() && *s != "all");
+    let hits = state.db.search(
+        q_vec,
+        mrl_dim.unwrap_or(768),
+        top_k.unwrap_or(8),
+        filter,
+    )?;
+
+    Ok(SearchResponse {
+        query: q_trimmed.to_string(),
+        elapsed_ms: t0.elapsed().as_millis(),
+        hits,
+    })
+}
+
+#[tauri::command]
+async fn synthesize_rag(
+    state: State<'_, AppState>,
+    query: String,
+    prefix_key: Option<String>,
+    mrl_dim: Option<usize>,
+    top_k: Option<usize>,
+    pack_filter: Option<String>,
+    lang: Option<String>,
+) -> Result<RagResponse, String> {
+    let eng = state.engine.status().await;
+    if !eng.medgemma2_available {
+        return Err(
+            "Для синтезу відповіді потрібна модель medgemma2 (7.5 ГБ). Завантажте її на вкладці «Модели та система»."
+                .to_string(),
+        );
+    }
+
+    let t0 = std::time::Instant::now();
+    let search_res = search_library(
+        state.clone(),
+        query.clone(),
+        prefix_key,
+        mrl_dim,
+        Some(top_k.unwrap_or(6)),
+        pack_filter,
+    )
+    .await?;
+
+    if search_res.hits.is_empty() {
+        return Err("У локальній бібліотеці ще немає документів для синтезу. Додайте свої PDF або встановіть пресет.".to_string());
+    }
+
+    let mut ctx = String::new();
+    for (i, h) in search_res.hits.iter().enumerate() {
+        let loc = match h.page_num {
+            Some(p) => format!("стор. {}", p),
+            None => h.section.clone(),
+        };
+        ctx.push_str(&format!(
+            "[{}] {} ({}) — {} [cos={:.3}]:\n{}\n\n",
+            i + 1,
+            h.short,
+            h.year.map(|y| y.to_string()).unwrap_or_else(|| "локальний".to_string()),
+            loc,
+            h.score,
+            h.text
+        ));
+    }
+
+    let answer = state
+        .engine
+        .chat_rag(&query, &ctx, lang.as_deref().unwrap_or("uk"))
+        .await?;
+
+    Ok(RagResponse {
+        query,
+        answer,
+        elapsed_ms: t0.elapsed().as_millis(),
+        hits: search_res.hits,
+    })
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let engine = Arc::new(EngineManager::new());
+    let engine_for_exit = Arc::clone(&engine);
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(move |app| {
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| PathBuf::from(".medatlas_data"));
+            let resource_dir = app.path().resource_dir().ok();
+            let db_path = app_data_dir.join("medatlas.sqlite3");
+            let db = Arc::new(LibraryDb::open(&db_path)?);
+
+            let eng_bg = Arc::clone(&engine);
+            let data_bg = app_data_dir.clone();
+            let res_bg = resource_dir.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = eng_bg.ensure_started(&data_bg, res_bg.as_deref()).await;
+            });
+
+            app.manage(AppState {
+                db,
+                engine,
+                app_data_dir,
+                resource_dir,
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_overview,
+            accept_hai_def,
+            start_engine,
+            pull_model,
+            get_pack_details,
+            install_pack,
+            remove_pack,
+            import_local_files,
+            list_documents,
+            get_document,
+            delete_document,
+            search_library,
+            synthesize_rag
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building MedAtlas Offline");
+
+    app.run(move |_app_handle, event| {
+        if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
+            engine_for_exit.shutdown();
+        }
+    });
+}

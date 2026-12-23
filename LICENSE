@@ -1,0 +1,28 @@
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   Copyright 2026 MedAtlas Offline Contributors
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+   ---
+   SCOPE NOTICE:
+   This Apache-2.0 license applies ONLY to the source code of MedAtlas Offline.
+   - AI Model Weights (Google EmbeddingGemma for Biomedicine, MedGemma 2) are NOT
+     included in this repository and are governed by the Google Health AI
+     Developer Foundations (HAI-DEF) Terms of Use and Prohibited Use Policy.
+   - Clinical guidelines and scientific articles are NOT included in this
+     repository; preset packs contain only metadata and public identifiers
+     (PMCID/DOI) fetched on the user's device under their respective publisher
+     and Creative Commons licenses.

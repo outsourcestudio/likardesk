@@ -1,0 +1,14 @@
+{
+  "name": "medatlas-offline-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline evidence-based biomedical search & local PDF library for physicians (Tauri v2 + EmbeddingGemma / MedGemma 2)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}
