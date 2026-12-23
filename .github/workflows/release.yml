@@ -50,7 +50,7 @@ jobs:
         with:
           projectPath: desktop
           tagName: v__VERSION__
-          releaseName: "MedAtlas Offline v__VERSION__"
+          releaseName: "LikarDesk v__VERSION__"
           releaseBody: "Offline evidence-based clinical literature & PDF search for macOS (.dmg), Windows (.msi), and Linux (.AppImage/.deb)."
           releaseDraft: true
           prerelease: false

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    medatlas_offline_lib::run();
+    likardesk_lib::run();
 }

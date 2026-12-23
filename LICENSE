@@ -2,7 +2,7 @@
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
 
-   Copyright 2026 MedAtlas Offline Contributors
+   Copyright 2026 LikarDesk Contributors
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@
 
    ---
    SCOPE NOTICE:
-   This Apache-2.0 license applies ONLY to the source code of MedAtlas Offline.
+   This Apache-2.0 license applies ONLY to the source code of LikarDesk.
    - AI Model Weights (Google EmbeddingGemma for Biomedicine, MedGemma 2) are NOT
      included in this repository and are governed by the Google Health AI
      Developer Foundations (HAI-DEF) Terms of Use and Prohibited Use Policy.

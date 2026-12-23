@@ -1,13 +1,13 @@
 [package]
-name = "medatlas-offline"
+name = "likardesk"
 version = "0.1.0"
 description = "Offline evidence-based clinical protocol & PDF search for physicians"
-authors = ["MedAtlas Contributors"]
+authors = ["LikarDesk Contributors"]
 license = "Apache-2.0"
 edition = "2021"
 
 [lib]
-name = "medatlas_offline_lib"
+name = "likardesk_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

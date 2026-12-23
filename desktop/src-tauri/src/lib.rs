@@ -698,9 +698,9 @@ pub fn run() {
             let app_data_dir = app
                 .path()
                 .app_data_dir()
-                .unwrap_or_else(|_| PathBuf::from(".medatlas_data"));
+                .unwrap_or_else(|_| PathBuf::from(".likardesk_data"));
             let resource_dir = app.path().resource_dir().ok();
-            let db_path = app_data_dir.join("medatlas.sqlite3");
+            let db_path = app_data_dir.join("likardesk.sqlite3");
             let db = Arc::new(LibraryDb::open(&db_path)?);
 
             let eng_bg = Arc::clone(&engine);
@@ -738,7 +738,7 @@ pub fn run() {
             chat_direct
         ])
         .build(tauri::generate_context!())
-        .expect("error while building MedAtlas Offline");
+        .expect("error while building LikarDesk");
 
     app.run(move |_app_handle, event| {
         if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MedAtlas Offline",
+  "productName": "LikarDesk",
   "version": "0.1.0",
-  "identifier": "org.medatlas.offline",
+  "identifier": "org.likardesk.desktop",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "MedAtlas Offline — Локальна бібліотека доказових протоколів",
+        "title": "LikarDesk — Offline Clinical Literature & PDF Library",
         "width": 1320,
         "height": 860,
         "minWidth": 960,

@@ -4,7 +4,7 @@
   const listen = tauri?.event?.listen;
   const dialogPlugin = tauri?.dialog;
   const openerPlugin = tauri?.opener;
-  const i18n = window.MedAtlasI18n;
+  const i18n = window.LikarDeskI18n;
 
   const state = {
     overview: null,

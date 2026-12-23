@@ -24,7 +24,7 @@ pub async fn fetch_and_parse_pmc(
 ) -> Result<ParsedArticle, String> {
     let resp = client
         .get(xml_api_url)
-        .header("User-Agent", "MedAtlas-Offline/0.1 (Open-Source Medical Literature Navigator)")
+        .header("User-Agent", "LikarDesk/0.1 (Open-Source Offline Medical Literature Navigator)")
         .send()
         .await
         .map_err(|e| format!("Не вдалося завантажити XML з Europe PMC: {}", e))?;
