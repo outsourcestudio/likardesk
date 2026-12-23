@@ -136,6 +136,13 @@ fn lang_code_to_name(code: &str) -> &'static str {
         "ja" => "Japanese",
         "th" => "Thai",
         "id" => "Indonesian",
+        "ko" => "Korean",
+        "vi" => "Vietnamese",
+        "ro" => "Romanian",
+        "nl" => "Dutch",
+        "hi" => "Hindi",
+        "ar" => "Arabic",
+        "he" => "Hebrew",
         _ => "English",
     }
 }
