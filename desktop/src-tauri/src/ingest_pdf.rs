@@ -1,5 +1,50 @@
 use crate::ingest_pmc::{chunk_paragraphs, clean_ws, ParsedTextChunk};
+use serde::Serialize;
 use std::path::Path;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EphemeralCaseDoc {
+    pub file_name: String,
+    pub text: String,
+    pub chars: usize,
+    pub truncated: bool,
+    pub is_likely_scan: bool,
+}
+
+/// Extract text from a PDF/TXT/MD file purely into RAM (never persisted to SQLite).
+pub fn extract_ephemeral_case_file(path: &Path) -> Result<EphemeralCaseDoc, String> {
+    let parsed = parse_local_file(path)?;
+    let file_name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("case_file")
+        .to_string();
+
+    let combined = parsed
+        .chunks
+        .iter()
+        .map(|c| c.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+
+    const MAX_CHARS: usize = 16000;
+    let total_chars = combined.chars().count();
+    let truncated = total_chars > MAX_CHARS;
+    let text: String = if truncated {
+        combined.chars().take(MAX_CHARS).collect()
+    } else {
+        combined
+    };
+    let chars = text.chars().count();
+
+    Ok(EphemeralCaseDoc {
+        file_name,
+        text,
+        chars,
+        truncated,
+        is_likely_scan: parsed.is_likely_scan,
+    })
+}
 
 #[derive(Debug, Clone)]
 pub struct LocalDocParsed {

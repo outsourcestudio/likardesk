@@ -385,22 +385,29 @@ impl EngineManager {
         &self,
         query: &str,
         context_blocks: &str,
+        case_context: Option<&str>,
         lang_name: &str,
     ) -> Result<String, String> {
         let system_prompt = format!(
             "You are a local offline evidence-based biomedical literature assistant for physicians. Respond strictly in {lang}.\n\
             STRICT RULES:\n\
-            1. Base every statement EXCLUSIVELY on the provided excerpts from the user's local library. Do NOT fabricate dosages, criteria, or facts absent from the sources.\n\
-            2. Do NOT prescribe or issue patient-specific clinical decisions — only synthesize the retrieved scientific evidence.\n\
+            1. Base every medical/guideline statement EXCLUSIVELY on the provided Knowledge Base excerpts. Do NOT fabricate dosages, criteria, or facts absent from the sources.\n\
+            2. If a de-identified Clinical Case Context is provided, cross-reference its findings against the retrieved guidelines only — do NOT issue autonomous diagnoses or prescriptions.\n\
             3. Cite the source short name and section/page in square brackets after each claim.\n\
-            4. End with a brief section summarizing gaps or limitations of the retrieved sources (in {lang}).",
+            4. End with a brief section summarizing gaps, missing data, or limitations of the retrieved sources (in {lang}).",
             lang = lang_name
         );
 
-        let user_prompt = format!(
-            "Physician query:\n{}\n\nRetrieved excerpts from local library:\n{}",
-            query, context_blocks
-        );
+        let user_prompt = match case_context.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(case_txt) => format!(
+                "DE-IDENTIFIED CLINICAL CASE CONTEXT (ephemeral session only, not stored):\n{}\n\nPHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
+                case_txt, query, context_blocks
+            ),
+            None => format!(
+                "PHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
+                query, context_blocks
+            ),
+        };
 
         let url = format!("{}/api/chat", self.base_url());
         let resp = self
@@ -439,7 +446,12 @@ impl EngineManager {
             .unwrap_or_else(|| "Empty response from model.".to_string()))
     }
 
-    pub async fn chat_direct(&self, query: &str, lang_name: &str) -> Result<String, String> {
+    pub async fn chat_direct(
+        &self,
+        query: &str,
+        case_context: Option<&str>,
+        lang_name: &str,
+    ) -> Result<String, String> {
         let system_prompt = format!(
             "You are MedGemma 2, a local offline biomedical reference assistant for physicians. Respond clearly, concisely, and systematically in {lang}.\n\
             STRICT RULES:\n\
@@ -448,6 +460,14 @@ impl EngineManager {
             3. Use clear headings and bullet points suitable for a practicing clinician.",
             lang = lang_name
         );
+
+        let user_prompt = match case_context.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(case_txt) => format!(
+                "DE-IDENTIFIED CLINICAL CASE CONTEXT (ephemeral session only):\n{}\n\nPHYSICIAN QUERY:\n{}",
+                case_txt, query
+            ),
+            None => query.to_string(),
+        };
 
         let url = format!("{}/api/chat", self.base_url());
         let resp = self
@@ -459,7 +479,7 @@ impl EngineManager {
                 "think": false,
                 "messages": [
                     { "role": "system", "content": system_prompt },
-                    { "role": "user", "content": query }
+                    { "role": "user", "content": user_prompt }
                 ],
                 "options": {
                     "temperature": 0.2,

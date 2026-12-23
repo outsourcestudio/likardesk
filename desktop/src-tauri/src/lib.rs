@@ -7,7 +7,7 @@ mod ingest_pmc;
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
 use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL};
 use hardware::{detect_hardware, HardwareInfo};
-use ingest_pdf::parse_local_file;
+use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
 use ingest_pmc::fetch_and_parse_pmc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -289,6 +289,7 @@ async fn install_pack(
     for (idx, doc) in pack.documents.iter().enumerate() {
         let current = idx + 1;
         if skip_existing && state.db.has_document(&doc.pmcid) {
+            let _ = state.db.link_document_to_pack(&doc.pmcid, &pack_id);
             let _ = app.emit(
                 "pack-install-progress",
                 PackInstallProgress {
@@ -544,13 +545,19 @@ async fn delete_document(state: State<'_, AppState>, doc_id: String) -> Result<L
 }
 
 #[tauri::command]
+async fn extract_case_file(path: String) -> Result<EphemeralCaseDoc, String> {
+    extract_ephemeral_case_file(&PathBuf::from(path))
+}
+
+#[tauri::command]
 async fn search_library(
     state: State<'_, AppState>,
     query: String,
     prefix_key: Option<String>,
     mrl_dim: Option<usize>,
     top_k: Option<usize>,
-    pack_filter: Option<String>,
+    selected_sources: Option<Vec<String>>,
+    case_context: Option<String>,
 ) -> Result<SearchResponse, String> {
     let q_trimmed = query.trim();
     if q_trimmed.is_empty() {
@@ -558,24 +565,27 @@ async fn search_library(
     }
     let t0 = std::time::Instant::now();
     let prefix = query_prefix(prefix_key.as_deref().unwrap_or("clinical_guideline"));
-    let full_query = format!("{}{}", prefix, q_trimmed);
+    let embed_input = match case_context.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(ctx) => {
+            let snippet: String = ctx.chars().take(1800).collect();
+            format!("{}{}\nContext: {}", prefix, q_trimmed, snippet)
+        }
+        None => format!("{}{}", prefix, q_trimmed),
+    };
 
     let vecs = state
         .engine
-        .embed_texts(&[full_query], BIOMED_MODEL)
+        .embed_texts(&[embed_input], BIOMED_MODEL)
         .await?;
     let q_vec = vecs
         .first()
         .ok_or_else(|| "Модель не повернула вектор запиту.".to_string())?;
 
-    let filter = pack_filter
-        .as_deref()
-        .filter(|s| !s.is_empty() && *s != "all");
     let hits = state.db.search(
         q_vec,
         mrl_dim.unwrap_or(768),
         top_k.unwrap_or(8),
-        filter,
+        selected_sources.as_deref(),
     )?;
 
     Ok(SearchResponse {
@@ -592,15 +602,13 @@ async fn synthesize_rag(
     prefix_key: Option<String>,
     mrl_dim: Option<usize>,
     top_k: Option<usize>,
-    pack_filter: Option<String>,
+    selected_sources: Option<Vec<String>>,
+    case_context: Option<String>,
     lang: Option<String>,
 ) -> Result<RagResponse, String> {
     let eng = state.engine.status().await;
     if !eng.medgemma2_available {
-        return Err(
-            "Для синтезу відповіді потрібна модель medgemma2 (7.5 ГБ). Завантажте її на вкладці «Модели та система»."
-                .to_string(),
-        );
+        return Err("MODEL_MISSING:medgemma2".to_string());
     }
 
     let t0 = std::time::Instant::now();
@@ -610,25 +618,26 @@ async fn synthesize_rag(
         prefix_key,
         mrl_dim,
         Some(top_k.unwrap_or(6)),
-        pack_filter,
+        selected_sources,
+        case_context.clone(),
     )
     .await?;
 
     if search_res.hits.is_empty() {
-        return Err("У локальній бібліотеці ще немає документів для синтезу. Додайте свої PDF або встановіть пресет.".to_string());
+        return Err("No matching documents in selected sources.".to_string());
     }
 
     let mut ctx = String::new();
     for (i, h) in search_res.hits.iter().enumerate() {
         let loc = match h.page_num {
-            Some(p) => format!("стор. {}", p),
+            Some(p) => format!("p. {}", p),
             None => h.section.clone(),
         };
         ctx.push_str(&format!(
             "[{}] {} ({}) — {} [cos={:.3}]:\n{}\n\n",
             i + 1,
             h.short,
-            h.year.map(|y| y.to_string()).unwrap_or_else(|| "локальний".to_string()),
+            h.year.map(|y| y.to_string()).unwrap_or_else(|| "local".to_string()),
             loc,
             h.score,
             h.text
@@ -638,7 +647,7 @@ async fn synthesize_rag(
     let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
     let answer = state
         .engine
-        .chat_rag(&query, &ctx, lang_name)
+        .chat_rag(&query, &ctx, case_context.as_deref(), lang_name)
         .await?;
 
     Ok(RagResponse {
@@ -653,6 +662,7 @@ async fn synthesize_rag(
 async fn chat_direct(
     state: State<'_, AppState>,
     query: String,
+    case_context: Option<String>,
     lang: Option<String>,
 ) -> Result<DirectChatResponse, String> {
     let q_trimmed = query.trim();
@@ -665,7 +675,10 @@ async fn chat_direct(
     }
     let t0 = std::time::Instant::now();
     let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
-    let answer = state.engine.chat_direct(q_trimmed, lang_name).await?;
+    let answer = state
+        .engine
+        .chat_direct(q_trimmed, case_context.as_deref(), lang_name)
+        .await?;
     Ok(DirectChatResponse {
         query: q_trimmed.to_string(),
         answer,
@@ -719,6 +732,7 @@ pub fn run() {
             list_documents,
             get_document,
             delete_document,
+            extract_case_file,
             search_library,
             synthesize_rag,
             chat_direct

@@ -124,8 +124,16 @@ impl LibraryDb {
                text TEXT NOT NULL,
                embedding BLOB NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS document_packs (
+               doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
+               pack_id TEXT NOT NULL,
+               PRIMARY KEY (doc_id, pack_id)
+             );
              CREATE INDEX IF NOT EXISTS idx_chunks_doc_id ON chunks(doc_id);
-             CREATE INDEX IF NOT EXISTS idx_docs_pack_id ON documents(pack_id);",
+             CREATE INDEX IF NOT EXISTS idx_docs_pack_id ON documents(pack_id);
+             CREATE INDEX IF NOT EXISTS idx_doc_packs_pack_id ON document_packs(pack_id);
+             INSERT OR IGNORE INTO document_packs (doc_id, pack_id)
+             SELECT doc_id, pack_id FROM documents WHERE pack_id IS NOT NULL;",
         )
         .map_err(|e| format!("Помилка ініціалізації схеми БД: {}", e))?;
 
@@ -161,6 +169,16 @@ impl LibraryDb {
             |_| Ok(true),
         )
         .unwrap_or(false)
+    }
+
+    pub fn link_document_to_pack(&self, doc_id: &str, pack_id: &str) -> Result<(), String> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT OR IGNORE INTO document_packs (doc_id, pack_id) VALUES (?1, ?2)",
+            params![doc_id, pack_id],
+        )
+        .map_err(|e| format!("Failed to link document to pack: {}", e))?;
+        Ok(())
     }
 
     pub fn upsert_document(&self, doc: &NewDocument, chunks: &[NewChunk]) -> Result<(), String> {
@@ -226,6 +244,14 @@ impl LibraryDb {
                 stmt.execute(params![doc.doc_id, ch.section, ch.page_num, ch.text, blob])
                     .map_err(|e| format!("Помилка вставки чанка: {}", e))?;
             }
+        }
+
+        if let Some(ref pid) = doc.pack_id {
+            tx.execute(
+                "INSERT OR IGNORE INTO document_packs (doc_id, pack_id) VALUES (?1, ?2)",
+                params![doc.doc_id, pid],
+            )
+            .map_err(|e| format!("Помилка прив'язки пресету: {}", e))?;
         }
 
         tx.commit()
@@ -312,10 +338,20 @@ impl LibraryDb {
     }
 
     pub fn delete_pack(&self, pack_id: &str) -> Result<usize, String> {
-        let conn = self.conn.lock().unwrap();
-        let n = conn
-            .execute("DELETE FROM documents WHERE pack_id = ?1", params![pack_id])
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        tx.execute("DELETE FROM document_packs WHERE pack_id = ?1", params![pack_id])
             .map_err(|e| e.to_string())?;
+        // Remove only preset documents that no longer belong to any remaining pack
+        let n = tx
+            .execute(
+                "DELETE FROM documents
+                 WHERE source_type = 'preset'
+                   AND doc_id NOT IN (SELECT doc_id FROM document_packs)",
+                [],
+            )
+            .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())?;
         Ok(n)
     }
 
@@ -338,7 +374,7 @@ impl LibraryDb {
 
         let mut installed_packs = HashMap::new();
         let mut stmt = conn
-            .prepare("SELECT pack_id, COUNT(*) FROM documents WHERE pack_id IS NOT NULL GROUP BY pack_id")
+            .prepare("SELECT pack_id, COUNT(DISTINCT doc_id) FROM document_packs GROUP BY pack_id")
             .map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize)))
@@ -363,32 +399,62 @@ impl LibraryDb {
         query_vec: &[f32],
         mrl_dim: usize,
         top_k: usize,
-        pack_filter: Option<&str>,
+        selected_sources: Option<&[String]>,
     ) -> Result<Vec<SearchHit>, String> {
         let q = truncate_mrl(query_vec, mrl_dim);
         let conn = self.conn.lock().unwrap();
 
-        let sql = match pack_filter {
-            Some("__user__") => {
-                "SELECT c.id, c.doc_id, d.pack_id, d.source_type, d.short, d.title, d.year,
-                        d.condition, d.license, d.source_url, c.section, c.page_num, c.text, c.embedding
-                 FROM chunks c JOIN documents d ON d.doc_id = c.doc_id
-                 WHERE d.source_type != 'preset'"
-            }
-            Some(_) => {
-                "SELECT c.id, c.doc_id, d.pack_id, d.source_type, d.short, d.title, d.year,
-                        d.condition, d.license, d.source_url, c.section, c.page_num, c.text, c.embedding
-                 FROM chunks c JOIN documents d ON d.doc_id = c.doc_id
-                 WHERE d.pack_id = ?1"
-            }
-            None => {
-                "SELECT c.id, c.doc_id, d.pack_id, d.source_type, d.short, d.title, d.year,
-                        d.condition, d.license, d.source_url, c.section, c.page_num, c.text, c.embedding
-                 FROM chunks c JOIN documents d ON d.doc_id = c.doc_id"
-            }
+        let use_all = match selected_sources {
+            None => true,
+            Some(list) => list.is_empty() || list.iter().any(|s| s == "all"),
         };
 
-        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
+        let mut include_user = false;
+        let mut pack_ids: Vec<String> = Vec::new();
+        if !use_all {
+            if let Some(list) = selected_sources {
+                for s in list {
+                    if s == "__user__" {
+                        include_user = true;
+                    } else if !s.is_empty() {
+                        pack_ids.push(s.clone());
+                    }
+                }
+            }
+        }
+
+        let mut where_parts: Vec<String> = Vec::new();
+        if !use_all {
+            if include_user {
+                where_parts.push("d.source_type != 'preset'".to_string());
+            }
+            if !pack_ids.is_empty() {
+                let placeholders = vec!["?"; pack_ids.len()].join(", ");
+                where_parts.push(format!(
+                    "EXISTS (SELECT 1 FROM document_packs dp WHERE dp.doc_id = d.doc_id AND dp.pack_id IN ({}))",
+                    placeholders
+                ));
+            }
+            if where_parts.is_empty() {
+                return Ok(vec![]);
+            }
+        }
+
+        let sql = if use_all {
+            "SELECT c.id, c.doc_id, d.pack_id, d.source_type, d.short, d.title, d.year,
+                    d.condition, d.license, d.source_url, c.section, c.page_num, c.text, c.embedding
+             FROM chunks c JOIN documents d ON d.doc_id = c.doc_id".to_string()
+        } else {
+            format!(
+                "SELECT c.id, c.doc_id, d.pack_id, d.source_type, d.short, d.title, d.year,
+                        d.condition, d.license, d.source_url, c.section, c.page_num, c.text, c.embedding
+                 FROM chunks c JOIN documents d ON d.doc_id = c.doc_id
+                 WHERE {}",
+                where_parts.join(" OR ")
+            )
+        };
+
+        let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
         let map_row = |r: &rusqlite::Row<'_>| -> rusqlite::Result<(SearchHit, Vec<u8>)> {
             let hit = SearchHit {
                 chunk_id: r.get(0)?,
@@ -410,12 +476,15 @@ impl LibraryDb {
             Ok((hit, blob))
         };
 
+        let param_refs: Vec<&dyn rusqlite::ToSql> = pack_ids
+            .iter()
+            .map(|s| s as &dyn rusqlite::ToSql)
+            .collect();
+
         let mut scored: Vec<SearchHit> = Vec::new();
-        let rows_iter = match pack_filter {
-            Some("__user__") | None => stmt.query_map([], map_row),
-            Some(pid) => stmt.query_map(params![pid], map_row),
-        }
-        .map_err(|e| e.to_string())?;
+        let rows_iter = stmt
+            .query_map(param_refs.as_slice(), map_row)
+            .map_err(|e| e.to_string())?;
 
         for item in rows_iter {
             let (mut hit, blob) = item.map_err(|e| e.to_string())?;

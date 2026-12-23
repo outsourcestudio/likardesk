@@ -11,6 +11,8 @@
     documents: [],
     mode: "combined", // "combined" (default & best) | "search" | "chat"
     obStep: 1,
+    selectedSources: new Set(),
+    sourcesCustomized: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -97,6 +99,7 @@
     setWorkMode(state.mode);
     renderOverview();
     renderDocuments();
+    updateCaseBadge();
     updateWizardStepUi();
     if (persist && invoke) {
       invoke("set_ui_lang", { lang: i18n.getLang() }).catch(() => {});
@@ -269,23 +272,8 @@
       </div>
     `;
 
-    // Scope dropdown
-    const scopeSel = $("filter-scope");
-    const prevScope = scopeSel.value;
-    scopeSel.innerHTML = `
-      <option value="all">${escapeHtml(i18n.t("scope_all", { n: ov.stats.total_docs }))}</option>
-      <option value="__user__">${escapeHtml(i18n.t("scope_user", { n: ov.stats.user_docs }))}</option>
-    `;
-    ov.packs.forEach((p) => {
-      const cnt = ov.stats.installed_packs[p.pack_id] || 0;
-      if (cnt > 0) {
-        const opt = document.createElement("option");
-        opt.value = p.pack_id;
-        opt.textContent = i18n.t("scope_preset", { name: packTitleForLang(p), n: cnt });
-        scopeSel.appendChild(opt);
-      }
-    });
-    if ([...scopeSel.options].some((o) => o.value === prevScope)) scopeSel.value = prevScope;
+    // Multi-select Knowledge Base Source Chips (default: 1st installed preset, or My PDFs if no presets)
+    renderSourceChips();
 
     renderMissingModelsBanner();
     renderPresetsInto($("presets-grid"), false);
@@ -293,6 +281,87 @@
       updateWizardStepUi();
       renderPresetsInto($("ob-presets-grid"), true);
     }
+  }
+
+  function renderSourceChips() {
+    const ov = state.overview;
+    const bar = $("source-chips");
+    if (!ov || !bar) return;
+
+    const available = [];
+    ov.packs.forEach((p) => {
+      const cnt = ov.stats.installed_packs[p.pack_id] || 0;
+      if (cnt > 0) {
+        available.push({ id: p.pack_id, label: `${packTitleForLang(p)} (${cnt})`, isPreset: true });
+      }
+    });
+    if (ov.stats.user_docs > 0) {
+      available.push({ id: "__user__", label: i18n.t("chip_my_pdfs", { n: ov.stats.user_docs }), isPreset: false });
+    }
+
+    // Prune stale IDs
+    const validIds = new Set(available.map((a) => a.id));
+    for (const id of [...state.selectedSources]) {
+      if (!validIds.has(id)) state.selectedSources.delete(id);
+    }
+
+    // Smart default: select 1 active preset by default (or My PDFs if user only uploaded own files)
+    if (!state.sourcesCustomized && state.selectedSources.size === 0 && available.length > 0) {
+      const firstPreset = available.find((a) => a.isPreset);
+      state.selectedSources.add(firstPreset ? firstPreset.id : available[0].id);
+    }
+
+    bar.innerHTML = "";
+    if (!available.length) {
+      bar.innerHTML = `<span class="muted-small">${escapeHtml(i18n.t("empty_docs_row"))}</span>`;
+      return;
+    }
+
+    available.forEach((item) => {
+      const active = state.selectedSources.has(item.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "source-chip";
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = `${active ? "✓ " : ""}${item.label}`;
+      btn.addEventListener("click", () => {
+        state.sourcesCustomized = true;
+        if (state.selectedSources.has(item.id)) {
+          if (state.selectedSources.size > 1) {
+            state.selectedSources.delete(item.id);
+          }
+        } else {
+          state.selectedSources.add(item.id);
+        }
+        renderSourceChips();
+      });
+      bar.appendChild(btn);
+    });
+  }
+
+  function updateCaseBadge() {
+    const txt = ($("case-textarea")?.value || "").trim();
+    const badge = $("case-badge");
+    if (!badge) return;
+    if (!txt) {
+      badge.textContent = i18n.t("case_empty_badge");
+      badge.className = "pill pill-muted";
+    } else {
+      badge.textContent = i18n.t("case_attached_badge", { n: txt.length });
+      badge.className = "pill pill-accent";
+    }
+  }
+
+  function scrubCasePii() {
+    const ta = $("case-textarea");
+    if (!ta || !ta.value.trim()) return;
+    let s = ta.value;
+    // Mask emails, phone numbers, and 8+ digit IDs/record numbers locally in RAM
+    s = s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+    s = s.replace(/(?:\+?\d[\d\s\-().]{7,}\d)/g, "[PHONE/ID]");
+    s = s.replace(/\b\d{8,}\b/g, "[ID]");
+    ta.value = s;
+    updateCaseBadge();
   }
 
   function renderDocuments() {
@@ -555,6 +624,12 @@
     const btn = $("btn-run-query");
     btn.disabled = true;
 
+    const selectedSources = state.selectedSources.size > 0
+      ? [...state.selectedSources]
+      : ["all"];
+    const caseContextRaw = ($("case-textarea")?.value || "").trim();
+    const caseContext = caseContextRaw.length > 0 ? caseContextRaw : null;
+
     try {
       if (state.mode === "search") {
         $("rag-card").hidden = true;
@@ -564,7 +639,8 @@
           prefixKey: $("filter-prefix").value,
           mrlDim: Number($("filter-mrl").value),
           topK: 8,
-          packFilter: $("filter-scope").value,
+          selectedSources,
+          caseContext,
         });
         $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
         renderHits(res.hits);
@@ -578,11 +654,12 @@
           prefixKey: $("filter-prefix").value,
           mrlDim: Number($("filter-mrl").value),
           topK: 6,
-          packFilter: $("filter-scope").value,
+          selectedSources,
+          caseContext,
           lang: i18n.getLang(),
         });
         $("rag-output").textContent = res.answer;
-        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources`;
+        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources${caseContext ? " + case (RAM)" : ""}`;
         $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
         renderHits(res.hits);
       } else {
@@ -592,10 +669,11 @@
         $("rag-meta").textContent = "";
         const res = await invoke("chat_direct", {
           query,
+          caseContext,
           lang: i18n.getLang(),
         });
         $("rag-output").textContent = res.answer;
-        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2`;
+        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseContext ? " + case (RAM)" : ""}`;
       }
     } catch (err) {
       showBanner(String(err), "error");
@@ -807,6 +885,49 @@
     $("search-form").addEventListener("submit", handleSubmitQuery);
     $("search-input").addEventListener("keydown", (e) => { if (e.isComposing) return; });
     $("calc-form").addEventListener("submit", runNutritionCalc);
+
+    // Select all knowledge sources button
+    $("btn-sources-all").addEventListener("click", () => {
+      const ov = state.overview;
+      if (!ov) return;
+      state.sourcesCustomized = true;
+      state.selectedSources.clear();
+      ov.packs.forEach((p) => {
+        if ((ov.stats.installed_packs[p.pack_id] || 0) > 0) state.selectedSources.add(p.pack_id);
+      });
+      if (ov.stats.user_docs > 0) state.selectedSources.add("__user__");
+      renderSourceChips();
+    });
+
+    // Ephemeral Clinical Case Context (RAM only)
+    $("case-textarea").addEventListener("input", updateCaseBadge);
+    $("btn-case-scrub").addEventListener("click", scrubCasePii);
+    $("btn-case-clear").addEventListener("click", () => {
+      $("case-textarea").value = "";
+      updateCaseBadge();
+    });
+    $("btn-case-attach").addEventListener("click", async () => {
+      if (!dialogPlugin?.open || !invoke) return;
+      const selected = await dialogPlugin.open({
+        multiple: false,
+        filters: [{ name: "Clinical Case Document (RAM only)", extensions: ["pdf", "txt", "md"] }],
+      });
+      if (!selected) return;
+      const path = Array.isArray(selected) ? selected[0] : selected;
+      try {
+        const res = await invoke("extract_case_file", { path });
+        const ta = $("case-textarea");
+        const header = `--- ${res.file_name}${res.truncated ? " (truncated)" : ""} ---\n`;
+        ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${header}${res.text}` : `${header}${res.text}`;
+        updateCaseBadge();
+        $("case-details").open = true;
+        if (res.is_likely_scan) {
+          showBanner("Low text density detected in attached case PDF — some pages may be image scans.", "warn");
+        }
+      } catch (err) {
+        showBanner(String(err), "error");
+      }
+    });
 
     $("btn-start-engine").addEventListener("click", async () => {
       clearBanner();

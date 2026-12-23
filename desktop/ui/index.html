@@ -103,32 +103,62 @@
               </div>
             </div>
 
-            <div id="search-filters-row" class="filters-grid">
-              <div class="field-inline">
-                <label for="filter-scope" data-i18n="filter_scope">Sources</label>
-                <select id="filter-scope" name="scope">
-                  <option value="all">Entire local library</option>
-                  <option value="__user__">Only my uploaded PDFs / files</option>
-                </select>
+            <div id="search-filters-row" class="filters-stack">
+              <div class="sources-block">
+                <div class="sources-head">
+                  <span class="sources-label" data-i18n="sources_knowledge_label">Knowledge Base Sources (click to switch or combine multiple presets)</span>
+                  <button type="button" id="btn-sources-all" class="btn btn-secondary btn-xs" data-i18n="btn_select_all">Select all</button>
+                </div>
+                <div id="source-chips" class="chips-bar" role="group" aria-label="Knowledge sources"></div>
               </div>
-              <div class="field-inline">
-                <label for="filter-prefix" data-i18n="filter_prefix">Google Task Prefix</label>
-                <select id="filter-prefix" name="prefix">
-                  <option value="clinical_guideline">Clinical Guideline</option>
-                  <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
-                  <option value="treatment_plan">Treatment Plan</option>
-                  <option value="search_result">General Search</option>
-                </select>
-              </div>
-              <div class="field-inline">
-                <label for="filter-mrl" data-i18n="filter_mrl">Matryoshka Dimension</label>
-                <select id="filter-mrl" name="mrl">
-                  <option value="768">768d (max precision)</option>
-                  <option value="512">512d (balanced)</option>
-                  <option value="256">256d (compact)</option>
-                </select>
+
+              <div class="filters-grid">
+                <div class="field-inline">
+                  <label for="filter-prefix" data-i18n="filter_prefix">Google Task Prefix</label>
+                  <select id="filter-prefix" name="prefix">
+                    <option value="clinical_guideline">Clinical Guideline</option>
+                    <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
+                    <option value="treatment_plan">Treatment Plan</option>
+                    <option value="search_result">General Search</option>
+                  </select>
+                </div>
+                <div class="field-inline">
+                  <label for="filter-mrl" data-i18n="filter_mrl">Matryoshka Dimension</label>
+                  <select id="filter-mrl" name="mrl">
+                    <option value="768">768d (max precision)</option>
+                    <option value="512">512d (balanced)</option>
+                    <option value="256">256d (compact)</option>
+                  </select>
+                </div>
               </div>
             </div>
+
+            <!-- Optional Ephemeral Clinical Case Context (RAM-only, 0% saved to disk) -->
+            <details id="case-details" class="case-panel">
+              <summary class="case-summary">
+                <span data-i18n="case_panel_title">Clinical Case Context (optional · RAM only, never saved to disk)</span>
+                <span id="case-badge" class="pill pill-muted" data-i18n="case_empty_badge">Not attached</span>
+              </summary>
+              <div class="case-body">
+                <p class="muted-small case-notice" data-i18n="case_privacy_notice">
+                  De-identified data only (remove patient name, phone, ID). Held strictly in RAM for the current session — never written to SQLite and automatically cleared when you close the app.
+                </p>
+                <div class="preset-actions">
+                  <button type="button" id="btn-case-attach" class="btn btn-secondary btn-sm" data-i18n="btn_case_attach">Attach PDF / TXT (RAM only)…</button>
+                  <button type="button" id="btn-case-scrub" class="btn btn-secondary btn-sm" data-i18n="btn_case_scrub">Scrub phones / emails / IDs</button>
+                  <button type="button" id="btn-case-clear" class="btn btn-danger btn-sm" data-i18n="btn_case_clear">Clear case</button>
+                </div>
+                <div class="field" style="margin-top:8px;">
+                  <label for="case-textarea" class="visually-hidden" data-i18n="case_panel_title">Clinical Case Context</label>
+                  <textarea
+                    id="case-textarea"
+                    rows="5"
+                    data-i18n-placeholder="case_placeholder"
+                    placeholder="Paste de-identified labs, discharge summary, or attach a PDF/TXT above to cross-reference against your selected guidelines…"
+                  ></textarea>
+                </div>
+              </div>
+            </details>
           </form>
         </search>
       </section>
