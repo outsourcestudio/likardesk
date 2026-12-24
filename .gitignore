@@ -39,6 +39,7 @@ build/
 target/
 src-tauri/target/
 src-tauri/binaries/
+desktop/src-tauri/resources/
 node_modules/
 dist/
 

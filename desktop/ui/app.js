@@ -140,8 +140,8 @@
       b1.className = `pill ${ov.engine.biomed_available ? "pill-ok" : "pill-warn"}`;
 
       const b2 = $("ob-badge-gen");
-      b2.textContent = ov.engine.medgemma2_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
-      b2.className = `pill ${ov.engine.medgemma2_available ? "pill-ok" : "pill-warn"}`;
+      b2.textContent = ov.engine.active_gen_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
+      b2.className = `pill ${ov.engine.active_gen_available ? "pill-ok" : "pill-warn"}`;
 
       $("ob-s3-embed-warn").hidden = ov.engine.biomed_available;
     }
@@ -166,7 +166,7 @@
       return;
     }
     const hasEmbed = ov.engine.biomed_available;
-    const hasGen = ov.engine.medgemma2_available;
+    const hasGen = ov.engine.active_gen_available;
 
     if (hasEmbed && hasGen) {
       card.hidden = true;
@@ -248,31 +248,60 @@
     pillEmbed.className = `pill ${eng.biomed_available ? "pill-ok" : "pill-warn"}`;
 
     const pillGen = $("pill-gen");
-    pillGen.textContent = eng.medgemma2_available ? i18n.t("pill_gen_ready") : i18n.t("pill_gen_missing");
-    pillGen.className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-warn"}`;
+    pillGen.textContent = eng.active_gen_available
+      ? `${eng.active_gen_model}: ✓`
+      : i18n.t("pill_gen_missing");
+    pillGen.className = `pill ${eng.active_gen_available ? "pill-ok" : "pill-warn"}`;
 
     $("pill-docs").textContent = i18n.t("pill_docs", { docs: ov.stats.total_docs, chunks: ov.stats.total_chunks });
 
     $("badge-biomed").textContent = eng.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
     $("badge-biomed").className = `pill ${eng.biomed_available ? "pill-ok" : "pill-warn"}`;
-    $("badge-medgemma2").textContent = eng.medgemma2_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
-    $("badge-medgemma2").className = `pill ${eng.medgemma2_available ? "pill-ok" : "pill-warn"}`;
+    $("btn-pull-biomed").textContent = eng.biomed_available ? i18n.t("btn_update_model") : i18n.t("btn_download_embed");
+    $("btn-del-biomed").hidden = !eng.biomed_available;
+
+    $("badge-medgemma2").textContent = eng.active_gen_available
+      ? `${eng.active_gen_model} · ${i18n.t("model_installed")}`
+      : `${eng.active_gen_model} · ${i18n.t("model_not_installed")}`;
+    $("badge-medgemma2").className = `pill ${eng.active_gen_available ? "pill-ok" : "pill-warn"}`;
+    $("btn-pull-active-gen").textContent = eng.active_gen_available
+      ? `${i18n.t("btn_update_model")} (${eng.active_gen_model})`
+      : `${i18n.t("btn_download_gen").split("(")[0].trim()} ${eng.active_gen_model}`;
+    $("btn-del-active-gen").hidden = !eng.active_gen_available;
+
+    const genSel = $("gen-model-select");
+    if ([...genSel.options].some((o) => o.value === eng.active_gen_model)) {
+      genSel.value = eng.active_gen_model;
+    } else {
+      $("custom-gen-model").value = eng.active_gen_model;
+    }
+
+    // Storage folder & free disk space
+    $("models-dir-path").textContent = eng.models_dir || "—";
+    const diskBadge = $("disk-free-badge");
+    diskBadge.textContent = `Free: ${eng.disk_free_gb} GB`;
+    diskBadge.className = `pill ${eng.disk_free_gb >= 12 ? "pill-ok" : "pill-warn"}`;
+    $("btn-reset-models-dir").hidden = !eng.is_custom_models_dir;
+    $("btn-install-engine").hidden = eng.engine_mode !== "missing";
+    if (eng.engine_mode === "missing") {
+      $("btn-install-engine").textContent = `${i18n.t("btn_install_engine")} (~${eng.engine_download_mb} MB)`;
+    }
 
     const hw = ov.hardware;
     $("hardware-box").innerHTML = `
       <div class="info-box">
         <div class="muted-small">System &amp; RAM</div>
         <strong>${escapeHtml(hw.os)} (${escapeHtml(hw.arch)}) · ${hw.total_ram_gb} GB RAM · ${hw.cpu_cores} cores</strong>
-        <span class="muted-small">${hw.recommended_mode === "full" ? "16 GB+ recommended tier: Combined + Chat ready" : "Light tier: EmbeddingGemma Citation Search recommended"}</span>
+        <span class="muted-small">${escapeHtml(hw.recommendation_reason)}</span>
       </div>
       <div class="info-box">
         <div class="muted-small">Local AI Engine</div>
-        <strong>${eng.engine_running ? "Running (100% local)" : "Stopped"}</strong>
+        <strong>${eng.engine_running ? `Running (${eng.engine_mode})` : eng.engine_mode === "missing" ? "Portable engine auto-install ready" : "Stopped"}</strong>
         <span class="muted-small">${escapeHtml(eng.message)}</span>
       </div>
     `;
 
-    // Multi-select Knowledge Base Source Chips (default: 1st installed preset, or My PDFs if no presets)
+    renderInstalledModelsTable();
     renderSourceChips();
 
     renderMissingModelsBanner();
@@ -280,6 +309,56 @@
     if ($("dialog-onboarding").open) {
       updateWizardStepUi();
       renderPresetsInto($("ob-presets-grid"), true);
+    }
+  }
+
+  function renderInstalledModelsTable() {
+    const tbody = $("models-tbody");
+    const models = state.overview?.engine?.installed_models || [];
+    if (!tbody) return;
+    if (!models.length) {
+      tbody.innerHTML = `<tr><td colspan="3" class="muted-small">${escapeHtml(i18n.t("model_not_installed"))}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = "";
+    models.forEach((m) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(m.name)}</strong></td>
+        <td>${m.size_gb.toFixed(2)} GB</td>
+        <td>
+          <div class="preset-actions">
+            <button type="button" class="btn btn-secondary btn-sm btn-tbl-update" data-model="${escapeHtml(m.name)}">${escapeHtml(i18n.t("btn_update_model"))}</button>
+            <button type="button" class="btn btn-danger btn-sm btn-tbl-del" data-model="${escapeHtml(m.name)}">${escapeHtml(i18n.t("btn_delete_model"))}</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll(".btn-tbl-update").forEach((b) => {
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        await handlePullModel(b.dataset.model);
+        b.disabled = false;
+      });
+    });
+    tbody.querySelectorAll(".btn-tbl-del").forEach((b) => {
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        await handleDeleteModel(b.dataset.model);
+        b.disabled = false;
+      });
+    });
+  }
+
+  async function handleDeleteModel(modelName) {
+    clearBanner();
+    try {
+      await invoke("delete_model", { modelName });
+      await refreshAll();
+      showBanner(`Deleted local model: ${modelName}`, "ok");
+    } catch (err) {
+      showBanner(String(err), "error");
     }
   }
 
@@ -584,7 +663,7 @@
     // Refresh model availability before running
     const ov = state.overview;
     const hasEmbed = Boolean(ov?.engine?.biomed_available);
-    const hasGen = Boolean(ov?.engine?.medgemma2_available);
+    const hasGen = Boolean(ov?.engine?.active_gen_available);
     const hasDocs = (ov?.stats?.total_docs || 0) > 0;
 
     // 1. Explicit guard when user tries to query without downloaded models!
@@ -942,6 +1021,90 @@
       }
     });
 
+    $("btn-install-engine").addEventListener("click", async () => {
+      clearBanner();
+      const btn = $("btn-install-engine");
+      btn.disabled = true;
+      $("model-pull-box").hidden = false;
+      $("model-pull-title").textContent = "Installing Portable AI Engine…";
+      try {
+        await invoke("install_engine");
+        await refreshAll();
+        showBanner("Portable local AI engine installed and running!", "ok");
+      } catch (err) {
+        showBanner(String(err), "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("btn-choose-models-dir").addEventListener("click", async () => {
+      if (!dialogPlugin?.open || !invoke) return;
+      const selected = await dialogPlugin.open({ directory: true, multiple: false });
+      if (!selected) return;
+      const path = Array.isArray(selected) ? selected[0] : selected;
+      try {
+        await invoke("set_models_dir", { path });
+        await refreshAll();
+        showBanner(`Models folder updated to: ${path}`, "ok");
+      } catch (err) {
+        showBanner(String(err), "error");
+      }
+    });
+
+    $("btn-reset-models-dir").addEventListener("click", async () => {
+      if (!invoke) return;
+      try {
+        await invoke("reset_models_dir");
+        await refreshAll();
+        showBanner("Models folder reset to default user directory.", "ok");
+      } catch (err) {
+        showBanner(String(err), "error");
+      }
+    });
+
+    $("gen-model-select").addEventListener("change", async (e) => {
+      try {
+        await invoke("set_gen_model", { modelName: e.target.value });
+        await refreshAll();
+      } catch (err) {
+        showBanner(String(err), "error");
+      }
+    });
+
+    $("btn-apply-custom-gen").addEventListener("click", async () => {
+      const val = $("custom-gen-model").value.trim();
+      if (!val) return;
+      try {
+        await invoke("set_gen_model", { modelName: val });
+        await refreshAll();
+        showBanner(`Active generative model set to: ${val}`, "ok");
+      } catch (err) {
+        showBanner(String(err), "error");
+      }
+    });
+
+    $("btn-pull-active-gen").addEventListener("click", async () => {
+      const btn = $("btn-pull-active-gen");
+      const targetModel = state.overview?.engine?.active_gen_model || "medgemma2";
+      btn.disabled = true;
+      await handlePullModel(targetModel);
+      btn.disabled = false;
+    });
+
+    $("btn-del-biomed").addEventListener("click", async () => {
+      $("btn-del-biomed").disabled = true;
+      await handleDeleteModel("embeddinggemma-biomed");
+      $("btn-del-biomed").disabled = false;
+    });
+
+    $("btn-del-active-gen").addEventListener("click", async () => {
+      const targetModel = state.overview?.engine?.active_gen_model || "medgemma2";
+      $("btn-del-active-gen").disabled = true;
+      await handleDeleteModel(targetModel);
+      $("btn-del-active-gen").disabled = false;
+    });
+
     const pickFiles = async () => {
       if (!dialogPlugin?.open) return;
       const selected = await dialogPlugin.open({
@@ -962,6 +1125,20 @@
     });
 
     if (listen) {
+      await listen("engine-install-progress", ({ payload }) => {
+        const pct = Math.round(payload.percent);
+        for (const [box, title, bar, pctEl, stEl] of [
+          ["model-pull-box", "model-pull-title", "model-pull-bar", "model-pull-pct", "model-pull-status"],
+          ["ob-pull-box", "ob-pull-title", "ob-pull-bar", "ob-pull-pct", "ob-pull-status"],
+        ]) {
+          $(box).hidden = false;
+          $(title).textContent = "Portable AI Engine";
+          $(bar).value = payload.percent;
+          $(pctEl).textContent = `${pct}%`;
+          $(stEl).textContent = payload.status;
+        }
+      });
+
       await listen("model-pull-progress", ({ payload }) => {
         const pct = Math.round(payload.percent);
         for (const [box, title, bar, pctEl, stEl] of [

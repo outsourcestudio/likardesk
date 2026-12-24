@@ -5,7 +5,7 @@ mod ingest_pdf;
 mod ingest_pmc;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
-use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL};
+use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL, DEFAULT_GEN_MODEL};
 use hardware::{detect_hardware, HardwareInfo};
 use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
 use ingest_pmc::fetch_and_parse_pmc;
@@ -190,10 +190,24 @@ fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackF
     serde_json::from_str(&raw).map_err(|e| format!("Помилка JSON у пресеті {}: {}", pack_id, e))
 }
 
+fn current_gen_model(db: &LibraryDb) -> String {
+    db.get_setting("active_gen_model")
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_GEN_MODEL.to_string())
+}
+
+fn current_custom_models_dir(db: &LibraryDb) -> Option<PathBuf> {
+    db.get_setting("models_dir")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+}
+
 #[tauri::command]
 async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String> {
     let hardware = detect_hardware();
-    let engine = state.engine.status().await;
+    let gen_model = current_gen_model(&state.db);
+    let engine = state.engine.status(&gen_model).await;
     let stats = state.db.stats()?;
     let hai_def_accepted = state.db.get_setting("hai_def_accepted").as_deref() == Some("true");
     let onboarding_completed = state.db.get_setting("onboarding_completed").as_deref() == Some("true");
@@ -229,11 +243,81 @@ async fn set_ui_lang(state: State<'_, AppState>, lang: String) -> Result<String,
 }
 
 #[tauri::command]
-async fn start_engine(state: State<'_, AppState>) -> Result<EngineStatus, String> {
+async fn set_gen_model(state: State<'_, AppState>, model_name: String) -> Result<EngineStatus, String> {
+    let clean = model_name.trim().to_string();
+    if clean.is_empty() {
+        return Err("Model name cannot be empty.".to_string());
+    }
+    state.db.set_setting("active_gen_model", &clean)?;
+    Ok(state.engine.status(&clean).await)
+}
+
+#[tauri::command]
+async fn set_models_dir(state: State<'_, AppState>, path: String) -> Result<EngineStatus, String> {
+    let clean = path.trim().to_string();
+    if clean.is_empty() {
+        return Err("Folder path cannot be empty.".to_string());
+    }
+    let dir = PathBuf::from(&clean);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Cannot create or access folder '{}': {}", clean, e))?;
+    state.db.set_setting("models_dir", &clean)?;
+    let gen_model = current_gen_model(&state.db);
     Ok(state
         .engine
-        .ensure_started(&state.app_data_dir, state.resource_dir.as_deref())
+        .restart_embedded(
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            Some(&dir),
+            &gen_model,
+        )
         .await)
+}
+
+#[tauri::command]
+async fn reset_models_dir(state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    state.db.set_setting("models_dir", "")?;
+    let gen_model = current_gen_model(&state.db);
+    Ok(state
+        .engine
+        .restart_embedded(
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            None,
+            &gen_model,
+        )
+        .await)
+}
+
+#[tauri::command]
+async fn start_engine(state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    let gen_model = current_gen_model(&state.db);
+    let custom_dir = current_custom_models_dir(&state.db);
+    Ok(state
+        .engine
+        .ensure_started(
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            custom_dir.as_deref(),
+            &gen_model,
+        )
+        .await)
+}
+
+#[tauri::command]
+async fn install_engine(app: AppHandle, state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    let gen_model = current_gen_model(&state.db);
+    let custom_dir = current_custom_models_dir(&state.db);
+    state
+        .engine
+        .install_embedded_engine(
+            &app,
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            custom_dir.as_deref(),
+            &gen_model,
+        )
+        .await
 }
 
 #[tauri::command]
@@ -243,19 +327,30 @@ async fn pull_model(
     model_name: String,
 ) -> Result<EngineStatus, String> {
     if state.db.get_setting("hai_def_accepted").as_deref() != Some("true") {
-        return Err("Спочатку необхідно ознайомитися та прийняти умови Google HAI-DEF.".to_string());
+        return Err("Please review and accept Google HAI-DEF terms first.".to_string());
     }
-    let st = state.engine.status().await;
-    if !st.engine_running {
-        let started = state
-            .engine
-            .ensure_started(&state.app_data_dir, state.resource_dir.as_deref())
-            .await;
-        if !started.engine_running {
-            return Err(started.message);
-        }
-    }
-    state.engine.pull_model(&app, &model_name).await
+    let gen_model = current_gen_model(&state.db);
+    let custom_dir = current_custom_models_dir(&state.db);
+    state
+        .engine
+        .pull_model(
+            &app,
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            custom_dir.as_deref(),
+            &model_name,
+            &gen_model,
+        )
+        .await
+}
+
+#[tauri::command]
+async fn delete_model(
+    state: State<'_, AppState>,
+    model_name: String,
+) -> Result<EngineStatus, String> {
+    let gen_model = current_gen_model(&state.db);
+    state.engine.delete_model(&model_name, &gen_model).await
 }
 
 #[tauri::command]
@@ -273,7 +368,8 @@ async fn install_pack(
     pack_id: String,
     skip_existing: Option<bool>,
 ) -> Result<LibraryStats, String> {
-    let eng = state.engine.status().await;
+    let gen_model = current_gen_model(&state.db);
+    let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.biomed_available {
         return Err(
             "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
@@ -414,7 +510,8 @@ async fn import_local_files(
     state: State<'_, AppState>,
     paths: Vec<String>,
 ) -> Result<Vec<ImportFileResult>, String> {
-    let eng = state.engine.status().await;
+    let gen_model = current_gen_model(&state.db);
+    let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.biomed_available {
         return Err(
             "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
@@ -606,9 +703,10 @@ async fn synthesize_rag(
     case_context: Option<String>,
     lang: Option<String>,
 ) -> Result<RagResponse, String> {
-    let eng = state.engine.status().await;
-    if !eng.medgemma2_available {
-        return Err("MODEL_MISSING:medgemma2".to_string());
+    let gen_model = current_gen_model(&state.db);
+    let eng = state.engine.status(&gen_model).await;
+    if !eng.active_gen_available {
+        return Err(format!("MODEL_MISSING:{}", gen_model));
     }
 
     let t0 = std::time::Instant::now();
@@ -647,7 +745,7 @@ async fn synthesize_rag(
     let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
     let answer = state
         .engine
-        .chat_rag(&query, &ctx, case_context.as_deref(), lang_name)
+        .chat_rag(&query, &ctx, case_context.as_deref(), &gen_model, lang_name)
         .await?;
 
     Ok(RagResponse {
@@ -669,15 +767,16 @@ async fn chat_direct(
     if q_trimmed.is_empty() {
         return Err("Empty query.".to_string());
     }
-    let eng = state.engine.status().await;
-    if !eng.engine_running || !eng.medgemma2_available {
-        return Err("MODEL_MISSING:medgemma2".to_string());
+    let gen_model = current_gen_model(&state.db);
+    let eng = state.engine.status(&gen_model).await;
+    if !eng.engine_running || !eng.active_gen_available {
+        return Err(format!("MODEL_MISSING:{}", gen_model));
     }
     let t0 = std::time::Instant::now();
     let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
     let answer = state
         .engine
-        .chat_direct(q_trimmed, case_context.as_deref(), lang_name)
+        .chat_direct(q_trimmed, case_context.as_deref(), &gen_model, lang_name)
         .await?;
     Ok(DirectChatResponse {
         query: q_trimmed.to_string(),
@@ -688,7 +787,7 @@ async fn chat_direct(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let engine = Arc::new(EngineManager::new());
+    let engine = Arc::new(EngineManager::new(PathBuf::from(".likardesk_data/models")));
     let engine_for_exit = Arc::clone(&engine);
 
     let app = tauri::Builder::default()
@@ -702,12 +801,16 @@ pub fn run() {
             let resource_dir = app.path().resource_dir().ok();
             let db_path = app_data_dir.join("likardesk.sqlite3");
             let db = Arc::new(LibraryDb::open(&db_path)?);
+            let gen_model = current_gen_model(&db);
+            let custom_dir = current_custom_models_dir(&db);
 
             let eng_bg = Arc::clone(&engine);
             let data_bg = app_data_dir.clone();
             let res_bg = resource_dir.clone();
             tauri::async_runtime::spawn(async move {
-                let _ = eng_bg.ensure_started(&data_bg, res_bg.as_deref()).await;
+                let _ = eng_bg
+                    .ensure_started(&data_bg, res_bg.as_deref(), custom_dir.as_deref(), &gen_model)
+                    .await;
             });
 
             app.manage(AppState {
@@ -723,8 +826,13 @@ pub fn run() {
             accept_hai_def,
             complete_onboarding,
             set_ui_lang,
+            set_gen_model,
+            set_models_dir,
+            reset_models_dir,
             start_engine,
+            install_engine,
             pull_model,
+            delete_model,
             get_pack_details,
             install_pack,
             remove_pack,
