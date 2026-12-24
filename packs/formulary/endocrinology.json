@@ -1,0 +1,125 @@
+{
+  "formulary_id": "endocrinology",
+  "version": "1.0.0",
+  "specialty_uk": "Ендокринологія та діабетологія",
+  "specialty_en": "Endocrinology & Diabetology",
+  "review_status": "Starter reference set — verify every dose against official national SmPC & ESE/ISPAD/ETA guidelines",
+  "official_links": [
+    { "label": "ESE / Endocrine Society 2024 Glucocorticoid Adrenal Insufficiency (PMC11180513)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11180513/" },
+    { "label": "ADA / EASD / JBDS 2024 Hyperglycaemic Crises (PMC11343900)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11343900/" }
+  ],
+  "drugs": [
+    {
+      "id": "hydrocortisone_crisis",
+      "inn": "Hydrocortisone (Adrenal Crisis)",
+      "name_uk": "Гідрокортизон (наднирниковий криз / стрес-доза)",
+      "drug_class": "Glucocorticoid + mineralocorticoid (at high dose)",
+      "mechanism": "Rapidly restores vascular catecholamine responsiveness, blood pressure, and hepatic gluconeogenesis in acute cortisol deficiency.",
+      "indications": ["Acute adrenal crisis (pediatric & adult)", "Perioperative / severe illness stress coverage"],
+      "routes": ["IV bolus", "IM (if no IV access)", "Continuous IV infusion"],
+      "regimens": [
+        {
+          "label": "Pediatric acute crisis initial bolus (BSA-based)",
+          "basis": "per_m2_dose",
+          "unit": "mg",
+          "min": 50,
+          "max": 100,
+          "interval": "stat IV/IM bolus, then 50–100 mg/m²/24h divided q6h",
+          "max_single": 100,
+          "max_daily_per_kg": null,
+          "max_daily_abs": 200,
+          "note": "Age-band fallback if BSA unavailable: ≤3 yr 25 mg; 3–12 yr 50 mg; >12 yr / adults 100 mg stat, then 200 mg/24h."
+        }
+      ],
+      "warnings": [
+        "NEVER delay hydrocortisone waiting for ACTH/cortisol lab results in suspected adrenal crisis.",
+        "Always pair with isotonic IV fluid resuscitation (0.9% NaCl) and blood glucose check."
+      ],
+      "source": "BSPED 2023 PMC10646833 / ESE-ES 2024 PMC11180513"
+    },
+    {
+      "id": "insulin_dka",
+      "inn": "Regular Insulin (IV Infusion in DKA)",
+      "name_uk": "Інсулін короткої дії (в/в інфузія при ДКА)",
+      "drug_class": "Short-acting human insulin",
+      "mechanism": "Suppresses lipolysis and ketogenesis while restoring cellular glucose uptake.",
+      "indications": ["Diabetic ketoacidosis (DKA) — pediatric & adult"],
+      "routes": ["Continuous IV infusion"],
+      "regimens": [
+        {
+          "label": "Pediatric & Adult DKA infusion (NO initial bolus in pediatrics)",
+          "basis": "per_kg_hour",
+          "unit": "U/h",
+          "min": 0.05,
+          "max": 0.1,
+          "interval": "continuous IV infusion after initial fluid resuscitation",
+          "max_single": 15,
+          "max_daily_per_kg": null,
+          "max_daily_abs": null,
+          "note": "ISPAD recommends starting insulin 1–2 h after starting IV fluids, without an IV bolus, at 0.05–0.1 U/kg/h."
+        }
+      ],
+      "warnings": [
+        "Check serum K⁺ BEFORE starting insulin — hold insulin if K⁺ < 3.3–3.5 mmol/L until potassium replacement starts.",
+        "Add dextrose when blood glucose falls below ~14–17 mmol/L to keep clearing ketones without hypoglycemia or cerebral edema."
+      ],
+      "source": "ISPAD Guidelines / ADA-EASD-JBDS 2024 PMC11343900"
+    },
+    {
+      "id": "levothyroxine",
+      "inn": "Levothyroxine Sodium",
+      "name_uk": "Левотироксин натрію",
+      "drug_class": "Synthetic thyroid hormone (T4)",
+      "mechanism": "Converted peripherally to active T3, restoring normal metabolic rate and neurodevelopment.",
+      "indications": ["Primary & central hypothyroidism", "Congenital hypothyroidism"],
+      "routes": ["PO (fasting, 30–60 min before breakfast)"],
+      "regimens": [
+        {
+          "label": "Adult full replacement (PO)",
+          "basis": "per_kg_day",
+          "unit": "mcg/day",
+          "min": 1.5,
+          "max": 1.7,
+          "interval": "once daily fasting",
+          "max_single": 200,
+          "max_daily_per_kg": null,
+          "max_daily_abs": 250,
+          "note": "Elderly or coronary artery disease: start low at 12.5–25 mcg/day and titrate every 4–6 weeks. Pediatric needs are much higher (neonates 10–15 mcg/kg/day; children 3–5 mcg/kg/day)."
+        }
+      ],
+      "warnings": [
+        "Separate by ≥4 hours from iron, calcium, magnesium, sucralfate, and PPIs.",
+        "Recheck TSH/fT4 6–8 weeks after any dose or brand change (ETA 2025 PMC12323320)."
+      ],
+      "source": "ETA 2025 PMC12323320 / ENDO-ERN Congenital Hypo PMC8001676"
+    },
+    {
+      "id": "glucagon_hypo",
+      "inn": "Glucagon (Severe Hypoglycemia)",
+      "name_uk": "Глюкагон (тяжка гіпоглікемія)",
+      "drug_class": "Counter-regulatory pancreatic hormone",
+      "mechanism": "Stimulates hepatic glycogenolysis to rapidly raise blood glucose when oral carbohydrates cannot be given safely.",
+      "indications": ["Severe hypoglycemia with impaired consciousness or seizure"],
+      "routes": ["IM", "SC", "Intranasal (where available, ≥4 yr: 3 mg)"],
+      "regimens": [
+        {
+          "label": "Weight-based IM/SC (<25 kg: 0.5 mg; ≥25 kg: 1.0 mg)",
+          "basis": "per_kg_dose",
+          "unit": "mcg",
+          "min": 20,
+          "max": 30,
+          "interval": "single stat IM/SC dose",
+          "max_single": 1000,
+          "max_daily_per_kg": null,
+          "max_daily_abs": 1000,
+          "note": "Standard practical kits: 0.5 mg if <25 kg (or <6–8 yr); 1.0 mg if ≥25 kg."
+        }
+      ],
+      "warnings": [
+        "Ineffective if hepatic glycogen stores are depleted (prolonged fasting, severe malnutrition, alcohol).",
+        "Give oral fast + complex carbohydrates as soon as patient regains safe swallowing; can cause nausea/vomiting."
+      ],
+      "source": "ISPAD Hypoglycemia Consensus PMC10107518"
+    }
+  ]
+}

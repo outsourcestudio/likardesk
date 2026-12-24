@@ -9,6 +9,8 @@
   const state = {
     overview: null,
     documents: [],
+    formularies: [],
+    pharmSpecialty: "all",
     mode: "combined", // "combined" (default & best) | "search" | "chat"
     obStep: 1,
     selectedSources: new Set(),
@@ -99,6 +101,7 @@
     setWorkMode(state.mode);
     renderOverview();
     renderDocuments();
+    renderFormulary();
     updateCaseBadge();
     updateWizardStepUi();
     if (persist && invoke) {
@@ -487,6 +490,9 @@
     try {
       state.overview = await invoke("get_overview");
       state.documents = await invoke("list_documents");
+      if (!state.formularies.length) {
+        state.formularies = await invoke("list_formularies").catch(() => []);
+      }
       if (checkOnboarding) {
         const savedLang = state.overview.ui_lang || "en";
         i18n.setLang(savedLang);
@@ -496,6 +502,7 @@
       }
       renderOverview();
       renderDocuments();
+      renderFormulary();
 
       if (checkOnboarding && (!state.overview.hai_def_accepted || !state.overview.onboarding_completed)) {
         openOnboarding(state.overview.hai_def_accepted ? 2 : 1);
@@ -759,6 +766,172 @@
     } finally {
       btn.disabled = false;
     }
+  }
+
+  function fmtDose(n) {
+    if (n < 1) return Number(n.toFixed(2)).toString();
+    if (n < 10) return Number(n.toFixed(1)).toString();
+    return Math.round(n * 10) / 10 % 1 === 0 ? String(Math.round(n)) : n.toFixed(1);
+  }
+
+  function updateBreakthroughHelper() {
+    const daily = Number($("bt-daily-mg")?.value || 0);
+    if (!daily || daily <= 0) return;
+    const low = fmtDose(daily / 10);
+    const high = fmtDose(daily / 6);
+    $("bt-result-val").textContent = `${low} – ${high} mg`;
+    $("bt-summary-pill").textContent = `${daily} mg/24h → ${low}–${high} mg`;
+  }
+
+  function renderFormulary() {
+    const grid = $("pharm-cards-grid");
+    const chipsBar = $("pharm-specialty-chips");
+    if (!grid || !chipsBar) return;
+
+    const weight = Math.max(0.5, Number($("pharm-weight")?.value || 16));
+    const height = Number($("pharm-height")?.value || 0);
+    const bsa = height > 0 ? Math.sqrt((weight * height) / 3600) : null;
+    $("pharm-bsa-out").textContent = bsa ? `${bsa.toFixed(2)} m²` : "—";
+
+    const isUk = i18n.getLang() === "uk";
+
+    // Render specialty filter chips
+    chipsBar.innerHTML = "";
+    const allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = "source-chip";
+    allChip.setAttribute("aria-pressed", String(state.pharmSpecialty === "all"));
+    allChip.textContent = state.pharmSpecialty === "all" ? "✓ All" : "All";
+    allChip.addEventListener("click", () => {
+      state.pharmSpecialty = "all";
+      renderFormulary();
+    });
+    chipsBar.appendChild(allChip);
+
+    state.formularies.forEach((f) => {
+      const active = state.pharmSpecialty === f.formulary_id;
+      const label = isUk ? (f.specialty_uk || f.specialty_en) : (f.specialty_en || f.specialty_uk);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "source-chip";
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = `${active ? "✓ " : ""}${label} (${(f.drugs || []).length})`;
+      btn.addEventListener("click", () => {
+        state.pharmSpecialty = f.formulary_id;
+        renderFormulary();
+      });
+      chipsBar.appendChild(btn);
+    });
+
+    // Collect & filter drugs
+    const q = ($("pharm-search")?.value || "").trim().toLowerCase();
+    const matching = [];
+    state.formularies.forEach((f) => {
+      if (state.pharmSpecialty !== "all" && f.formulary_id !== state.pharmSpecialty) return;
+      const specLabel = isUk ? (f.specialty_uk || f.specialty_en) : (f.specialty_en || f.specialty_uk);
+      (f.drugs || []).forEach((d) => {
+        const hay = [
+          d.inn, d.name_uk, d.drug_class, d.mechanism,
+          ...(d.indications || []), ...(d.routes || []), d.source, specLabel,
+        ].join(" ").toLowerCase();
+        if (!q || hay.includes(q)) {
+          matching.push({ drug: d, specLabel, links: f.official_links || [] });
+        }
+      });
+    });
+
+    grid.innerHTML = "";
+    if (!matching.length) {
+      grid.innerHTML = '<div class="empty-state">No matching drugs found in loaded formularies. Try another INN or symptom, or upload your own formulary PDF in Library.</div>';
+      return;
+    }
+
+    matching.forEach(({ drug, specLabel }) => {
+      const card = document.createElement("article");
+      card.className = "drug-card";
+
+      const regimesHtml = (drug.regimens || []).map((r) => {
+        let calcLine = "";
+        let formulaLine = "";
+        let capped = false;
+
+        if (r.basis === "per_m2_dose") {
+          if (bsa) {
+            let lo = bsa * r.min;
+            let hi = bsa * r.max;
+            if (r.max_single && hi > r.max_single) { hi = r.max_single; capped = true; }
+            if (r.max_single && lo > r.max_single) { lo = r.max_single; capped = true; }
+            calcLine = lo === hi ? `${fmtDose(lo)} ${r.unit}` : `${fmtDose(lo)} – ${fmtDose(hi)} ${r.unit}`;
+            formulaLine = `${bsa.toFixed(2)} m² × ${r.min}${r.min !== r.max ? `–${r.max}` : ""} ${r.unit}/m²`;
+          } else {
+            calcLine = `${r.min}–${r.max} ${r.unit}/m² (enter height for BSA)`;
+          }
+        } else {
+          let lo = weight * r.min;
+          let hi = weight * r.max;
+          const cap = r.basis === "per_kg_day" ? (r.max_daily_abs || r.max_single) : r.max_single;
+          if (cap && hi > cap) { hi = cap; capped = true; }
+          if (cap && lo > cap) { lo = cap; capped = true; }
+          calcLine = lo === hi ? `${fmtDose(lo)} ${r.unit}` : `${fmtDose(lo)} – ${fmtDose(hi)} ${r.unit}`;
+          const unitPerKg = r.basis === "per_kg_hour" ? `${r.unit.replace("/h", "")}/kg/h`
+            : r.basis === "per_kg_day" ? `${r.unit.replace("/day", "")}/kg/day`
+            : `${r.unit}/kg`;
+          formulaLine = `${weight} kg × ${r.min}${r.min !== r.max ? `–${r.max}` : ""} ${unitPerKg}`;
+        }
+
+        const capBadge = capped
+          ? `<span class="pill pill-warn">CAPPED AT MAX (${r.max_single || r.max_daily_abs} ${r.unit})</span>`
+          : (r.max_single ? `<span class="muted-small">Max single: ${r.max_single} ${r.unit}</span>` : "");
+
+        return `
+          <div class="drug-regimen">
+            <div class="hit-head" style="margin-bottom:2px;">
+              <strong>${escapeHtml(r.label)}</strong>
+              ${capBadge}
+            </div>
+            <div class="drug-calc-val">${escapeHtml(calcLine)}</div>
+            <div class="muted-small">${escapeHtml(formulaLine)} · ${escapeHtml(r.interval)}</div>
+            ${r.note ? `<div class="muted-small" style="margin-top:4px;">${escapeHtml(r.note)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const warnHtml = (drug.warnings || [])
+        .map((w) => `<li>${escapeHtml(w)}</li>`)
+        .join("");
+
+      const routesHtml = (drug.routes || [])
+        .map((rt) => `<span class="pill pill-muted">${escapeHtml(rt)}</span>`)
+        .join("");
+
+      card.innerHTML = `
+        <div class="drug-head">
+          <div>
+            <h3>${escapeHtml(drug.inn)}${drug.name_uk ? ` <span class="muted-small">(${escapeHtml(drug.name_uk)})</span>` : ""}</h3>
+            <div class="muted-small">${escapeHtml(drug.drug_class)}</div>
+          </div>
+          <span class="pill pill-accent">${escapeHtml(specLabel)}</span>
+        </div>
+        <div class="hit-badges">${routesHtml}</div>
+        <div class="muted-small"><strong>Action:</strong> ${escapeHtml(drug.mechanism)}</div>
+        <div class="muted-small"><strong>Indications:</strong> ${escapeHtml((drug.indications || []).join(" · "))}</div>
+        ${regimesHtml}
+        ${warnHtml ? `<ul class="drug-warnings">${warnHtml}</ul>` : ""}
+        <div class="drug-footer">
+          <span class="muted-small">Source: ${escapeHtml(drug.source)}</span>
+          <button type="button" class="btn btn-secondary btn-sm btn-drug-search" data-drug="${escapeHtml(drug.inn)}">${escapeHtml(i18n.t("btn_search_drug_in_lib"))}</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll(".btn-drug-search").forEach((b) => {
+      b.addEventListener("click", () => {
+        $("search-input").value = `${b.dataset.drug} dosing indications warnings`;
+        switchTab("search");
+        $("search-input").focus();
+      });
+    });
   }
 
   // Deterministic Pediatric Palliative Nutrition Calculator
@@ -1180,7 +1353,28 @@
       await listen("tauri://drag-leave", () => $("dropzone").classList.remove("drag-over"));
     }
 
+    // Subtabs inside Tab 3 (Pharmacotherapy vs Nutrition Calculator)
+    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.subtab;
+        document.querySelectorAll(".subtab-btn").forEach((b) => {
+          const active = b.dataset.subtab === target;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        $("subpanel-formulary").hidden = target !== "formulary";
+        $("subpanel-calc").hidden = target !== "calc";
+      });
+    });
+
+    $("pharm-search").addEventListener("input", renderFormulary);
+    $("pharm-weight").addEventListener("input", renderFormulary);
+    $("pharm-height").addEventListener("input", renderFormulary);
+    $("bt-daily-mg").addEventListener("input", updateBreakthroughHelper);
+    $("btn-pharm-add-pdf").addEventListener("click", () => switchTab("library"));
+
     setWorkMode("combined");
+    updateBreakthroughHelper();
     runNutritionCalc();
     await refreshAll(true);
   }

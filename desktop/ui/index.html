@@ -34,7 +34,7 @@
     <nav class="tabs" role="tablist" aria-label="Application sections">
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search" data-i18n="tab_search">Search &amp; Chat</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library" data-i18n="tab_library">Library &amp; Presets</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_nutrition">Nutrition Calculator (Pediatric / Palliative)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_tools">Pharmacotherapy &amp; Tools</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system" data-i18n="tab_system">Models &amp; System</button>
     </nav>
 
@@ -253,8 +253,78 @@
       </section>
     </main>
 
-    <!-- TAB 3: PEDIATRIC PALLIATIVE NUTRITION CALCULATOR -->
+    <!-- TAB 3: PHARMACOTHERAPY & CLINICAL TOOLS -->
     <main id="panel-nutrition" class="tab-panel" role="tabpanel" hidden>
+      <div class="subtabs" role="tablist" aria-label="Clinical tools">
+        <button type="button" class="subtab-btn active" role="tab" aria-selected="true" data-subtab="formulary" data-i18n="subtab_formulary">Pharmacotherapy &amp; Dose Reference (mg/kg · BSA)</button>
+        <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-subtab="calc" data-i18n="subtab_nutrition">Pediatric &amp; Palliative Nutrition Calculator</button>
+      </div>
+
+      <!-- SUBTAB 3A: PHARMACOTHERAPY FORMULARY & DETERMINISTIC DOSE HELPER -->
+      <div id="subpanel-formulary">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="pharm_title">Reference Pharmacotherapy &amp; Weight / BSA Dose Calculator</h2>
+              <p class="muted-small" data-i18n="pharm_desc">
+                Deterministic math (0% LLM arithmetic) with automatic max-dose ceiling caps. Works across all specialties via modular open-source JSON formularies.
+              </p>
+            </div>
+            <button type="button" id="btn-pharm-add-pdf" class="btn btn-secondary btn-sm" data-i18n="btn_pharm_add_pdf">Upload Official Formulary PDF →</button>
+          </div>
+
+          <div class="pharm-controls">
+            <div class="field">
+              <label for="pharm-search" data-i18n="pharm_search_label">Search by drug (INN), symptom, or class</label>
+              <input type="search" id="pharm-search" data-i18n-placeholder="pharm_search_ph" placeholder="e.g. morphine, gabapentin, pain, seizures, nausea, secretions, hydrocortisone, voriconazole…">
+            </div>
+            <div class="field">
+              <label for="pharm-weight" data-i18n="pharm_weight_label">Patient Weight (kg) — auto-calculates doses</label>
+              <input type="number" id="pharm-weight" min="1" max="150" step="0.1" value="16">
+            </div>
+            <div class="field">
+              <label for="pharm-height" data-i18n="pharm_height_label">Height (cm, optional for BSA m²)</label>
+              <input type="number" id="pharm-height" min="40" max="220" step="0.5" value="105">
+            </div>
+            <div class="field">
+              <span class="sources-label">BSA (Mosteller)</span>
+              <div id="pharm-bsa-out" class="bsa-readout">0.68 m²</div>
+            </div>
+          </div>
+
+          <div id="pharm-specialty-chips" class="chips-bar" style="margin-top: 12px;" role="group" aria-label="Formulary specialty filter"></div>
+
+          <!-- Compact Opioid Breakthrough Dose Helper (deterministic) -->
+          <details class="case-panel" style="margin-top: 12px;">
+            <summary class="case-summary">
+              <span data-i18n="bt_calc_title">Opioid Breakthrough Dose Helper (1/10 to 1/6 of 24h regular dose · deterministic)</span>
+              <span id="bt-summary-pill" class="pill pill-muted">—</span>
+            </summary>
+            <div class="case-body">
+              <div class="calc-grid">
+                <div class="field">
+                  <label for="bt-daily-mg" data-i18n="bt_daily_label">Total 24-hour regular opioid dose (mg/day, same route)</label>
+                  <input type="number" id="bt-daily-mg" min="0.5" max="2000" step="0.5" value="12">
+                </div>
+                <div class="calc-metric">
+                  <div class="muted-small" data-i18n="bt_result_label">Breakthrough single dose (1/10 – 1/6 of 24h)</div>
+                  <div id="bt-result-val" class="val">1.2 – 2.0 mg</div>
+                  <div class="muted-small" data-i18n="bt_note">Same route; reassess if ≥3 breakthrough doses needed in 24h. On opioid rotation, account for incomplete cross-tolerance (−25 to −50%).</div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <p class="disclaimer-inline" data-i18n="pharm_disclaimer">
+            <strong>Safety Disclaimer:</strong> Reference table &amp; unit calculator only — NOT a prescription or medical device. Many pediatric palliative doses are off-label. Always verify exact dose, concentration, renal/hepatic adjustments, and drug interactions against official SmPC / National Formulary / APPM Master Formulary.
+          </p>
+        </section>
+
+        <div id="pharm-cards-grid" class="pharm-grid"></div>
+      </div>
+
+      <!-- SUBTAB 3B: PEDIATRIC PALLIATIVE NUTRITION CALCULATOR -->
+      <div id="subpanel-calc" hidden>
       <section class="card">
         <div class="card-head">
           <div>
@@ -327,6 +397,7 @@
           All formulas provide a starting estimate only. Prioritize child comfort and reassess every 3–6 months.
         </p>
       </section>
+      </div>
     </main>
 
     <!-- TAB 4: MODELS & SYSTEM -->

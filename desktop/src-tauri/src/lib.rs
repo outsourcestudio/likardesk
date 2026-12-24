@@ -362,6 +362,32 @@ async fn get_pack_details(
 }
 
 #[tauri::command]
+async fn list_formularies(state: State<'_, AppState>) -> Result<Vec<serde_json::Value>, String> {
+    let packs_dir = locate_packs_dir(state.resource_dir.as_ref())
+        .ok_or_else(|| "Packs directory not found.".to_string())?;
+    let fdir = packs_dir.join("formulary");
+    if !fdir.exists() {
+        return Ok(vec![]);
+    }
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&fdir)
+        .map_err(|e| format!("Failed to read formulary directory: {}", e))?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+        .collect();
+    files.sort();
+
+    let mut out = Vec::new();
+    for p in files {
+        if let Ok(raw) = std::fs::read_to_string(&p) {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                out.push(val);
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[tauri::command]
 async fn install_pack(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -833,6 +859,7 @@ pub fn run() {
             install_engine,
             pull_model,
             delete_model,
+            list_formularies,
             get_pack_details,
             install_pack,
             remove_pack,

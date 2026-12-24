@@ -650,6 +650,121 @@ progress { width: 100%; height: 10px; }
   word-break: break-all;
 }
 
+/* Pharmacotherapy & Clinical Tools */
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.subtab-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.subtab-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.pharm-controls {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(140px, 1fr)) minmax(110px, 0.7fr);
+  gap: 12px;
+  align-items: end;
+}
+
+@media (max-width: 820px) {
+  .pharm-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.bsa-readout {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+}
+
+.pharm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+  gap: 14px;
+}
+
+.drug-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drug-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.drug-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.drug-regimen {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface2);
+}
+
+.drug-calc-val {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 4px 0;
+}
+
+.drug-warnings {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 0.84rem;
+  color: var(--warn);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drug-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .legal-list {
   margin: 8px 0 0;
   padding-inline-start: 20px;
