@@ -580,8 +580,9 @@
         state.formularies = await invoke("list_formularies").catch(() => []);
       }
       if (checkOnboarding) {
-        const savedLang = state.overview.ui_lang || "en";
-        i18n.setLang(savedLang);
+        const savedLang = state.overview.ui_lang;
+        const initialLang = savedLang || i18n.detectSystemLang(state.overview.system_langs);
+        i18n.setLang(initialLang);
         populateLanguageSelectors();
         i18n.applyI18nToDom();
         setWorkMode(state.mode);

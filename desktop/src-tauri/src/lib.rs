@@ -75,7 +75,8 @@ pub struct AppOverview {
     pub stats: LibraryStats,
     pub hai_def_accepted: bool,
     pub onboarding_completed: bool,
-    pub ui_lang: String,
+    pub ui_lang: Option<String>,
+    pub system_langs: Vec<String>,
     pub packs: Vec<PackIndexEntry>,
 }
 
@@ -213,6 +214,55 @@ fn current_custom_models_dir(db: &LibraryDb) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+fn parse_apple_languages(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim().trim_end_matches(',').trim();
+        if trimmed.is_empty() || trimmed == "(" || trimmed == ")" {
+            continue;
+        }
+        let cleaned = trimmed.trim_matches('"').trim();
+        if !cleaned.is_empty() {
+            out.push(cleaned.to_string());
+        }
+    }
+    out
+}
+
+fn detect_system_langs() -> Vec<String> {
+    let mut langs = Vec::new();
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(output) = std::process::Command::new("defaults")
+            .args(["read", "-g", "AppleLanguages"])
+            .output()
+        {
+            if output.status.success() {
+                if let Ok(text) = String::from_utf8(output.stdout) {
+                    langs.extend(parse_apple_languages(&text));
+                }
+            }
+        }
+    }
+
+    for var in ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(val) = std::env::var(var) {
+            for part in val.split(':') {
+                let cleaned = part.split('.').next().unwrap_or("").split('@').next().unwrap_or("").trim();
+                if !cleaned.is_empty() && cleaned != "C" && cleaned != "POSIX" {
+                    let bcp47 = cleaned.replace('_', "-");
+                    if !langs.iter().any(|x| x.eq_ignore_ascii_case(&bcp47)) {
+                        langs.push(bcp47);
+                    }
+                }
+            }
+        }
+    }
+
+    langs
+}
+
 #[tauri::command]
 async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String> {
     let hardware = detect_hardware();
@@ -221,7 +271,12 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
     let stats = state.db.stats()?;
     let hai_def_accepted = state.db.get_setting("hai_def_accepted").as_deref() == Some("true");
     let onboarding_completed = state.db.get_setting("onboarding_completed").as_deref() == Some("true");
-    let ui_lang = state.db.get_setting("ui_lang").unwrap_or_else(|| "en".to_string());
+    let ui_lang = state
+        .db
+        .get_setting("ui_lang")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let system_langs = detect_system_langs();
     let packs = load_pack_index(state.resource_dir.as_ref()).unwrap_or_default();
     Ok(AppOverview {
         hardware,
@@ -230,6 +285,7 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
         hai_def_accepted,
         onboarding_completed,
         ui_lang,
+        system_langs,
         packs,
     })
 }
@@ -916,4 +972,18 @@ pub fn run() {
             engine_for_exit.shutdown();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_macos_apple_languages_output() {
+        let raw = "(\n    \"uk-UA\",\n    \"en-UA\",\n    \"pl-UA\"\n)\n";
+        assert_eq!(
+            parse_apple_languages(raw),
+            vec!["uk-UA".to_string(), "en-UA".to_string(), "pl-UA".to_string()]
+        );
+    }
 }

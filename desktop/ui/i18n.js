@@ -1770,8 +1770,36 @@
 
   let currentLang = "en";
 
+  function matchLang(tag) {
+    if (!tag || typeof tag !== "string") return null;
+    const normalized = tag.trim().replaceAll("_", "-");
+    if (!normalized) return null;
+    if (TRANSLATIONS[normalized]) return normalized;
+
+    const lower = normalized.toLowerCase();
+    const base = lower.split("-")[0];
+    if (base === "zh") return "zh-CN";
+    if (base === "iw") return "he";
+    if (base === "in") return "id";
+    if (TRANSLATIONS[base]) return base;
+    return null;
+  }
+
+  function detectSystemLang(extraCandidates = []) {
+    const candidates = [
+      ...(Array.isArray(extraCandidates) ? extraCandidates : []),
+      ...(Array.isArray(navigator.languages) ? navigator.languages : []),
+      navigator.language,
+    ];
+    for (const c of candidates) {
+      const matched = matchLang(c);
+      if (matched) return matched;
+    }
+    return "en";
+  }
+
   function setLang(code) {
-    currentLang = TRANSLATIONS[code] ? code : "en";
+    currentLang = matchLang(code) || "en";
     document.documentElement.lang = currentLang;
     document.documentElement.dir = RTL_LANGS.has(currentLang) ? "rtl" : "ltr";
   }
@@ -1800,6 +1828,8 @@
 
   window.LikarDeskI18n = {
     LANGUAGES,
+    matchLang,
+    detectSystemLang,
     setLang,
     getLang,
     t,
