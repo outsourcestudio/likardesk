@@ -14,7 +14,8 @@
     mode: "combined", // "combined" (default & best) | "search" | "chat"
     obStep: 1,
     selectedSources: new Set(),
-    sourcesCustomized: false,
+    sourcesRestored: false,
+    hasCitations: false,
     isPulling: false,
     pullLabelPrefix: "",
     isInstallingPack: false,
@@ -22,14 +23,22 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const SOURCES_KEY = "likardesk.selectedSources";
+  const OK_BANNER_MS = 6000;
+  let bannerTimer = 0;
+
   function showBanner(text, kind = "warn") {
+    clearTimeout(bannerTimer);
     const el = $("global-banner");
     el.textContent = text;
     el.className = `banner ${kind === "ok" ? "banner-ok" : kind === "error" ? "banner-error" : ""}`;
     el.hidden = false;
+    // Success messages are transient; warnings and errors stay until replaced
+    if (kind === "ok") bannerTimer = setTimeout(clearBanner, OK_BANNER_MS);
   }
 
   function clearBanner() {
+    clearTimeout(bannerTimer);
     $("global-banner").hidden = true;
   }
 
@@ -70,21 +79,55 @@
     const radio = document.querySelector(`input[name="work_mode"][value="${mode}"]`);
     if (radio) radio.checked = true;
 
-    const btn = $("btn-run-query");
-    if (mode === "combined") {
-      btn.textContent = i18n.t("btn_run_combined");
-      $("search-filters-row").hidden = false;
-      $("citations-card").hidden = false;
-    } else if (mode === "search") {
-      btn.textContent = i18n.t("btn_run_search");
-      $("search-filters-row").hidden = false;
-      $("citations-card").hidden = false;
-    } else {
-      btn.textContent = i18n.t("btn_run_chat");
-      $("search-filters-row").hidden = true;
-      $("citations-card").hidden = true;
-    }
+    const isChat = mode === "chat";
+    $("btn-run-query").textContent = i18n.t(mode === "search" ? "btn_find" : "btn_ask");
+    $("mode-desc").textContent = i18n.t(`seg_${{ combined: "answer", search: "quotes", chat: "chat" }[mode]}_desc`);
+    $("search-filters-row").hidden = isChat;
+    $("citations-card").hidden = isChat || !state.hasCitations;
     $("query-guard-card").hidden = true;
+  }
+
+  // Grow the query box with its text, up to the CSS max-height
+  function autosizeQuery() {
+    const ta = $("search-input");
+    ta.style.height = "auto";
+    ta.style.height = `${ta.scrollHeight + ta.offsetHeight - ta.clientHeight}px`;
+  }
+
+  function setCaseOpen(open) {
+    $("case-panel").hidden = !open;
+    $("btn-case-toggle").setAttribute("aria-expanded", String(open));
+  }
+
+  function setSourcesOpen(open) {
+    $("panel-search").classList.toggle("sources-open", open);
+    $("btn-sources-summary").setAttribute("aria-expanded", String(open));
+  }
+
+  // Move the query box to the top and make room for the answer
+  function enterResultsLayout() {
+    $("panel-search").classList.add("has-results");
+    $("search-input").rows = 1;
+    setSourcesOpen(false);
+    setCaseOpen(false);
+    autosizeQuery();
+  }
+
+  function loadSavedSources() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(SOURCES_KEY) || "[]");
+      return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSources() {
+    try {
+      localStorage.setItem(SOURCES_KEY, JSON.stringify([...state.selectedSources]));
+    } catch {
+      // Storage unavailable: the choice still applies to this session
+    }
   }
 
   function populateLanguageSelectors() {
@@ -271,6 +314,10 @@
       : i18n.t("pill_gen_missing");
     pillGen.className = `pill ${eng.active_gen_available ? "pill-ok" : "pill-warn"}`;
 
+    const ready = eng.engine_running && eng.biomed_available && eng.active_gen_available;
+    $("status-summary").textContent = i18n.t(ready ? "status_ready" : "status_attention");
+    $("status-summary").className = `status-summary ${ready ? "is-ok" : "is-warn"}`;
+
     $("pill-docs").textContent = i18n.t("pill_docs", { docs: ov.stats.total_docs, chunks: ov.stats.total_chunks });
 
     $("badge-biomed").textContent = eng.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
@@ -396,6 +443,12 @@
       available.push({ id: "__user__", label: i18n.t("chip_my_pdfs", { n: ov.stats.user_docs }), isPreset: false });
     }
 
+    // Restore the choice made in a previous session
+    if (!state.sourcesRestored) {
+      state.sourcesRestored = true;
+      loadSavedSources().forEach((id) => state.selectedSources.add(id));
+    }
+
     // Prune stale IDs
     const validIds = new Set(available.map((a) => a.id));
     for (const id of [...state.selectedSources]) {
@@ -403,14 +456,26 @@
     }
 
     // Smart default: select 1 active preset by default (or My PDFs if user only uploaded own files)
-    if (!state.sourcesCustomized && state.selectedSources.size === 0 && available.length > 0) {
+    if (state.selectedSources.size === 0 && available.length > 0) {
       const firstPreset = available.find((a) => a.isPreset);
       state.selectedSources.add(firstPreset ? firstPreset.id : available[0].id);
     }
 
+    const chosen = available.filter((a) => state.selectedSources.has(a.id)).map((a) => a.label);
+    $("btn-sources-summary").textContent = chosen.length > 1 ? `${chosen[0]} +${chosen.length - 1}` : chosen[0] || i18n.t("empty_docs_row");
+    $("btn-sources-summary").title = chosen.join(" · ");
+    $("btn-sources-all").hidden = available.length < 2 || chosen.length === available.length;
+    $("sources-note").textContent = "";
+
     bar.innerHTML = "";
     if (!available.length) {
       bar.innerHTML = `<span class="muted-small">${escapeHtml(i18n.t("empty_docs_row"))}</span>`;
+      const go = document.createElement("button");
+      go.type = "button";
+      go.className = "btn btn-secondary btn-sm";
+      go.textContent = i18n.t("btn_go_library");
+      go.addEventListener("click", () => switchTab("library"));
+      bar.appendChild(go);
       return;
     }
 
@@ -419,18 +484,22 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "source-chip";
+      btn.dataset.source = item.id;
       btn.setAttribute("aria-pressed", String(active));
       btn.textContent = `${active ? "✓ " : ""}${item.label}`;
       btn.addEventListener("click", () => {
-        state.sourcesCustomized = true;
-        if (state.selectedSources.has(item.id)) {
-          if (state.selectedSources.size > 1) {
-            state.selectedSources.delete(item.id);
-          }
-        } else {
+        if (!state.selectedSources.has(item.id)) {
           state.selectedSources.add(item.id);
+        } else if (state.selectedSources.size > 1) {
+          state.selectedSources.delete(item.id);
+        } else {
+          $("sources-note").textContent = i18n.t("sources_min");
+          return;
         }
+        saveSources();
         renderSourceChips();
+        // Chips are rebuilt on render: keep keyboard focus on the same one
+        bar.querySelector(`[data-source="${CSS.escape(item.id)}"]`)?.focus();
       });
       bar.appendChild(btn);
     });
@@ -440,6 +509,8 @@
     const txt = ($("case-textarea")?.value || "").trim();
     const badge = $("case-badge");
     if (!badge) return;
+    $("btn-case-toggle").textContent = `${txt ? "✓" : "+"} ${i18n.t("btn_case")}`;
+    $("btn-case-toggle").classList.toggle("is-attached", Boolean(txt));
     if (!txt) {
       badge.textContent = i18n.t("case_empty_badge");
       badge.className = "pill pill-muted";
@@ -729,6 +800,7 @@
 
     const query = $("search-input").value.trim();
     if (!query) {
+      $("ask-error").textContent = i18n.t("ask_empty");
       $("search-input").focus();
       return;
     }
@@ -775,6 +847,7 @@
 
     const btn = $("btn-run-query");
     btn.disabled = true;
+    enterResultsLayout();
 
     const selectedSources = state.selectedSources.size > 0
       ? [...state.selectedSources]
@@ -782,10 +855,15 @@
     const caseContextRaw = ($("case-textarea")?.value || "").trim();
     const caseContext = caseContextRaw.length > 0 ? caseContextRaw : null;
 
+    // Never leave the previous query's citations under a new one
+    state.hasCitations = state.mode !== "chat";
+    $("citations-card").hidden = !state.hasCitations;
+    $("search-results").innerHTML = "";
+    $("search-meta").textContent = i18n.t("searching_msg");
+
     try {
       if (state.mode === "search") {
         $("rag-card").hidden = true;
-        $("search-meta").textContent = i18n.t("searching_msg");
         const res = await invoke("search_library", {
           query,
           prefixKey: $("filter-prefix").value,
@@ -828,6 +906,9 @@
         $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseContext ? " + case (RAM)" : ""}`;
       }
     } catch (err) {
+      state.hasCitations = false;
+      $("citations-card").hidden = true;
+      $("rag-card").hidden = true;
       showBanner(String(err), "error");
     } finally {
       btn.disabled = false;
@@ -995,6 +1076,7 @@
       b.addEventListener("click", () => {
         $("search-input").value = `${b.dataset.drug} dosing indications warnings`;
         switchTab("search");
+        autosizeQuery();
         $("search-input").focus();
       });
     });
@@ -1181,6 +1263,7 @@
       if (invoke) await invoke("complete_onboarding");
       $("dialog-onboarding").close();
       await refreshAll();
+      $("search-input").focus();
     });
 
     document.querySelectorAll(".ob-pull-btn, .btn-pull-model").forEach((btn) => {
@@ -1197,19 +1280,48 @@
 
     // Main query & calc forms
     $("search-form").addEventListener("submit", handleSubmitQuery);
-    $("search-input").addEventListener("keydown", (e) => { if (e.isComposing) return; });
+    $("search-input").addEventListener("input", () => {
+      $("ask-error").textContent = "";
+      autosizeQuery();
+    });
+    // Enter sends, Shift+Enter adds a line. keyCode 229: WebKit reports the Enter
+    // that confirms an IME candidate (ja/zh/ko) after isComposing is already false.
+    $("search-input").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      if (!$("btn-run-query").disabled) $("search-form").requestSubmit();
+    });
+    $("btn-case-toggle").addEventListener("click", () => {
+      const open = $("case-panel").hidden;
+      setCaseOpen(open);
+      if (open) $("case-textarea").focus();
+    });
+    $("btn-sources-summary").addEventListener("click", () => {
+      setSourcesOpen(!$("panel-search").classList.contains("sources-open"));
+    });
+
+    // Status popover: close on outside click or Escape
+    const statusMenu = $("status-menu");
+    document.addEventListener("click", (e) => {
+      if (!statusMenu.contains(e.target)) statusMenu.open = false;
+    });
+    statusMenu.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !statusMenu.open) return;
+      statusMenu.open = false;
+      $("status-summary").focus();
+    });
     $("calc-form").addEventListener("submit", runNutritionCalc);
 
     // Select all knowledge sources button
     $("btn-sources-all").addEventListener("click", () => {
       const ov = state.overview;
       if (!ov) return;
-      state.sourcesCustomized = true;
       state.selectedSources.clear();
       ov.packs.forEach((p) => {
         if ((ov.stats.installed_packs[p.pack_id] || 0) > 0) state.selectedSources.add(p.pack_id);
       });
       if (ov.stats.user_docs > 0) state.selectedSources.add("__user__");
+      saveSources();
       renderSourceChips();
     });
 
@@ -1234,7 +1346,7 @@
         const header = `--- ${res.file_name}${res.truncated ? " (truncated)" : ""} ---\n`;
         ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${header}${res.text}` : `${header}${res.text}`;
         updateCaseBadge();
-        $("case-details").open = true;
+        setCaseOpen(true);
         if (res.is_likely_scan) {
           showBanner("Low text density detected in attached case PDF — some pages may be image scans.", "warn");
         }
@@ -1443,7 +1555,10 @@
     setWorkMode("combined");
     updateBreakthroughHelper();
     runNutritionCalc();
+    updateCaseBadge();
     await refreshAll(true);
+    updateCaseBadge();
+    if (!$("dialog-onboarding").open) $("search-input").focus();
   }
 
   document.addEventListener("DOMContentLoaded", initEvents);

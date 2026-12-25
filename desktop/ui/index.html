@@ -12,31 +12,33 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">LD</div>
-        <div>
-          <h1>LikarDesk</h1>
-          <p class="subtitle" data-i18n="app_subtitle">100% offline evidence-based library &amp; local AI · Zero patient data</p>
-        </div>
+        <h1>LikarDesk</h1>
       </div>
+
+      <nav class="tabs" role="tablist" aria-label="Application sections">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search" data-i18n="tab_search">Search &amp; Chat</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library" data-i18n="tab_library">Library &amp; Presets</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_tools">Pharmacotherapy &amp; Tools</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system" data-i18n="tab_system">Models &amp; System</button>
+      </nav>
+
       <div class="topbar-right">
+        <details id="status-menu" class="status-menu">
+          <summary id="status-summary" class="status-summary" role="status" aria-live="polite">…</summary>
+          <div class="status-popover">
+            <span id="pill-engine" class="pill pill-muted">Engine: …</span>
+            <span id="pill-embed" class="pill pill-muted">EmbeddingGemma: —</span>
+            <span id="pill-gen" class="pill pill-muted">MedGemma 2: —</span>
+            <span id="pill-docs" class="pill pill-accent">0 docs</span>
+            <p class="muted-small" data-i18n="app_subtitle">100% offline evidence-based library &amp; local AI · Zero patient data</p>
+          </div>
+        </details>
         <div class="lang-picker">
           <label for="ui-lang-select" class="visually-hidden" data-i18n="lang_label">Language</label>
           <select id="ui-lang-select" aria-label="Language"></select>
         </div>
-        <div class="status-pills" role="status" aria-live="polite">
-          <span id="pill-engine" class="pill pill-muted">Engine: …</span>
-          <span id="pill-embed" class="pill pill-muted">EmbeddingGemma: —</span>
-          <span id="pill-gen" class="pill pill-muted">MedGemma 2: —</span>
-          <span id="pill-docs" class="pill pill-accent">0 docs</span>
-        </div>
       </div>
     </header>
-
-    <nav class="tabs" role="tablist" aria-label="Application sections">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search" data-i18n="tab_search">Search &amp; Chat</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library" data-i18n="tab_library">Library &amp; Presets</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_tools">Pharmacotherapy &amp; Tools</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="system" data-i18n="tab_system">Models &amp; System</button>
-    </nav>
 
     <div id="global-banner" class="banner" hidden role="status" aria-live="polite"></div>
 
@@ -56,89 +58,52 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="ask">
         <search>
-          <form id="search-form" class="search-form" novalidate>
-            <fieldset class="mode-fieldset">
-              <legend data-i18n="mode_label">Working Mode</legend>
-              <div class="mode-grid">
-                <label class="mode-option">
-                  <input type="radio" name="work_mode" value="combined" checked>
-                  <div class="mode-body">
-                    <span class="mode-title" data-i18n="mode_combined">Combined (Best · Default)</span>
-                    <span class="muted-small" data-i18n="mode_combined_desc">Finds exact quotes in your library via EmbeddingGemma, then synthesizes a grounded answer with MedGemma 2.</span>
-                  </div>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="work_mode" value="search">
-                  <div class="mode-body">
-                    <span class="mode-title" data-i18n="mode_search">Citation Search Only</span>
-                    <span class="muted-small" data-i18n="mode_search_desc">Instant verbatim excerpts from your protocols &amp; PDFs via EmbeddingGemma. 0% hallucinations, runs on 8 GB RAM.</span>
-                  </div>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="work_mode" value="chat">
-                  <div class="mode-body">
-                    <span class="mode-title" data-i18n="mode_chat">MedGemma 2 Chat</span>
-                    <span class="muted-small" data-i18n="mode_chat_desc">Direct offline biomedical Q&amp;A with MedGemma 2 (general knowledge, not bound to local files).</span>
-                  </div>
-                </label>
-              </div>
-            </fieldset>
+          <form id="search-form" novalidate>
+            <h2 class="ask-title"><label for="search-input" data-i18n="ask_title">What do you need to find?</label></h2>
 
-            <div class="field" style="margin-top: 12px;">
-              <label for="search-input" data-i18n="search_label">Clinical or literature query (any language)</label>
-              <div class="search-row">
-                <input
-                  type="search"
-                  id="search-input"
-                  name="query"
-                  data-i18n-placeholder="search_placeholder"
-                  placeholder="e.g. PTCy GVHD prophylaxis, cerebral palsy GMFCS V energy calculation, DKA criteria, levothyroxine dosing…"
-                  autocorrect="off"
-                  enterkeyhint="search"
-                  required
-                >
-                <button type="submit" id="btn-run-query" class="btn btn-primary" data-i18n="btn_run_combined">Search &amp; Synthesize</button>
+            <div class="composer">
+              <textarea
+                id="search-input"
+                class="composer-input"
+                name="query"
+                rows="3"
+                data-i18n-placeholder="ask_placeholder"
+                placeholder="Type your clinical question in any language…"
+                autocorrect="off"
+                enterkeyhint="search"
+                aria-describedby="mode-desc ask-error"
+              ></textarea>
+              <div class="composer-bar">
+                <fieldset class="seg">
+                  <legend class="visually-hidden" data-i18n="mode_label">Working Mode</legend>
+                  <label class="seg-option">
+                    <input type="radio" name="work_mode" value="combined" checked>
+                    <span data-i18n="seg_answer">Answer with citations</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="work_mode" value="search">
+                    <span data-i18n="seg_quotes">Citations only</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="work_mode" value="chat">
+                    <span data-i18n="seg_chat">Chat</span>
+                  </label>
+                </fieldset>
+                <button type="button" id="btn-case-toggle" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="case-panel">Case</button>
+                <button type="submit" id="btn-run-query" class="btn btn-primary composer-submit">Ask</button>
               </div>
             </div>
-
-            <div id="search-filters-row" class="filters-stack">
-              <div class="sources-block">
-                <div class="sources-head">
-                  <span class="sources-label" data-i18n="sources_knowledge_label">Knowledge Base Sources (click to switch or combine multiple presets)</span>
-                  <button type="button" id="btn-sources-all" class="btn btn-secondary btn-xs" data-i18n="btn_select_all">Select all</button>
-                </div>
-                <div id="source-chips" class="chips-bar" role="group" aria-label="Knowledge sources"></div>
-              </div>
-
-              <div class="filters-grid">
-                <div class="field-inline">
-                  <label for="filter-prefix" data-i18n="filter_prefix">Google Task Prefix</label>
-                  <select id="filter-prefix" name="prefix">
-                    <option value="clinical_guideline">Clinical Guideline</option>
-                    <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
-                    <option value="treatment_plan">Treatment Plan</option>
-                    <option value="search_result">General Search</option>
-                  </select>
-                </div>
-                <div class="field-inline">
-                  <label for="filter-mrl" data-i18n="filter_mrl">Matryoshka Dimension</label>
-                  <select id="filter-mrl" name="mrl">
-                    <option value="768">768d (max precision)</option>
-                    <option value="512">512d (balanced)</option>
-                    <option value="256">256d (compact)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
+            <p id="mode-desc" class="muted-small ask-note"></p>
+            <p id="ask-error" class="ask-error" aria-live="polite"></p>
 
             <!-- Optional Ephemeral Clinical Case Context (RAM-only, 0% saved to disk) -->
-            <details id="case-details" class="case-panel">
-              <summary class="case-summary">
+            <div id="case-panel" class="case-panel" hidden>
+              <div class="case-summary">
                 <span data-i18n="case_panel_title">Clinical Case Context (optional · RAM only, never saved to disk)</span>
                 <span id="case-badge" class="pill pill-muted" data-i18n="case_empty_badge">Not attached</span>
-              </summary>
+              </div>
               <div class="case-body">
                 <p class="muted-small case-notice" data-i18n="case_privacy_notice">
                   De-identified data only (remove patient name, phone, ID). Held strictly in RAM for the current session — never written to SQLite and automatically cleared when you close the app.
@@ -158,7 +123,44 @@
                   ></textarea>
                 </div>
               </div>
-            </details>
+            </div>
+
+            <div id="search-filters-row">
+              <!-- Compact one-line view of the selection, shown once there are results -->
+              <button type="button" id="btn-sources-summary" class="btn btn-ghost btn-sm sources-summary" aria-expanded="false" aria-controls="sources-panel"></button>
+
+              <div id="sources-panel">
+                <div class="sources-head">
+                  <span id="sources-label" class="muted-small" data-i18n="sources_hint">Search in · select one or more</span>
+                  <button type="button" id="btn-sources-all" class="btn-link" data-i18n="btn_select_all">Select all</button>
+                </div>
+                <div id="source-chips" class="chips-bar" role="group" aria-labelledby="sources-label"></div>
+                <p id="sources-note" class="muted-small ask-note" aria-live="polite"></p>
+
+                <details class="advanced">
+                  <summary data-i18n="advanced_label">Advanced</summary>
+                  <div class="filters-grid">
+                    <div class="field-inline">
+                      <label for="filter-prefix" data-i18n="adv_prefix">Query type (task prefix)</label>
+                      <select id="filter-prefix" name="prefix">
+                        <option value="clinical_guideline">Clinical Guideline</option>
+                        <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
+                        <option value="treatment_plan">Treatment Plan</option>
+                        <option value="search_result">General Search</option>
+                      </select>
+                    </div>
+                    <div class="field-inline">
+                      <label for="filter-mrl" data-i18n="adv_mrl">Search precision (Matryoshka)</label>
+                      <select id="filter-mrl" name="mrl">
+                        <option value="768">768d (max precision)</option>
+                        <option value="512">512d (balanced)</option>
+                        <option value="256">256d (compact)</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
           </form>
         </search>
       </section>
@@ -181,16 +183,12 @@
         </p>
       </section>
 
-      <section id="citations-card" class="card">
+      <section id="citations-card" class="card" hidden>
         <div class="card-head">
           <h2 data-i18n="citations_title">Verbatim Citations from Local Library (0% hallucinations)</h2>
-          <span id="search-meta" class="muted-small" data-i18n="citations_hint">Enter a query above or add documents in “Library &amp; Presets”.</span>
+          <span id="search-meta" class="muted-small"></span>
         </div>
-        <div id="search-results" class="results-list">
-          <div class="empty-state">
-            <p data-i18n="empty_library_hint">Ready for offline work. Upload your own PDFs without choosing a specialty, or install optional specialty presets.</p>
-          </div>
-        </div>
+        <div id="search-results" class="results-list"></div>
       </section>
     </main>
 
