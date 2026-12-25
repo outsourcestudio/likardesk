@@ -80,6 +80,7 @@ struct EmbedResponse {
 #[derive(Debug, Deserialize)]
 struct PullChunk {
     status: Option<String>,
+    digest: Option<String>,
     completed: Option<u64>,
     total: Option<u64>,
     error: Option<String>,
@@ -670,6 +671,11 @@ impl EngineManager {
 
         let mut stream = resp.bytes_stream();
         let mut buf = String::new();
+        let mut layers: std::collections::HashMap<String, (u64, u64)> =
+            std::collections::HashMap::new();
+        let mut last_percent: f32 = 0.0;
+        let mut last_emit = std::time::Instant::now() - Duration::from_secs(1);
+        let mut last_phase = String::new();
 
         while let Some(chunk_res) = stream.next().await {
             let bytes = chunk_res.map_err(|e| format!("Download stream error: {}", e))?;
@@ -685,26 +691,57 @@ impl EngineManager {
                     if let Some(err) = parsed.error {
                         return Err(format!("Model pull error: {}", err));
                     }
-                    let completed = parsed.completed.unwrap_or(0);
-                    let total = parsed.total.unwrap_or(0);
-                    let percent = if total > 0 {
-                        ((completed as f64 / total as f64) * 100.0).min(100.0) as f32
+                    let raw_status = parsed.status.unwrap_or_else(|| "Downloading…".to_string());
+                    let done = raw_status == "success";
+
+                    if let (Some(dig), Some(tot)) = (parsed.digest, parsed.total) {
+                        if tot > 0 {
+                            let comp = parsed.completed.unwrap_or(0).min(tot);
+                            layers.insert(dig, (comp, tot));
+                        }
+                    }
+
+                    let sum_completed: u64 = layers.values().map(|(c, _)| *c).sum();
+                    let sum_total: u64 = layers.values().map(|(_, t)| *t).sum();
+
+                    let percent = if done {
+                        100.0
+                    } else if raw_status.contains("verifying") || raw_status.contains("writing") {
+                        last_percent.max(99.0)
+                    } else if sum_total > 0 {
+                        let p = ((sum_completed as f64 / sum_total as f64) * 100.0).min(99.0) as f32;
+                        last_percent.max(p)
                     } else {
-                        0.0
+                        last_percent
                     };
-                    let status = parsed.status.unwrap_or_else(|| "Downloading…".to_string());
-                    let done = status == "success";
-                    let _ = app.emit(
-                        "model-pull-progress",
-                        PullProgressEvent {
-                            model: model_name.to_string(),
-                            status,
-                            completed,
-                            total,
-                            percent,
-                            done,
-                        },
-                    );
+                    last_percent = percent;
+
+                    let phase_changed = raw_status != last_phase;
+                    if done || phase_changed || last_emit.elapsed() >= Duration::from_millis(180) {
+                        last_emit = std::time::Instant::now();
+                        last_phase = raw_status.clone();
+                        let display_status = if sum_total > 0 && !done {
+                            format!(
+                                "{} · {:.0} / {:.0} MB",
+                                raw_status,
+                                sum_completed as f64 / 1_048_576.0,
+                                sum_total as f64 / 1_048_576.0
+                            )
+                        } else {
+                            raw_status
+                        };
+                        let _ = app.emit(
+                            "model-pull-progress",
+                            PullProgressEvent {
+                                model: model_name.to_string(),
+                                status: display_status,
+                                completed: sum_completed,
+                                total: sum_total,
+                                percent,
+                                done,
+                            },
+                        );
+                    }
                 }
             }
         }

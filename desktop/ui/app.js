@@ -15,6 +15,8 @@
     obStep: 1,
     selectedSources: new Set(),
     sourcesCustomized: false,
+    isPulling: false,
+    pullLabelPrefix: "",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -532,27 +534,47 @@
     }
   }
 
-  async function handlePullModel(modelName) {
-    clearBanner();
-    // Ensure HAI-DEF accepted if triggered from wizard step 2
-    if (!state.overview?.hai_def_accepted) {
-      await invoke("accept_hai_def");
-    }
-    $("model-pull-box").hidden = false;
-    $("ob-pull-box").hidden = false;
-    $("model-pull-title").textContent = `Downloading ${modelName}…`;
-    $("ob-pull-title").textContent = `Downloading ${modelName}…`;
-    $("model-pull-bar").value = 0;
-    $("ob-pull-bar").value = 0;
+  function setPullButtonsDisabled(disabled) {
+    document
+      .querySelectorAll(".ob-pull-btn, #ob-pull-both, .btn-pull-model, #btn-pull-active-gen, .btn-tbl-update, .btn-tbl-del, #btn-del-biomed, #btn-del-active-gen")
+      .forEach((b) => { b.disabled = disabled; });
+  }
 
+  async function handlePullModel(modelName, labelPrefix = "") {
+    if (state.isPulling) return false;
+    state.isPulling = true;
+    state.pullLabelPrefix = labelPrefix;
+    setPullButtonsDisabled(true);
+    clearBanner();
     try {
+      if (!state.overview?.hai_def_accepted) {
+        await invoke("accept_hai_def");
+      }
+      const titleText = labelPrefix ? `${labelPrefix} ${modelName}` : modelName;
+      for (const [box, title, bar, pctEl, stEl] of [
+        ["model-pull-box", "model-pull-title", "model-pull-bar", "model-pull-pct", "model-pull-status"],
+        ["ob-pull-box", "ob-pull-title", "ob-pull-bar", "ob-pull-pct", "ob-pull-status"],
+      ]) {
+        $(box).hidden = false;
+        $(title).textContent = titleText;
+        $(bar).value = 0;
+        $(pctEl).textContent = "0%";
+        $(stEl).textContent = "Connecting…";
+      }
+
       await invoke("pull_model", { modelName });
+      state.isPulling = false;
+      state.pullLabelPrefix = "";
       await refreshAll();
       showBanner(`${modelName}: ${i18n.t("model_installed")}`, "ok");
       return true;
     } catch (err) {
       showBanner(String(err), "error");
       return false;
+    } finally {
+      state.isPulling = false;
+      state.pullLabelPrefix = "";
+      setPullButtonsDisabled(false);
     }
   }
 
@@ -1119,18 +1141,14 @@
 
     document.querySelectorAll(".ob-pull-btn, .btn-pull-model").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        btn.disabled = true;
         await handlePullModel(btn.dataset.model);
-        btn.disabled = false;
       });
     });
 
     $("ob-pull-both").addEventListener("click", async () => {
-      const btn = $("ob-pull-both");
-      btn.disabled = true;
-      const ok1 = await handlePullModel("embeddinggemma-biomed");
-      if (ok1) await handlePullModel("medgemma2");
-      btn.disabled = false;
+      if (state.isPulling) return;
+      const ok1 = await handlePullModel("embeddinggemma-biomed", "[1/2]");
+      if (ok1) await handlePullModel("medgemma2", "[2/2]");
     });
 
     // Main query & calc forms
@@ -1314,12 +1332,15 @@
 
       await listen("model-pull-progress", ({ payload }) => {
         const pct = Math.round(payload.percent);
+        const titleText = state.pullLabelPrefix
+          ? `${state.pullLabelPrefix} ${payload.model}`
+          : payload.model;
         for (const [box, title, bar, pctEl, stEl] of [
           ["model-pull-box", "model-pull-title", "model-pull-bar", "model-pull-pct", "model-pull-status"],
           ["ob-pull-box", "ob-pull-title", "ob-pull-bar", "ob-pull-pct", "ob-pull-status"],
         ]) {
           $(box).hidden = false;
-          $(title).textContent = `${payload.model}`;
+          $(title).textContent = titleText;
           $(bar).value = payload.percent;
           $(pctEl).textContent = `${pct}%`;
           $(stEl).textContent = payload.status;
