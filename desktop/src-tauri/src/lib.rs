@@ -20,6 +20,7 @@ pub struct AppState {
     pub engine: Arc<EngineManager>,
     pub app_data_dir: PathBuf,
     pub resource_dir: Option<PathBuf>,
+    pub pack_install_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -86,6 +87,15 @@ pub struct PackInstallProgress {
     pub doc_short: String,
     pub status: String,
     pub done: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct InstallPackResult {
+    pub stats: LibraryStats,
+    pub installed_now: usize,
+    pub already_present: usize,
+    pub failed: usize,
+    pub errors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -393,13 +403,16 @@ async fn install_pack(
     state: State<'_, AppState>,
     pack_id: String,
     skip_existing: Option<bool>,
-) -> Result<LibraryStats, String> {
+) -> Result<InstallPackResult, String> {
+    let _guard = state.pack_install_lock.try_lock().map_err(|_| {
+        "Another preset download is already running. Please wait until it finishes.".to_string()
+    })?;
+
     let gen_model = current_gen_model(&state.db);
     let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.biomed_available {
         return Err(
-            "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
-                .to_string(),
+            "Start the local AI engine and download embeddinggemma-biomed first.".to_string(),
         );
     }
 
@@ -407,11 +420,14 @@ async fn install_pack(
     let total = pack.documents.len();
     let skip_existing = skip_existing.unwrap_or(true);
     let mut errors = Vec::new();
+    let mut installed_now: usize = 0;
+    let mut already_present: usize = 0;
 
     for (idx, doc) in pack.documents.iter().enumerate() {
         let current = idx + 1;
         if skip_existing && state.db.has_document(&doc.pmcid) {
             let _ = state.db.link_document_to_pack(&doc.pmcid, &pack_id);
+            already_present += 1;
             let _ = app.emit(
                 "pack-install-progress",
                 PackInstallProgress {
@@ -419,7 +435,7 @@ async fn install_pack(
                     current,
                     total,
                     doc_short: doc.short.clone(),
-                    status: "Вже у локальній бібліотеці — пропущено".to_string(),
+                    status: "Already in local library".to_string(),
                     done: false,
                 },
             );
@@ -433,13 +449,14 @@ async fn install_pack(
                 current,
                 total,
                 doc_short: doc.short.clone(),
-                status: "Завантаження XML з Europe PMC...".to_string(),
+                status: "Downloading JATS XML (NCBI / Europe PMC)…".to_string(),
                 done: false,
             },
         );
 
         match fetch_and_parse_pmc(
             &state.engine.client,
+            &doc.pmcid,
             &doc.xml_api_url,
             &doc.title,
             &doc.short,
@@ -456,7 +473,7 @@ async fn install_pack(
                         current,
                         total,
                         doc_short: doc.short.clone(),
-                        status: format!("Індексація {} фрагментів локально...", parsed.chunks.len()),
+                        status: format!("Indexing {} chunks locally…", parsed.chunks.len()),
                         done: false,
                     },
                 );
@@ -491,8 +508,9 @@ async fn install_pack(
                             local_path: None,
                             full_html: parsed.full_html,
                         };
-                        if let Err(e) = state.db.upsert_document(&new_doc, &new_chunks) {
-                            errors.push(format!("{}: {}", doc.short, e));
+                        match state.db.upsert_document(&new_doc, &new_chunks) {
+                            Ok(()) => installed_now += 1,
+                            Err(e) => errors.push(format!("{}: {}", doc.short, e)),
                         }
                     }
                     Err(e) => errors.push(format!("{}: {}", doc.short, e)),
@@ -501,9 +519,23 @@ async fn install_pack(
             Err(e) => errors.push(format!("{}: {}", doc.short, e)),
         }
 
-        // Polite pause between Europe PMC XML fetches
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        // Polite pause to respect NCBI E-utilities (3 req/sec without API key)
+        tokio::time::sleep(std::time::Duration::from_millis(380)).await;
     }
+
+    let final_status = if errors.is_empty() {
+        format!(
+            "Done! {}/{} protocols ready offline.",
+            installed_now + already_present,
+            total
+        )
+    } else {
+        format!(
+            "Completed with {} skipped ({})",
+            errors.len(),
+            errors.first().cloned().unwrap_or_default()
+        )
+    };
 
     let _ = app.emit(
         "pack-install-progress",
@@ -512,16 +544,19 @@ async fn install_pack(
             current: total,
             total,
             doc_short: "".to_string(),
-            status: if errors.is_empty() {
-                "Пресет повністю завантажено й проіндексовано (готово до офлайн-роботи)!".to_string()
-            } else {
-                format!("Завершено з попередженнями ({} пропущено)", errors.len())
-            },
+            status: final_status,
             done: true,
         },
     );
 
-    state.db.stats()
+    let stats = state.db.stats()?;
+    Ok(InstallPackResult {
+        stats,
+        installed_now,
+        already_present,
+        failed: errors.len(),
+        errors,
+    })
 }
 
 #[tauri::command]
@@ -844,6 +879,7 @@ pub fn run() {
                 engine,
                 app_data_dir,
                 resource_dir,
+                pack_install_lock: Arc::new(tokio::sync::Mutex::new(())),
             });
             Ok(())
         })

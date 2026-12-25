@@ -17,6 +17,7 @@
     sourcesCustomized: false,
     isPulling: false,
     pullLabelPrefix: "",
+    isInstallingPack: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -44,6 +45,11 @@
     const lang = i18n.getLang();
     if (lang === "uk") return p.specialty_uk || p.specialty_en;
     return p.specialty_en || p.specialty_uk;
+  }
+
+  function packTitleById(packId) {
+    const found = state.overview?.packs?.find((p) => p.pack_id === packId);
+    return found ? packTitleForLang(found) : packId;
   }
 
   function switchTab(target) {
@@ -198,16 +204,23 @@
     gridEl.innerHTML = "";
     ov.packs.forEach((p) => {
       const installedCount = ov.stats.installed_packs[p.pack_id] || 0;
+      const isComplete = p.doc_count > 0 && installedCount >= p.doc_count;
+      const isPartial = installedCount > 0 && !isComplete;
       const licSummary = Object.entries(p.licenses).map(([k, v]) => `${v}× ${k}`).join(" · ");
-      const badgeText = installedCount > 0
-        ? i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })
-        : i18n.t("preset_count_badge", { total: p.doc_count });
+      const badgeText = isComplete
+        ? `✓ ${i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })}`
+        : installedCount > 0
+          ? i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })
+          : i18n.t("preset_count_badge", { total: p.doc_count });
+      const badgeClass = isComplete ? "pill-ok" : isPartial ? "pill-warn" : "pill-muted";
 
-      const installLabel = installedCount >= p.doc_count
+      const installLabel = isComplete
         ? i18n.t("btn_update_preset")
         : installedCount > 0
           ? i18n.t("btn_continue_preset")
           : i18n.t("btn_install_preset");
+      const btnStyleClass = isComplete ? "btn-secondary" : "btn-primary";
+      const disableInstall = !ov.engine.biomed_available || state.isInstallingPack;
 
       const card = document.createElement("article");
       card.className = "preset-card";
@@ -215,15 +228,15 @@
         <div>
           <div class="model-head">
             <h3>${escapeHtml(packTitleForLang(p))}</h3>
-            <span class="pill ${installedCount > 0 ? "pill-ok" : "pill-muted"}">${escapeHtml(badgeText)}</span>
+            <span class="pill ${badgeClass}">${escapeHtml(badgeText)}</span>
           </div>
           ${!compact ? `<p class="muted-small" style="margin:6px 0 0;">${escapeHtml(licSummary)}</p>` : ""}
         </div>
         <div class="preset-actions">
-          <button type="button" class="btn btn-primary btn-sm btn-install-pack" data-pack="${escapeHtml(p.pack_id)}" ${!ov.engine.biomed_available ? "disabled" : ""}>
+          <button type="button" class="btn ${btnStyleClass} btn-sm btn-install-pack" data-pack="${escapeHtml(p.pack_id)}" ${disableInstall ? "disabled" : ""}>
             ${escapeHtml(installLabel)}
           </button>
-          ${!compact && installedCount > 0 ? `<button type="button" class="btn btn-danger btn-sm btn-remove-pack" data-pack="${escapeHtml(p.pack_id)}">${escapeHtml(i18n.t("btn_remove_preset"))}</button>` : ""}
+          ${!compact && installedCount > 0 ? `<button type="button" class="btn btn-danger btn-sm btn-remove-pack" data-pack="${escapeHtml(p.pack_id)}" ${state.isInstallingPack ? "disabled" : ""}>${escapeHtml(i18n.t("btn_remove_preset"))}</button>` : ""}
         </div>
       `;
       gridEl.appendChild(card);
@@ -578,21 +591,52 @@
     }
   }
 
+  function setPackButtonsDisabled(disabled) {
+    const hasEmbed = Boolean(state.overview?.engine?.biomed_available);
+    document.querySelectorAll(".btn-install-pack").forEach((b) => {
+      b.disabled = disabled || !hasEmbed;
+    });
+    document.querySelectorAll(".btn-remove-pack").forEach((b) => {
+      b.disabled = disabled;
+    });
+  }
+
   async function handleInstallPack(packId) {
+    if (state.isInstallingPack) return;
+    state.isInstallingPack = true;
+    setPackButtonsDisabled(true);
     clearBanner();
-    $("pack-progress-box").hidden = false;
-    $("ob-pack-progress").hidden = false;
-    $("pack-progress-title").textContent = packId;
-    $("ob-pack-title").textContent = packId;
-    $("pack-progress-bar").value = 0;
-    $("ob-pack-bar").value = 0;
+
+    const title = packTitleById(packId);
+    for (const [box, titleEl, bar, cnt, det] of [
+      ["pack-progress-box", "pack-progress-title", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],
+      ["ob-pack-progress", "ob-pack-title", "ob-pack-bar", "ob-pack-count", "ob-pack-detail"],
+    ]) {
+      $(box).hidden = false;
+      $(titleEl).textContent = title;
+      $(bar).value = 0;
+      $(cnt).textContent = "0 / …";
+      $(det).textContent = "Starting…";
+    }
 
     try {
-      await invoke("install_pack", { packId, skipExisting: true });
+      const res = await invoke("install_pack", { packId, skipExisting: true });
+      state.isInstallingPack = false;
       await refreshAll();
-      showBanner(`${packId}: ready offline!`, "ok");
+      if (res && res.failed === 0) {
+        const totalDone = (res.installed_now || 0) + (res.already_present || 0);
+        showBanner(`${title}: ready offline (${totalDone} docs)!`, "ok");
+      } else if (res && res.failed > 0) {
+        const reason = res.errors?.[0] ? ` (${res.errors[0]})` : "";
+        showBanner(`${title}: ${res.failed} skipped${reason}`, "warn");
+      } else {
+        showBanner(`${title}: ready offline!`, "ok");
+      }
     } catch (err) {
       showBanner(String(err), "error");
+    } finally {
+      state.isInstallingPack = false;
+      setPackButtonsDisabled(false);
     }
   }
 
@@ -1349,11 +1393,13 @@
 
       await listen("pack-install-progress", ({ payload }) => {
         const pct = payload.total > 0 ? Math.round((payload.current / payload.total) * 100) : 0;
-        for (const [box, bar, cnt, det] of [
-          ["pack-progress-box", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],
-          ["ob-pack-progress", "ob-pack-bar", "ob-pack-count", "ob-pack-detail"],
+        const title = packTitleById(payload.pack_id);
+        for (const [box, titleEl, bar, cnt, det] of [
+          ["pack-progress-box", "pack-progress-title", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],
+          ["ob-pack-progress", "ob-pack-title", "ob-pack-bar", "ob-pack-count", "ob-pack-detail"],
         ]) {
           $(box).hidden = false;
+          $(titleEl).textContent = title;
           $(bar).value = pct;
           $(cnt).textContent = `${payload.current} / ${payload.total}`;
           $(det).textContent = payload.doc_short ? `${payload.doc_short}: ${payload.status}` : payload.status;
