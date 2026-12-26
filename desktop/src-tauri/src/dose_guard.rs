@@ -8,8 +8,19 @@ use std::sync::OnceLock;
 /// Placeholder the UI replaces with a translated "see the quotes" note.
 pub const DOSE_MARK: &str = "⟦dose⟧";
 
-/// Milligrams, micrograms, grams, millilitres and units in the scripts of the UI languages.
-const UNITS: &str = r"(?:mg|mcg|[µμ]\s?g|ug|ng|g|ml|cc|mmol|mEq|IU|UI|IE|units?|unités?|unidades|unità|einheiten|мг|мкг|мл|ммоль|МО|МЕ|ОД|ЕД|毫克|微克|毫升|单位|ミリグラム|マイクログラム|ミリリットル|単位|มก\.?|มคก\.?|มล\.?|มิลลิกรัม|ไมโครกรัม|मिग्रा|मि\.ग्रा\.?|एमजी|मिलीग्राम|मिली|ملغم|ملغ|مجم|ملجم|مكغ|مل|وحدة|밀리그램|마이크로그램|מ״ג|מ\x22ג|מג|מק״ג|מק\x22ג|מ״ל|מ\x22ל)";
+/// Milligrams, micrograms, grams, millilitres and units in the scripts of the UI languages:
+/// first the full words ("0.1 одиниць/кг"), which must win over the signs they begin with.
+macro_rules! unit_words {
+    () => {
+        r"milli?gram\p{L}*|mili?gram\p{L}*|miligrám\p{L}*|micro?gram\p{L}*|mi[ck]rogram\p{L}*|mikrogram\p{L}*|mikrográm\p{L}*|millilit\p{L}*|mililit\p{L}*|м[иі]лл?[иі]грам\p{L}*|м[иі]крограм\p{L}*|м[иі]лл?[иі]л[иі]тр\p{L}*|одиниц\p{L}*|единиц\p{L}*|unidad(?:es?)?|unités?|unit(?:à|ate|ăți|ati|ăţi)|einheit(?:en)?|eenhe(?:id|den)|jednost\p{L}*|jednot\p{L}*|ünite\p{L}*|birim\p{L}*|đơn vị|หน่วย|ยูนิต|มิลลิลิตร|यूनिट|इकाई|मिलीग्राम|माइक्रोग्राम|मिलीलीटर|وحد(?:ات|ة)|مليغرام|ملليغرام|مليجرام|ملليجرام|ميكروغرام|ميكروجرام|מיליגרם|מיקרוגרם|מיליליטר|יחיד(?:ות|ה)|단위|유닛|밀리리터"
+    };
+}
+macro_rules! unit_signs {
+    () => {
+        r"mg|mcg|[µμ]\s?g|ug|ng|g|ml|cc|mmol|mEq|IU|UI|IE|units?|unités?|unidades|unità|einheiten|мг|мкг|мл|ммоль|МО|МЕ|ОД|ЕД|毫克|微克|毫升|单位|ミリグラム|マイクログラム|ミリリットル|単位|มก\.?|มคก\.?|มล\.?|มิลลิกรัม|ไมโครกรัม|मिग्रा|मि\.ग्रा\.?|एमजी|मिलीग्राम|मिली|ملغم|ملغ|مجم|ملجم|مكغ|مل|وحدة|밀리그램|마이크로그램|מ״ג|מ\x22ג|מג|מק״ג|מק\x22ג|מ״ל|מ\x22ל"
+    };
+}
+const UNITS: &str = concat!("(?:", unit_words!(), "|", unit_signs!(), ")");
 
 fn dose_value() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
@@ -167,6 +178,27 @@ mod tests {
             assert!(!out.chars().any(|c| c.is_ascii_digit()) || t.contains("6 годин") || t.contains("kg^"), "{t} -> {out}");
         }
         assert_eq!(mask_doses("Give 90 mg/kg/day now").0, format!("Give {DOSE_MARK} now"));
+    }
+
+    #[test]
+    fn masks_units_written_as_words() {
+        for dose in [
+            "0.1 Одиниць/кг/год", "0,05 одиниці/кг", "0,1 единицы/кг/ч", "10 міліграмів", "10 миллиграммов", "5 мікрограмів/кг",
+            "2 мілілітри", "10 milligrams", "5 micrograms/kg", "10 millilitres", "0.1 units/kg/h", "0,1 unité/kg/h",
+            "10 milligrammes", "0,1 unidades/kg", "1 unidad/kg", "10 miligramos", "5 microgramos", "0,1 unità/kg", "10 milligrammi", "0,1 Einheiten/kg", "1 Einheit/kg",
+            "10 Milligramm", "0,1 eenheden/kg", "0,1 jednostki/kg", "10 miligramów", "0,1 jednotky/kg", "10 miligramů",
+            "0,1 единици/кг", "0,1 unități/kg", "10 miligrame", "0,1 ünite/kg", "10 miligram", "0,1 đơn vị/kg",
+            "0.1 หน่วย/กก", "10 มิลลิกรัม", "0.1 यूनिट/किग्रा", "10 मिलीग्राम", "0.1 وحدات/كغ", "10 ملليغرام",
+            "0.1 יחידות/ק״ג", "10 מיליגרם", "0.1 단위/kg", "10 밀리그램", "0.1单位/kg", "0.1単位/kg", "10ミリグラム",
+        ] {
+            let (masked, n) = mask_doses(&format!("x {dose}."));
+            assert_eq!(n, 1, "missed: {dose} -> {masked}");
+            let left = masked.replace(DOSE_MARK, "");
+            assert!(!left.contains(|c: char| c.is_ascii_digit()), "left over: {dose} -> {masked}");
+        }
+        for text in ["2 однакові групи", "3 united centres", "5 jednoznacznych kryteriów", "3 miles", "4 міліметри"] {
+            assert_eq!(mask_doses(text), (text.to_string(), 0));
+        }
     }
 
     #[test]

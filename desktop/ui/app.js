@@ -13,7 +13,7 @@
     obStep: 1,
     selectedSources: new Set(),
     sourcesRestored: false,
-    hasCitations: false,
+    turns: [], // the conversation: { question, answer }. Never written to disk
     isPulling: false,
     pullLabelPrefix: "",
     isInstallingPack: false,
@@ -82,7 +82,6 @@
     $("mode-desc").textContent = i18n.t(`seg_${{ combined: "answer", search: "quotes", chat: "chat" }[mode]}_desc`);
     $("search-filters-row").hidden = isChat;
     $("sources-current").hidden = isChat;
-    $("citations-card").hidden = isChat || !state.hasCitations;
     $("query-guard-card").hidden = true;
   }
 
@@ -116,10 +115,9 @@
   function startNewQuery() {
     $("panel-search").classList.remove("has-results");
     setSourcesOpen(false);
-    state.hasCitations = false;
-    ["rag-card", "citations-card", "query-guard-card"].forEach((id) => { $(id).hidden = true; });
-    $("rag-output").textContent = "";
-    $("search-results").innerHTML = "";
+    clearThread();
+    $("followup-input").value = "";
+    $("query-guard-card").hidden = true;
     $("ask-error").textContent = "";
     const input = $("search-input");
     input.value = "";
@@ -813,8 +811,52 @@
     return html.replace(new RegExp(`(?<!\\p{L})(${marks.join("|")})(?!\\p{L})`, "giu"), "<mark>$1</mark>");
   }
 
-  function renderHits(hits) {
-    const container = $("search-results");
+  function clearThread() {
+    const form = $("followup-form");
+    form.hidden = true;
+    $("thread").after(form);
+    $("thread").replaceChildren();
+    state.turns = [];
+  }
+
+  // An empty block for the next question, at the end of the conversation
+  function addTurn(followup) {
+    const turn = $("turn-template").content.firstElementChild.cloneNode(true);
+    i18n.applyI18nToDom(turn);
+    if (followup) {
+      turn.querySelector(".turn-followup").textContent = followup;
+      turn.querySelector(".turn-asked").hidden = false;
+    }
+    $("thread").append(turn);
+    return turn;
+  }
+
+  function placeFollowup() {
+    const last = $("thread").lastElementChild;
+    const form = $("followup-form");
+    form.hidden = !last || !state.overview?.engine?.active_gen_available;
+    if (last) last.querySelector(".rag-card").after(form);
+  }
+
+  function setAnswerTitle(turn, key) {
+    const title = turn.querySelector(".rag-title");
+    title.dataset.i18n = key;
+    title.textContent = i18n.t(key);
+  }
+
+  function showWaiting(turn, titleKey) {
+    turn.querySelector(".rag-card").hidden = false;
+    setAnswerTitle(turn, titleKey);
+    turn.querySelector(".rag-output").textContent = i18n.t("synthesizing_msg");
+  }
+
+  function showCitations(turn, res) {
+    turn.querySelector(".citations").hidden = false;
+    turn.querySelector(".search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
+    renderHits(turn.querySelector(".results-list"), res.hits);
+  }
+
+  function renderHits(container, hits) {
     if (!hits.length) {
       container.innerHTML = `<div class="empty-state">${escapeHtml(i18n.t("guard_no_docs"))}</div>`;
       return;
@@ -823,7 +865,7 @@
     hits.forEach((h, idx) => {
       const card = document.createElement("article");
       card.className = "hit-card";
-      card.id = `hit-${idx + 1}`;
+      card.dataset.hit = idx + 1;
       card.tabIndex = -1; // [n] in the answer moves focus here
       const loc = h.page_num ? `p. ${h.page_num}` : h.section;
       card.innerHTML = `
@@ -845,31 +887,79 @@
   }
 
   // Doses the model wrote on its own arrive as markers: send the reader to the quotes
-  function showAnswer(res) {
-    $("off-topic-note").hidden = res.sources_answer !== false;
-    if (res.dose_only) $("rag-card-title").textContent = i18n.t("seg_quotes");
-    if (res.dose_only) $("rag-output").textContent = i18n.t("dose_note");
-    else {
-      const hits = res.hits || [];
-      window.LikarMarkdown.render($("rag-output"), res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`), hits.length);
-      $("rag-output").querySelectorAll(".cite").forEach((a) => { a.title = hits[a.dataset.cite - 1].short; });
+  function showAnswer(turn, res) {
+    const output = turn.querySelector(".rag-output");
+    turn.querySelector(".off-topic-note").hidden = res.sources_answer !== false;
+    if (res.dose_only) {
+      setAnswerTitle(turn, "seg_quotes");
+      output.textContent = i18n.t("dose_note");
+      return;
     }
+    const hits = res.hits || [];
+    window.LikarMarkdown.render(output, res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`), hits.length);
+    output.querySelectorAll(".cite").forEach((a) => { a.title = hits[a.dataset.cite - 1].short; });
   }
 
-  // [5] in the answer: show the fifth quote
+  // [5] in an answer: show the fifth quote of the same question
   function goToCitation(e) {
     const link = e.target.closest(".cite");
     if (!link) return;
     e.preventDefault();
-    const card = $(`hit-${link.dataset.cite}`);
+    const turn = link.closest(".turn");
+    const card = turn.querySelector(`[data-hit="${link.dataset.cite}"]`);
     if (!card) return;
+    turn.querySelector(".citations").open = true;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     card.focus({ preventScroll: true });
   }
 
+  // Explains what is missing and returns false when the question cannot be answered yet
+  function canAsk(mode) {
+    // Refresh model availability before running
+    const ov = state.overview;
+    const hasEmbed = Boolean(ov?.engine?.biomed_available);
+    const hasGen = Boolean(ov?.engine?.active_gen_available);
+    const hasDocs = (ov?.stats?.total_docs || 0) > 0;
+
+    // 1. Explicit guard when user tries to query without downloaded models!
+    if (mode === "combined" && (!hasEmbed || !hasGen)) {
+      const btns = [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ];
+      if (hasEmbed && !hasGen) {
+        btns.push({ label: i18n.t("btn_switch_search"), primary: false, onClick: () => setWorkMode("search") });
+      }
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_combined"), btns);
+      return false;
+    }
+
+    if (mode === "search" && !hasEmbed) {
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_search"), [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ]);
+      return false;
+    }
+
+    if (mode === "chat" && !hasGen) {
+      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_chat"), [
+        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      ]);
+      return false;
+    }
+
+    // 2. Friendly guard when library is empty in Search / Combined mode
+    if ((mode === "combined" || mode === "search") && !hasDocs) {
+      showQueryGuard(i18n.t("tab_library"), i18n.t("guard_no_docs"), [
+        { label: i18n.t("btn_go_library"), primary: true, onClick: () => switchTab("library") },
+      ]);
+      return false;
+    }
+    return true;
+  }
+
   async function handleSubmitQuery(e) {
-    if (e) e.preventDefault();
+    e?.preventDefault();
     clearBanner();
     $("query-guard-card").hidden = true;
 
@@ -879,142 +969,110 @@
       $("search-input").focus();
       return;
     }
+    if (!canAsk(state.mode)) return;
 
-    // Refresh model availability before running
-    const ov = state.overview;
-    const hasEmbed = Boolean(ov?.engine?.biomed_available);
-    const hasGen = Boolean(ov?.engine?.active_gen_available);
-    const hasDocs = (ov?.stats?.total_docs || 0) > 0;
-
-    // 1. Explicit guard when user tries to query without downloaded models!
-    if (state.mode === "combined" && (!hasEmbed || !hasGen)) {
-      const btns = [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
-      ];
-      if (hasEmbed && !hasGen) {
-        btns.push({ label: i18n.t("btn_switch_search"), primary: false, onClick: () => setWorkMode("search") });
-      }
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_combined"), btns);
-      return;
-    }
-
-    if (state.mode === "search" && !hasEmbed) {
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_search"), [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
-      ]);
-      return;
-    }
-
-    if (state.mode === "chat" && !hasGen) {
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_chat"), [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
-      ]);
-      return;
-    }
-
-    // 2. Friendly guard when library is empty in Search / Combined mode
-    if ((state.mode === "combined" || state.mode === "search") && !hasDocs) {
-      showQueryGuard(i18n.t("tab_library"), i18n.t("guard_no_docs"), [
-        { label: i18n.t("btn_go_library"), primary: true, onClick: () => switchTab("library") },
-      ]);
-      return;
-    }
-
-    const btn = $("btn-run-query");
-    btn.disabled = true;
-    $("btn-new-query").disabled = true; // a late answer must not land on the empty screen
+    clearThread();
     enterResultsLayout();
+    await runTurn(query);
+  }
 
-    const selectedSources = state.selectedSources.size > 0
-      ? [...state.selectedSources]
-      : ["all"];
-    const caseContextRaw = ($("case-textarea")?.value || "").trim();
-    const caseContext = caseContextRaw.length > 0 ? caseContextRaw : null;
-
-    $("off-topic-note").hidden = true;
-    // Never leave the previous query's citations under a new one
-    state.hasCitations = state.mode !== "chat";
-    $("citations-card").hidden = !state.hasCitations;
-    $("search-results").innerHTML = "";
-    $("search-meta").textContent = i18n.t("searching_msg");
-
-    try {
-      if (state.mode === "search") {
-        $("rag-card").hidden = true;
-        const res = await invoke("search_library", {
-          query,
-          prefixKey: $("filter-prefix").value,
-          mrlDim: Number($("filter-mrl").value),
-          topK: 8,
-          selectedSources,
-          caseContext,
-        });
-        $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
-        renderHits(res.hits);
-      } else if (state.mode === "combined") {
-        $("rag-card").hidden = false;
-        $("rag-card-title").textContent = i18n.t("answer_title_combined");
-        $("rag-output").textContent = i18n.t("synthesizing_msg");
-        $("rag-meta").textContent = "";
-        const res = await invoke("synthesize_rag", {
-          query,
-          prefixKey: $("filter-prefix").value,
-          mrlDim: Number($("filter-mrl").value),
-          topK: 6,
-          selectedSources,
-          caseContext,
-          lang: i18n.getLang(),
-        });
-        showAnswer(res);
-        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources${caseContext ? " + case (RAM)" : ""}`;
-        $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
-        renderHits(res.hits);
-      } else {
-        $("rag-card").hidden = false;
-        $("rag-card-title").textContent = i18n.t("answer_title_chat");
-        $("rag-output").textContent = i18n.t("synthesizing_msg");
-        $("rag-meta").textContent = "";
-        const res = await invoke("chat_direct", {
-          query,
-          caseContext,
-          lang: i18n.getLang(),
-        });
-        showAnswer(res);
-        if (res.dose_only) {
-          if (hasEmbed && hasDocs) {
-            const found = await invoke("search_library", {
-              query,
-              prefixKey: $("filter-prefix").value,
-              mrlDim: Number($("filter-mrl").value),
-              topK: 8,
-              selectedSources,
-              caseContext,
-            });
-            state.hasCitations = true;
-            $("citations-card").hidden = false;
-            $("search-meta").textContent = i18n.t("found_meta", { n: found.hits.length, ms: found.elapsed_ms });
-            renderHits(found.hits);
-          } else {
-            const target = hasEmbed ? "library" : "system";
-            showQueryGuard(
-              i18n.t(hasEmbed ? "tab_library" : "guard_missing_title"),
-              i18n.t(hasEmbed ? "guard_no_docs" : "guard_missing_search"),
-              [{ label: i18n.t(hasEmbed ? "btn_go_library" : "btn_go_models"), primary: true, onClick: () => switchTab(target) }],
-            );
-          }
-          return;
-        }
-        $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseContext ? " + case (RAM)" : ""}`;
-      }
-    } catch (err) {
-      state.hasCitations = false;
-      $("citations-card").hidden = true;
-      $("rag-card").hidden = true;
-      showBanner(String(err), "error");
-    } finally {
-      btn.disabled = false;
-      $("btn-new-query").disabled = false;
+  async function handleFollowup(e) {
+    e.preventDefault();
+    clearBanner();
+    $("query-guard-card").hidden = true;
+    const input = $("followup-input");
+    const followup = input.value.trim();
+    if (!followup) {
+      input.focus();
+      return;
     }
+    if (canAsk(state.mode) && await runTurn(null, followup)) input.value = "";
+  }
+
+  // Asks one question and adds it to the conversation. A follow-up is first turned into a
+  // complete question, so the search and the dose rules work on it as on any other
+  async function runTurn(question, followup = null) {
+    const { mode } = state;
+    const buttons = [$("btn-run-query"), $("btn-new-query")]; // a late answer must not land on a cleared screen
+    const previous = $("thread").lastElementChild;
+    buttons.forEach((b) => { b.disabled = true; });
+    $("followup-form").hidden = true;
+
+    const turn = addTurn(followup);
+    const heading = turn.querySelector(".turn-question");
+    try {
+      if (followup) {
+        heading.textContent = i18n.t("rewriting_msg");
+        previous.querySelector(".citations").open = false;
+        turn.scrollIntoView({ block: "start" });
+        turn.querySelector(".turn-head").focus({ preventScroll: true });
+        question = await invoke("complete_question", { turns: state.turns, followup });
+      }
+      heading.textContent = question;
+      const answer = await answerQuestion(turn, question, mode);
+      state.turns.push({ question, answer: answer.replaceAll("⟦dose⟧", "[…]") });
+      return true;
+    } catch (err) {
+      $("thread").after($("followup-form"));
+      turn.remove();
+      if (previous) previous.querySelector(".citations").open = true;
+      showBanner(String(err), "error");
+      return false;
+    } finally {
+      buttons.forEach((b) => { b.disabled = false; });
+      placeFollowup();
+    }
+  }
+
+  // Fills the block of one question; returns the AI text ("" when only quotes are shown)
+  async function answerQuestion(turn, query, mode) {
+    const selectedSources = state.selectedSources.size > 0 ? [...state.selectedSources] : ["all"];
+    const caseContext = $("case-textarea").value.trim() || null;
+    const caseMark = caseContext ? " + case (RAM)" : "";
+    const search = {
+      query,
+      prefixKey: $("filter-prefix").value,
+      mrlDim: Number($("filter-mrl").value),
+      selectedSources,
+      caseContext,
+    };
+    const meta = turn.querySelector(".rag-meta");
+
+    if (mode === "chat") {
+      showWaiting(turn, "answer_title_chat");
+      const res = await invoke("chat_direct", { query, caseContext, lang: i18n.getLang() });
+      showAnswer(turn, res);
+      if (!res.dose_only) {
+        meta.textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseMark}`;
+        return res.answer;
+      }
+      const hasEmbed = Boolean(state.overview?.engine?.biomed_available);
+      if (hasEmbed && (state.overview?.stats?.total_docs || 0) > 0) {
+        showCitations(turn, await invoke("search_library", { ...search, topK: 8 }));
+      } else {
+        const target = hasEmbed ? "library" : "system";
+        showQueryGuard(
+          i18n.t(hasEmbed ? "tab_library" : "guard_missing_title"),
+          i18n.t(hasEmbed ? "guard_no_docs" : "guard_missing_search"),
+          [{ label: i18n.t(hasEmbed ? "btn_go_library" : "btn_go_models"), primary: true, onClick: () => switchTab(target) }],
+        );
+      }
+      return "";
+    }
+
+    turn.querySelector(".citations").hidden = false;
+    turn.querySelector(".search-meta").textContent = i18n.t("searching_msg");
+    if (mode === "search") {
+      showCitations(turn, await invoke("search_library", { ...search, topK: 8 }));
+      return "";
+    }
+
+    showWaiting(turn, "answer_title_combined");
+    const res = await invoke("synthesize_rag", { ...search, topK: 6, lang: i18n.getLang() });
+    showAnswer(turn, res);
+    meta.textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources${caseMark}`;
+    showCitations(turn, res);
+    return res.answer;
   }
 
   // Deterministic Pediatric Palliative Nutrition Calculator
@@ -1233,7 +1291,8 @@
       if (open) $("case-textarea").focus();
     });
     $("btn-new-query").addEventListener("click", startNewQuery);
-    $("rag-output").addEventListener("click", goToCitation);
+    $("thread").addEventListener("click", goToCitation);
+    $("followup-form").addEventListener("submit", handleFollowup);
     $("btn-save-doc").addEventListener("click", saveOpenDocument);
     $("btn-sources-summary").addEventListener("click", () => {
       setSourcesOpen(!$("panel-search").classList.contains("sources-open"));

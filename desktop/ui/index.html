@@ -194,25 +194,47 @@
         <div id="query-guard-actions" class="preset-actions"></div>
       </section>
 
-      <section id="rag-card" class="card rag-card" hidden>
-        <div class="card-head">
-          <h2 id="rag-card-title" data-i18n="answer_title_combined">MedGemma 2 Evidence Synthesis</h2>
-          <span id="rag-meta" class="muted-small"></span>
-        </div>
-        <p id="off-topic-note" class="off-topic-note" role="status" data-i18n="off_topic_note" hidden></p>
-        <div id="rag-output" class="rag-output"></div>
-        <p class="disclaimer-inline" data-i18n="answer_disclaimer">
-          Reference literature summary only — not a medical device or clinical prescription.
-        </p>
-      </section>
+      <!-- The conversation: one block per question. Lives in memory only -->
+      <div id="thread"></div>
 
-      <section id="citations-card" class="card" hidden>
-        <div class="card-head">
-          <h2 data-i18n="citations_title">Verbatim Citations from Local Library (0% hallucinations)</h2>
-          <span id="search-meta" class="muted-small"></span>
+      <!-- Moved under the latest answer -->
+      <form id="followup-form" class="card followup" novalidate hidden>
+        <label for="followup-input" class="followup-title" data-i18n="followup_title">Follow-up question</label>
+        <div class="followup-row">
+          <input id="followup-input" name="followup" type="text" autocomplete="off" autocorrect="off" enterkeyhint="send" aria-describedby="followup-hint" data-i18n-placeholder="followup_placeholder">
+          <button type="submit" class="btn btn-primary" data-i18n="btn_ask">Ask</button>
         </div>
-        <div id="search-results" class="results-list"></div>
-      </section>
+        <p id="followup-hint" class="muted-small" data-i18n="followup_hint">The AI turns it into a complete question and searches again. Check that it understood you correctly.</p>
+      </form>
+
+      <template id="turn-template">
+        <section class="turn">
+          <header class="turn-head" tabindex="-1">
+            <p class="muted-small turn-asked" hidden><span data-i18n="followup_asked">Your follow-up:</span> <span class="turn-followup" dir="auto"></span></p>
+            <h2 class="turn-question" dir="auto"></h2>
+          </header>
+
+          <section class="card rag-card" hidden>
+            <div class="card-head">
+              <h2 class="rag-title"></h2>
+              <span class="rag-meta muted-small"></span>
+            </div>
+            <p class="off-topic-note" role="status" data-i18n="off_topic_note" hidden></p>
+            <div class="rag-output"></div>
+            <p class="disclaimer-inline" data-i18n="answer_disclaimer">
+              Reference literature summary only — not a medical device or clinical prescription.
+            </p>
+          </section>
+
+          <details class="card citations" open hidden>
+            <summary class="card-head">
+              <h2 data-i18n="citations_title">Verbatim Citations from Local Library (0% hallucinations)</h2>
+              <span class="search-meta muted-small"></span>
+            </summary>
+            <div class="results-list"></div>
+          </details>
+        </section>
+      </template>
     </main>
 
     <!-- TAB 2: LIBRARY & PRESETS -->

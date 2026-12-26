@@ -676,6 +676,26 @@ textarea {
 
 .rag-card { border-color: var(--accent); }
 
+.turn + .turn { margin-top: 28px; }
+.turn + .turn:last-child { min-height: calc(100vh - 32px); } /* room to bring a new question to the top */
+.turn { scroll-margin-top: 16px; }
+.turn-head { margin: 0 4px 12px; }
+.turn-head:focus { outline: none; }
+.turn-asked { margin: 0 0 4px; }
+.turn-question { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.turn:only-child .turn-head { display: none; } /* the question is still in the box above */
+
+.followup-title { display: block; margin-bottom: 8px; font-weight: 700; }
+.followup-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.followup-row input { flex: 1 1 260px; min-width: 0; unicode-bidi: plaintext; text-align: start; }
+.followup .muted-small { margin: 8px 0 0; }
+
+.citations > summary { cursor: pointer; list-style: none; }
+.citations > summary::-webkit-details-marker { display: none; }
+.citations > summary h2::before { content: "▾ "; color: var(--muted); }
+.citations:not([open]) > summary h2::before { content: "▸ "; }
+.citations:not([open]) > summary { margin-bottom: 0; }
+
 .off-topic-note {
   margin: 0 0 12px;
   padding: 10px 14px;

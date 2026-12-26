@@ -8,6 +8,7 @@ Aplicación de escritorio gratuita que encuentra respuestas en guías clínicas 
 - **Verificable.** Cada resultado de búsqueda es una cita textual con su fuente, año y licencia.
 - **Funciona sin conexión** una vez descargados los modelos y las guías.
 - **También sus documentos.** Añada archivos PDF, TXT o MD junto a las colecciones ya preparadas.
+- **Preguntas de seguimiento.** Pregunte «¿y en niños?»: la aplicación muestra la pregunta completa que ha entendido y busca de nuevo. La conversación nunca se guarda en el disco.
 - **Interfaz en 22 idiomas**, y puede preguntar en su propio idioma.
 
 > **No es un producto sanitario.** LikarDesk es una herramienta de consulta. No diagnostica, no prescribe ni calcula dosis de medicamentos. El médico toma cada decisión y la comprueba en la fuente.

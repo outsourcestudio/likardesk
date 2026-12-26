@@ -3,6 +3,7 @@ mod dose_guard;
 mod engine;
 mod engine_package;
 mod export;
+mod followup;
 mod hardware;
 mod ingest_pdf;
 mod ingest_pmc;
@@ -847,6 +848,23 @@ async fn search_library(
     })
 }
 
+/// "And in children?" -> the complete question. The interface shows it, then asks it as usual.
+#[tauri::command]
+async fn complete_question(
+    state: State<'_, AppState>,
+    turns: Vec<followup::Turn>,
+    followup: String,
+) -> Result<String, String> {
+    if followup.trim().is_empty() {
+        return Err("Empty query.".to_string());
+    }
+    let gen_model = current_gen_model(&state.db);
+    if !state.engine.status(&gen_model).await.active_gen_available {
+        return Err(format!("MODEL_MISSING:{}", gen_model));
+    }
+    state.engine.complete_question(&turns, &followup, &gen_model).await
+}
+
 #[tauri::command]
 async fn synthesize_rag(
     state: State<'_, AppState>,
@@ -1031,6 +1049,7 @@ pub fn run() {
             list_documents,
             get_document,
             save_document,
+            complete_question,
             delete_document,
             extract_case_file,
             search_library,

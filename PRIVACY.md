@@ -2,7 +2,7 @@
 
 ## Privacy
 
-LikarDesk has no accounts, analytics or telemetry. Questions, documents and case notes are processed on your computer. Case notes are kept in memory only and disappear when the app closes.
+LikarDesk has no accounts, analytics or telemetry. Questions, documents and case notes are processed on your computer. Conversations and case notes are kept in memory only and disappear when the app closes.
 
 The app connects to the internet only to download what you ask for:
 

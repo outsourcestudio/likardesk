@@ -1,4 +1,5 @@
 use crate::engine_package::{self, quiet_command};
+use crate::followup;
 use crate::hardware::disk_free_gb;
 use futures_util::StreamExt;
 use reqwest::Client;
@@ -799,6 +800,25 @@ impl EngineManager {
         Ok(is_yes_verdict(&reply))
     }
 
+    /// Rewrites a follow-up into a question that stands on its own.
+    pub async fn complete_question(
+        &self,
+        turns: &[followup::Turn],
+        followup_text: &str,
+        gen_model: &str,
+    ) -> Result<String, String> {
+        let reply = self
+            .chat(
+                gen_model,
+                followup::SYSTEM,
+                &followup::prompt(turns, followup_text),
+                serde_json::json!({ "temperature": 0, "num_predict": 300 }),
+                Some(followup::reply_schema()),
+            )
+            .await?;
+        Ok(followup::complete(&reply, turns, followup_text))
+    }
+
     pub async fn chat_rag(
         &self,
         query: &str,
@@ -979,6 +999,56 @@ pub fn truncate_mrl(v: &[f32], dim: usize) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Needs a running engine with the model: cargo test real_followups -- --ignored --nocapture
+    #[tokio::test]
+    #[ignore]
+    async fn real_followups_become_complete_questions() {
+        use crate::dose_guard::is_dose_query;
+        const DKA: &str = "Для діагностики ДКА потрібні три критерії [5]: 1. Гіперглікемія >11.1 ммоль/л. 2. Підвищені кетони. 3. Метаболічний ацидоз.";
+        let engine = EngineManager::new(PathBuf::from("."));
+        let mut wrong = Vec::new();
+        // previous questions, last answer, follow-up, words expected, words not expected, is a dose question
+        #[allow(clippy::type_complexity)]
+        let cases: Vec<(Vec<&str>, &str, &str, Vec<&str>, Vec<&str>, bool)> = vec![
+            (vec!["Які критерії діагностики діабетичного кетоацидозу?"], DKA, "а у дітей?", vec!["критері", "кетоацидоз", "діт"], vec![], false),
+            (vec!["Які критерії діагностики діабетичного кетоацидозу?"], DKA, "а лікування?", vec!["лікуван", "кетоацидоз"], vec!["критері", "діагност"], false),
+            (vec!["Які критерії діагностики діабетичного кетоацидозу?", "Які критерії діагностики діабетичного кетоацидозу у дітей?"], DKA, "які ускладнення?", vec!["ускладнен", "кетоацидоз", "діт"], vec!["критері", "діагност"], false),
+            (vec!["Які критерії діагностики діабетичного кетоацидозу?"], DKA, "Яка терапія першої лінії при остеопорозі?", vec!["остеопороз"], vec!["кетоацидоз"], false),
+            (vec!["Яка доза амоксициліну для дитини?"], "", "а для новонароджених?", vec!["доз", "амоксицилін", "новонародж"], vec![], true),
+            (vec!["Яка доза амоксициліну для дитини?"], "", "а цефтріаксону?", vec!["доз", "цефтріаксон"], vec!["амоксицилін"], true),
+            (vec!["Лікування гострого середнього отиту у дітей"], "Антибіотик першої лінії — амоксицилін [1].", "яка доза?", vec!["доз"], vec![], true),
+            (vec!["Критерии диагностики диабетического кетоацидоза?"], DKA, "а у беременных?", vec!["кетоацидоз", "беременн"], vec![], false),
+            (vec!["What are the diagnostic criteria for DKA?"], "Three criteria are required [5].", "and in pregnancy?", vec!["dka", "pregnan"], vec![], false),
+            (vec!["Лечение тромбоза глубоких вен у взрослых"], "", "а профилактика?", vec!["профилактик", "тромбоз"], vec!["лечени"], false),
+            (vec!["Лечение тромбоза глубоких вен у взрослых"], "Препараты выбора — прямые оральные антикоагулянты [2].", "почему не варфарин?", vec!["варфарин", "тромбоз"], vec![], false),
+            (vec!["Diagnostik der akuten myeloischen Leukämie"], "", "und die Prognose?", vec!["prognose", "leukämie"], vec!["diagnos"], false),
+            (vec!["What are the diagnostic criteria for DKA?"], "Three criteria are required [5].", "what is the target LDL in type 2 diabetes?", vec!["ldl", "type 2"], vec!["dka", "ketoacid"], false),
+            (vec!["糖尿病酮症酸中毒的诊断标准是什么？"], "", "儿童呢？", vec!["酮症酸中毒", "儿童"], vec![], false),
+        ];
+        for (questions, answer, followup, expected, unexpected, dose) in cases {
+            let last = questions.len() - 1;
+            let turns: Vec<followup::Turn> = questions
+                .iter()
+                .enumerate()
+                .map(|(i, q)| followup::Turn {
+                    question: q.to_string(),
+                    answer: if i == last { answer.to_string() } else { String::new() },
+                })
+                .collect();
+            let t0 = std::time::Instant::now();
+            let q = engine.complete_question(&turns, followup, "medgemma2").await.unwrap();
+            println!("{:4.1}s  {followup}  =>  {q}", t0.elapsed().as_secs_f32());
+            let low = q.to_lowercase();
+            if !expected.iter().all(|w| low.contains(w))
+                || unexpected.iter().any(|w| low.contains(w))
+                || is_dose_query(&q) != dose
+            {
+                wrong.push(format!("{followup} => {q}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
 
     #[test]
     fn only_a_clear_yes_counts_as_an_answer() {
