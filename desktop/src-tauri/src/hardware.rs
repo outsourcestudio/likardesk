@@ -1,3 +1,4 @@
+use crate::ui_text::UiText;
 use serde::Serialize;
 use std::path::Path;
 use sysinfo::{Disks, System};
@@ -8,8 +9,7 @@ pub struct HardwareInfo {
     pub arch: String,
     pub total_ram_gb: f64,
     pub cpu_cores: usize,
-    pub recommended_mode: String,
-    pub recommendation_reason: String,
+    pub advice: UiText,
 }
 
 pub fn detect_hardware() -> HardwareInfo {
@@ -20,30 +20,12 @@ pub fn detect_hardware() -> HardwareInfo {
         .map(|n| n.get())
         .unwrap_or(4);
 
-    let (recommended_mode, recommendation_reason) = if total_ram_gb >= 30.0 {
-        (
-            "full".to_string(),
-            format!(
-                "{:.1} GB RAM ({} cores) — ready for Combined + Chat with MedGemma 2 E4B (7.5 GB) or MedGemma 2 26B (19 GB).",
-                total_ram_gb, cpu_cores
-            ),
-        )
+    let advice = if total_ram_gb >= 30.0 {
+        "hw_advice_large"
     } else if total_ram_gb >= 14.0 {
-        (
-            "full".to_string(),
-            format!(
-                "{:.1} GB RAM ({} cores) — recommended for Combined mode: EmbeddingGemma (1.4 GB) + MedGemma 2 E4B (7.5 GB).",
-                total_ram_gb, cpu_cores
-            ),
-        )
+        "hw_advice_full"
     } else {
-        (
-            "light".to_string(),
-            format!(
-                "{:.1} GB RAM ({} cores) — Light mode recommended: EmbeddingGemma Citation Search (1.4 GB, 0% hallucinations).",
-                total_ram_gb, cpu_cores
-            ),
-        )
+        "hw_advice_light"
     };
 
     HardwareInfo {
@@ -51,8 +33,7 @@ pub fn detect_hardware() -> HardwareInfo {
         arch: std::env::consts::ARCH.to_string(),
         total_ram_gb: (total_ram_gb * 10.0).round() / 10.0,
         cpu_cores,
-        recommended_mode,
-        recommendation_reason,
+        advice: UiText::new(advice),
     }
 }
 

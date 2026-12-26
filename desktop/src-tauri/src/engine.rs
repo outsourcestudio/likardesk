@@ -1,6 +1,7 @@
 use crate::engine_package::{self, quiet_command};
 use crate::followup;
 use crate::hardware::disk_free_gb;
+use crate::ui_text::UiText;
 use futures_util::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -42,13 +43,13 @@ pub struct EngineStatus {
     pub engine_version: String,
     /// Size of the optional NVIDIA package; 0 when there is none for this platform.
     pub nvidia_download_mb: u32,
-    pub message: String,
+    pub note: UiText,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PullProgressEvent {
     pub model: String,
-    pub status: String,
+    pub status: UiText,
     pub completed: u64,
     pub total: u64,
     pub percent: f32,
@@ -57,7 +58,7 @@ pub struct PullProgressEvent {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct EngineInstallProgressEvent {
-    pub status: String,
+    pub status: UiText,
     pub completed: u64,
     pub total: u64,
     pub percent: f32,
@@ -297,23 +298,18 @@ impl EngineManager {
         std::fs::create_dir_all(app_data_dir)
             .map_err(|e| format!("Failed to create data directory: {}", e))?;
         let archive = app_data_dir.join(engine_package::file_name(asset));
-        emit_install(app, "Downloading portable local AI engine…".to_string(), 0, 0, 0.0, false);
+        emit_install(app, UiText::new("step_connecting"), 0, 0, 0.0, false);
 
         let mut last_pct: i32 = -1;
         engine_package::download_verified(&self.client, asset, &archive, |done, total| {
             let pct = if total > 0 { (done as f64 / total as f64 * 100.0) as f32 } else { 0.0 };
             if pct as i32 != last_pct {
                 last_pct = pct as i32;
-                let status = format!(
-                    "Downloading portable AI engine: {:.1} / {:.1} MB",
-                    done as f64 / 1_048_576.0,
-                    total as f64 / 1_048_576.0
-                );
-                emit_install(app, status, done, total, pct.min(98.0), false);
+                emit_install(app, downloading(done, total), done, total, pct.min(98.0), false);
             }
         })
         .await?;
-        emit_install(app, "Verified. Unpacking local AI engine…".to_string(), 0, 0, 99.0, false);
+        emit_install(app, UiText::new("step_unpacking"), 0, 0, 99.0, false);
         Ok(archive)
     }
 
@@ -331,7 +327,7 @@ impl EngineManager {
             .ensure_started(app_data_dir, resource_dir, custom_models_dir, active_gen_model)
             .await;
         result?;
-        emit_install(app, "Portable AI engine ready".to_string(), 0, 0, 100.0, true);
+        emit_install(app, UiText::new("step_ready"), 0, 0, 100.0, true);
         Ok(status)
     }
 
@@ -366,7 +362,7 @@ impl EngineManager {
                 active_gen_model,
                 &effective_models_dir,
                 is_custom,
-                "Embedded isolated AI engine is active.",
+                UiText::new("engine_note_embedded"),
             );
         }
 
@@ -385,7 +381,7 @@ impl EngineManager {
                     active_gen_model,
                     &sys_dir,
                     false,
-                    "Connected to existing local AI engine (shared models folder, zero duplication).",
+                    UiText::new("engine_note_system"),
                 );
             }
         }
@@ -402,7 +398,7 @@ impl EngineManager {
                 active_gen_model,
                 &effective_models_dir,
                 is_custom,
-                "Portable local AI engine is not yet installed. Click any Download button and LikarDesk will install it automatically (no manual Ollama setup required).",
+                UiText::new("engine_note_missing"),
             );
         };
 
@@ -439,7 +435,7 @@ impl EngineManager {
                             active_gen_model,
                             &effective_models_dir,
                             is_custom,
-                            "Embedded local AI engine started (isolated, zero admin rights).",
+                            UiText::new("engine_note_embedded"),
                         );
                     }
                 }
@@ -452,7 +448,8 @@ impl EngineManager {
                     active_gen_model,
                     &effective_models_dir,
                     is_custom,
-                    "Embedded engine started, but port 18434 did not respond within 10s.",
+                    UiText::new("engine_note_failed")
+                        .arg("detail", format!("Port {PRIVATE_OLLAMA_PORT} did not respond within 10 s.")),
                 )
             }
             Err(e) => build_status(
@@ -463,7 +460,7 @@ impl EngineManager {
                 active_gen_model,
                 &effective_models_dir,
                 is_custom,
-                &format!("Failed to start local AI engine: {}", e),
+                UiText::new("engine_note_failed").arg("detail", e),
             ),
         }
     }
@@ -506,7 +503,7 @@ impl EngineManager {
                 active_gen_model,
                 &dir,
                 is_custom,
-                "Local AI engine is ready.",
+                UiText::new(if m == "embedded" { "engine_note_embedded" } else { "engine_note_system" }),
             );
         }
         if !is_custom && url != SYSTEM_OLLAMA_URL {
@@ -523,7 +520,7 @@ impl EngineManager {
                     active_gen_model,
                     &dir,
                     false,
-                    "Connected to existing local AI engine.",
+                    UiText::new("engine_note_system"),
                 );
             }
         }
@@ -535,7 +532,7 @@ impl EngineManager {
             active_gen_model,
             &models_dir,
             is_custom,
-            "Local AI engine is stopped.",
+            UiText::new(if mode == "missing" { "engine_note_missing" } else { "engine_note_stopped" }),
         )
     }
 
@@ -565,10 +562,10 @@ impl EngineManager {
                         )
                         .await?;
                     if !installed.engine_running {
-                        return Err(installed.message);
+                        return Err(installed.note.into());
                     }
                 } else {
-                    return Err(started.message);
+                    return Err(started.note.into());
                 }
             }
         }
@@ -595,7 +592,7 @@ impl EngineManager {
         let mut last_phase = String::new();
 
         while let Some(chunk_res) = stream.next().await {
-            let bytes = chunk_res.map_err(|e| format!("Download stream error: {}", e))?;
+            let bytes = chunk_res.map_err(|e| UiText::new("err_download").arg("detail", e))?;
             buf.push_str(&String::from_utf8_lossy(&bytes));
 
             while let Some(pos) = buf.find('\n') {
@@ -606,9 +603,9 @@ impl EngineManager {
                 }
                 if let Ok(parsed) = serde_json::from_str::<PullChunk>(&line) {
                     if let Some(err) = parsed.error {
-                        return Err(format!("Model pull error: {}", err));
+                        return Err(UiText::new("err_download").arg("detail", err).into());
                     }
-                    let raw_status = parsed.status.unwrap_or_else(|| "Downloading…".to_string());
+                    let raw_status = parsed.status.unwrap_or_default();
                     let done = raw_status == "success";
 
                     if let (Some(dig), Some(tot)) = (parsed.digest, parsed.total) {
@@ -637,21 +634,11 @@ impl EngineManager {
                     if done || phase_changed || last_emit.elapsed() >= Duration::from_millis(180) {
                         last_emit = std::time::Instant::now();
                         last_phase = raw_status.clone();
-                        let display_status = if sum_total > 0 && !done {
-                            format!(
-                                "{} · {:.0} / {:.0} MB",
-                                raw_status,
-                                sum_completed as f64 / 1_048_576.0,
-                                sum_total as f64 / 1_048_576.0
-                            )
-                        } else {
-                            raw_status
-                        };
                         let _ = app.emit(
                             "model-pull-progress",
                             PullProgressEvent {
                                 model: model_name.to_string(),
-                                status: display_status,
+                                status: pull_step(&raw_status, sum_completed, sum_total),
                                 completed: sum_completed,
                                 total: sum_total,
                                 percent,
@@ -915,7 +902,28 @@ async fn unpack_in_background(
     .map_err(|e| format!("Unpacking was interrupted: {}", e))?
 }
 
-fn emit_install(app: &AppHandle, status: String, completed: u64, total: u64, percent: f32, done: bool) {
+fn downloading(done: u64, total: u64) -> UiText {
+    let mb = |bytes: u64| format!("{:.0}", bytes as f64 / 1_048_576.0);
+    UiText::new("step_downloading").arg("done", mb(done)).arg("total", mb(total))
+}
+
+/// The status line of `ollama pull`: "pulling manifest", "pulling 1a2b3c", "verifying sha256 digest",
+/// "writing manifest", "success".
+fn pull_step(status: &str, done: u64, total: u64) -> UiText {
+    if status == "success" {
+        UiText::new("step_ready")
+    } else if status.starts_with("verifying") {
+        UiText::new("step_verifying")
+    } else if status.starts_with("writing") || status.starts_with("removing") {
+        UiText::new("step_saving")
+    } else if total > 0 {
+        downloading(done, total)
+    } else {
+        UiText::new("step_connecting")
+    }
+}
+
+fn emit_install(app: &AppHandle, status: UiText, completed: u64, total: u64, percent: f32, done: bool) {
     let _ = app.emit(
         "engine-install-progress",
         EngineInstallProgressEvent { status, completed, total, percent, done },
@@ -945,7 +953,7 @@ fn build_status(
     active_gen_model: &str,
     models_dir: &Path,
     is_custom_models_dir: bool,
-    msg: &str,
+    note: UiText,
 ) -> EngineStatus {
     let biomed_available = models.iter().any(|m| model_matches(m, BIOMED_MODEL));
     let medgemma2_available = models.iter().any(|m| model_matches(m, DEFAULT_GEN_MODEL));
@@ -969,7 +977,7 @@ fn build_status(
         engine_download_mb,
         engine_version: engine_package::version().to_string(),
         nvidia_download_mb,
-        message: msg.to_string(),
+        note,
     }
 }
 

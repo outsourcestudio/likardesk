@@ -1,4 +1,5 @@
 use crate::ingest_pmc::{chunk_paragraphs, clean_ws, ParsedTextChunk};
+use crate::ui_text::UiText;
 use serde::Serialize;
 use std::path::Path;
 
@@ -66,7 +67,7 @@ pub fn parse_local_file(path: &Path) -> Result<LocalDocParsed, String> {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("Документ")
+        .unwrap_or("document")
         .to_string();
 
     let short: String = stem.chars().take(42).collect();
@@ -74,16 +75,13 @@ pub fn parse_local_file(path: &Path) -> Result<LocalDocParsed, String> {
     match ext.as_str() {
         "pdf" => parse_pdf_file(path, &stem, &short),
         "txt" | "md" => parse_text_file(path, &stem, &short, &ext),
-        _ => Err(format!(
-            "Формат .{} поки не підтримується (підтримуються .pdf, .txt, .md).",
-            ext
-        )),
+        _ => Err(UiText::new("err_file_format").into()),
     }
 }
 
 fn parse_pdf_file(path: &Path, title: &str, short: &str) -> Result<LocalDocParsed, String> {
     let pages = pdf_extract::extract_text_by_pages(path)
-        .map_err(|e| format!("Не вдалося прочитати PDF '{}': {}", title, e))?;
+        .map_err(|e| UiText::new("err_file_read").arg("detail", e))?;
 
     let page_count = pages.len();
     let total_chars: usize = pages.iter().map(|p| clean_ws(p).len()).sum();
@@ -94,16 +92,13 @@ fn parse_pdf_file(path: &Path, title: &str, short: &str) -> Result<LocalDocParse
     };
 
     if total_chars < 60 {
-        return Err(format!(
-            "Файл '{}' схожий на скан (зображення без текстового шару: знайдено лише {} символів на {} стор.). Додайте PDF із текстовим шаром.",
-            title, total_chars, page_count
-        ));
+        return Err(UiText::new("err_scan").arg("chars", total_chars).arg("pages", page_count).into());
     }
 
     let is_likely_scan = avg_chars < 80;
     let mut chunks = Vec::new();
     let mut html_parts = vec![format!(
-        "<article class=\"reader-article\"><h2>{}</h2><p class=\"reader-meta\">Особистий PDF-документ · {} стор. · Локальний файл (не передається в інтернет)</p>",
+        "<article class=\"reader-article\"><h2>{}</h2><p class=\"reader-meta\">PDF · {} p.</p>",
         html_escape::encode_text(title),
         page_count
     )];
@@ -120,31 +115,31 @@ fn parse_pdf_file(path: &Path, title: &str, short: &str) -> Result<LocalDocParse
             let fallback = clean_ws(raw_page);
             if fallback.len() >= 30 {
                 html_parts.push(format!(
-                    "<h3>Сторінка {}</h3><p>{}</p>",
+                    "<h3>p. {}</h3><p>{}</p>",
                     page_num,
                     html_escape::encode_text(&fallback)
                 ));
                 for piece in chunk_paragraphs(&[fallback], 1100, 180) {
                     chunks.push(ParsedTextChunk {
-                        section: format!("Стор. {}", page_num),
+                        section: format!("p. {}", page_num),
                         page_num: Some(page_num),
-                        text: format!("[{} · стор. {}] {}", short, page_num, piece),
+                        text: format!("[{} · p. {}] {}", short, page_num, piece),
                     });
                 }
             }
             continue;
         }
 
-        html_parts.push(format!("<h3>Сторінка {}</h3>", page_num));
+        html_parts.push(format!("<h3>p. {}</h3>", page_num));
         for p in &paras {
             html_parts.push(format!("<p>{}</p>", html_escape::encode_text(p)));
         }
 
         for piece in chunk_paragraphs(&paras, 1100, 180) {
             chunks.push(ParsedTextChunk {
-                section: format!("Стор. {}", page_num),
+                section: format!("p. {}", page_num),
                 page_num: Some(page_num),
-                text: format!("[{} · стор. {}] {}", short, page_num, piece),
+                text: format!("[{} · p. {}] {}", short, page_num, piece),
             });
         }
     }
@@ -168,7 +163,7 @@ fn parse_text_file(
     ext: &str,
 ) -> Result<LocalDocParsed, String> {
     let raw = std::fs::read_to_string(path)
-        .map_err(|e| format!("Не вдалося прочитати файл '{}': {}", title, e))?;
+        .map_err(|e| UiText::new("err_file_read").arg("detail", e))?;
 
     let paras: Vec<String> = raw
         .split("\n\n")
@@ -177,11 +172,11 @@ fn parse_text_file(
         .collect();
 
     if paras.is_empty() {
-        return Err(format!("Файл '{}' не містить достатньо тексту.", title));
+        return Err(UiText::new("err_file_empty").into());
     }
 
     let mut html_parts = vec![format!(
-        "<article class=\"reader-article\"><h2>{}</h2><p class=\"reader-meta\">Особистий документ (.{}) · Локальний файл</p>",
+        "<article class=\"reader-article\"><h2>{}</h2><p class=\"reader-meta\">.{}</p>",
         html_escape::encode_text(title),
         html_escape::encode_text(ext)
     )];
@@ -194,7 +189,7 @@ fn parse_text_file(
         .into_iter()
         .enumerate()
         .map(|(i, piece)| ParsedTextChunk {
-            section: format!("Фрагмент {}", i + 1),
+            section: format!("#{}", i + 1),
             page_num: None,
             text: format!("[{}] {}", short, piece),
         })

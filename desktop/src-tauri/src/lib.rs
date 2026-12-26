@@ -10,6 +10,7 @@ mod ingest_pmc;
 mod jats_tables;
 mod name_match;
 mod plain_math;
+mod ui_text;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
 use dose_guard::{is_dose_query, mask_doses};
@@ -23,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use ui_text::UiText;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 
 pub struct AppState {
@@ -97,7 +99,7 @@ pub struct PackInstallProgress {
     pub current: usize,
     pub total: usize,
     pub doc_short: String,
-    pub status: String,
+    pub status: UiText,
     pub done: bool,
 }
 
@@ -116,7 +118,7 @@ pub struct ImportFileResult {
     pub ok: bool,
     pub doc_id: Option<String>,
     pub chunks: usize,
-    pub warning: Option<String>,
+    pub warning: Option<UiText>,
     pub error: Option<String>,
 }
 
@@ -205,21 +207,21 @@ fn locate_packs_dir(resource_dir: Option<&PathBuf>) -> Option<PathBuf> {
 
 fn load_pack_index(resource_dir: Option<&PathBuf>) -> Result<Vec<PackIndexEntry>, String> {
     let dir = locate_packs_dir(resource_dir)
-        .ok_or_else(|| "Не знайдено каталог пресетів packs/index.json.".to_string())?;
+        .ok_or_else(|| "The preset list packs/index.json is missing.".to_string())?;
     let raw = std::fs::read_to_string(dir.join("index.json"))
-        .map_err(|e| format!("Помилка читання packs/index.json: {}", e))?;
+        .map_err(|e| format!("Cannot read packs/index.json: {}", e))?;
     let parsed: PackIndexFile = serde_json::from_str(&raw)
-        .map_err(|e| format!("Помилка розбору packs/index.json: {}", e))?;
+        .map_err(|e| format!("Cannot parse packs/index.json: {}", e))?;
     Ok(parsed.packs)
 }
 
 fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackFullFile, String> {
     let dir = locate_packs_dir(resource_dir)
-        .ok_or_else(|| "Не знайдено каталог пресетів packs/.".to_string())?;
+        .ok_or_else(|| "The presets folder packs/ is missing.".to_string())?;
     let path = dir.join(format!("{}.json", pack_id));
     let raw = std::fs::read_to_string(&path)
-        .map_err(|e| format!("Не вдалося відкрити пресет {}: {}", pack_id, e))?;
-    serde_json::from_str(&raw).map_err(|e| format!("Помилка JSON у пресеті {}: {}", pack_id, e))
+        .map_err(|e| format!("Cannot open the preset {}: {}", pack_id, e))?;
+    serde_json::from_str(&raw).map_err(|e| format!("Cannot parse the preset {}: {}", pack_id, e))
 }
 
 fn current_gen_model(db: &LibraryDb) -> String {
@@ -480,9 +482,7 @@ async fn install_pack(
     let gen_model = current_gen_model(&state.db);
     let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.biomed_available {
-        return Err(
-            "Start the local AI engine and download embeddinggemma-biomed first.".to_string(),
-        );
+        return Err(UiText::new("guard_missing_search").into());
     }
 
     let pack = load_pack_file(state.resource_dir.as_ref(), &pack_id)?;
@@ -504,7 +504,7 @@ async fn install_pack(
                     current,
                     total,
                     doc_short: doc.short.clone(),
-                    status: "Already in local library".to_string(),
+                    status: UiText::new("step_present"),
                     done: false,
                 },
             );
@@ -518,7 +518,7 @@ async fn install_pack(
                 current,
                 total,
                 doc_short: doc.short.clone(),
-                status: "Downloading JATS XML (NCBI / Europe PMC)…".to_string(),
+                status: UiText::new("step_fetching"),
                 done: false,
             },
         );
@@ -542,7 +542,7 @@ async fn install_pack(
                         current,
                         total,
                         doc_short: doc.short.clone(),
-                        status: format!("Indexing {} chunks locally…", parsed.chunks.len()),
+                        status: UiText::new("step_indexing").arg("n", parsed.chunks.len()),
                         done: false,
                     },
                 );
@@ -593,17 +593,9 @@ async fn install_pack(
     }
 
     let final_status = if errors.is_empty() {
-        format!(
-            "Done! {}/{} protocols ready offline.",
-            installed_now + already_present,
-            total
-        )
+        UiText::new("step_ready")
     } else {
-        format!(
-            "Completed with {} skipped ({})",
-            errors.len(),
-            errors.first().cloned().unwrap_or_default()
-        )
+        UiText::new("pack_partial").arg("n", errors.len())
     };
 
     let _ = app.emit(
@@ -643,10 +635,7 @@ async fn import_local_files(
     let gen_model = current_gen_model(&state.db);
     let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.biomed_available {
-        return Err(
-            "Спочатку запустіть локальний рушій і завантажте модель embeddinggemma-biomed."
-                .to_string(),
-        );
+        return Err(UiText::new("guard_missing_search").into());
     }
 
     let mut results = Vec::new();
@@ -666,7 +655,7 @@ async fn import_local_files(
                 "current": idx + 1,
                 "total": total,
                 "file_name": file_name,
-                "status": "Читання та індексація локально..."
+                "status": UiText::new("step_reading")
             }),
         );
 
@@ -709,11 +698,11 @@ async fn import_local_files(
                     short: parsed.short,
                     title: parsed.title,
                     year: None,
-                    condition: "Особистий документ".to_string(),
-                    journal: "Локальний файл".to_string(),
-                    license: "Особиста бібліотека користувача".to_string(),
-                    license_url: "".to_string(),
-                    source_url: "".to_string(),
+                    condition: String::new(),
+                    journal: String::new(),
+                    license: String::new(),
+                    license_url: String::new(),
+                    source_url: String::new(),
                     local_path: Some(p_str.clone()),
                     full_html: parsed.full_html,
                 };
@@ -725,7 +714,7 @@ async fn import_local_files(
                         doc_id: Some(doc_id),
                         chunks: n_chunks,
                         warning: if parsed.is_likely_scan {
-                            Some("Низька щільність тексту — частина сторінок може бути сканами без текстового шару.".to_string())
+                            Some(UiText::new("scan_warning"))
                         } else {
                             None
                         },
@@ -811,7 +800,7 @@ async fn search_library(
 ) -> Result<SearchResponse, String> {
     let q_trimmed = query.trim();
     if q_trimmed.is_empty() {
-        return Err("Введіть пошуковий запит.".to_string());
+        return Err("Empty query.".to_string());
     }
     let t0 = std::time::Instant::now();
     let prefix = query_prefix(prefix_key.as_deref().unwrap_or("clinical_guideline"));
@@ -829,7 +818,7 @@ async fn search_library(
         .await?;
     let q_vec = vecs
         .first()
-        .ok_or_else(|| "Модель не повернула вектор запиту.".to_string())?;
+        .ok_or_else(|| "The model returned no query vector.".to_string())?;
 
     // A dose must belong to the drug that was asked about
     let names = is_dose_query(q_trimmed).then(|| NameMatcher::new(q_trimmed));
@@ -896,7 +885,7 @@ async fn synthesize_rag(
     .await?;
 
     if search_res.hits.is_empty() {
-        return Err("No matching documents in selected sources.".to_string());
+        return Err(UiText::new("err_no_hits").into());
     }
 
     if dose_only {

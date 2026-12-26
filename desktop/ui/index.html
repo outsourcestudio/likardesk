@@ -15,7 +15,7 @@
         <h1>LikarDesk</h1>
       </div>
 
-      <nav class="tabs" role="tablist" aria-label="Application sections">
+      <nav class="tabs" role="tablist" data-i18n-aria="aria_sections">
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="search" data-i18n="tab_search">Search &amp; Chat</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="library" data-i18n="tab_library">Library &amp; Presets</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition" data-i18n="tab_nutrition">Nutrition Calculator</button>
@@ -36,7 +36,7 @@
         <a class="btn btn-secondary btn-sm btn-support" data-link="donate" href="#" target="_blank" rel="noopener"><span class="heart" aria-hidden="true">♥</span> <span data-i18n="btn_support">Support</span></a>
         <div class="lang-picker">
           <label for="ui-lang-select" class="visually-hidden" data-i18n="lang_label">Language</label>
-          <select id="ui-lang-select" aria-label="Language"></select>
+          <select id="ui-lang-select"></select>
         </div>
       </div>
     </header>
@@ -153,18 +153,18 @@
                     <div class="field-inline">
                       <label for="filter-prefix" data-i18n="adv_prefix">Query type (task prefix)</label>
                       <select id="filter-prefix" name="prefix">
-                        <option value="clinical_guideline">Clinical Guideline</option>
-                        <option value="diagnosis_workup">Diagnosis &amp; Workup</option>
-                        <option value="treatment_plan">Treatment Plan</option>
-                        <option value="search_result">General Search</option>
+                        <option value="clinical_guideline" data-i18n="opt_guideline">Clinical Guideline</option>
+                        <option value="diagnosis_workup" data-i18n="opt_diagnosis">Diagnosis &amp; Workup</option>
+                        <option value="treatment_plan" data-i18n="opt_treatment">Treatment Plan</option>
+                        <option value="search_result" data-i18n="opt_general">General Search</option>
                       </select>
                     </div>
                     <div class="field-inline">
                       <label for="filter-mrl" data-i18n="adv_mrl">Search precision (Matryoshka)</label>
                       <select id="filter-mrl" name="mrl">
-                        <option value="768">768d (max precision)</option>
-                        <option value="512">512d (balanced)</option>
-                        <option value="256">256d (compact)</option>
+                        <option value="768" data-i18n="opt_mrl_max">768d (max precision)</option>
+                        <option value="512" data-i18n="opt_mrl_mid">512d (balanced)</option>
+                        <option value="256" data-i18n="opt_mrl_min">256d (compact)</option>
                       </select>
                     </div>
                   </div>
@@ -263,7 +263,7 @@
         </div>
         <div id="pack-progress-box" class="progress-box" hidden>
           <div class="progress-head">
-            <strong id="pack-progress-title">Downloading preset…</strong>
+            <strong id="pack-progress-title"></strong>
             <span id="pack-progress-count" class="muted-small"></span>
           </div>
           <progress id="pack-progress-bar" max="100" value="0"></progress>
@@ -349,10 +349,10 @@
           <div class="field">
             <label for="calc-density" data-i18n="calc_density">Formula density (kcal/mL)</label>
             <select id="calc-density" name="density">
-              <option value="0.75">0.75 kcal/mL</option>
-              <option value="1.0" selected>1.0 kcal/mL</option>
-              <option value="1.2">1.2 kcal/mL</option>
-              <option value="1.5">1.5 kcal/mL</option>
+              <option value="0.75">0.75</option>
+              <option value="1.0" selected>1.0</option>
+              <option value="1.2">1.2</option>
+              <option value="1.5">1.5</option>
             </select>
           </div>
           <div class="field">
@@ -389,7 +389,7 @@
             <div class="card-head" style="margin-bottom: 6px;">
               <div>
                 <div class="muted-small" data-i18n="models_folder_label">Models Storage Folder &amp; Free Disk Space</div>
-                <strong id="models-dir-path" class="mono-path">—</strong>
+                <strong id="models-dir-path" class="mono-path" dir="ltr">—</strong>
               </div>
               <span id="disk-free-badge" class="pill pill-ok">—</span>
             </div>
@@ -413,7 +413,7 @@
 
         <div id="model-pull-box" class="progress-box" hidden>
           <div class="progress-head">
-            <strong id="model-pull-title">Downloading…</strong>
+            <strong id="model-pull-title"></strong>
             <span id="model-pull-pct" class="muted-small">0%</span>
           </div>
           <progress id="model-pull-bar" max="100" value="0"></progress>
@@ -424,10 +424,10 @@
           <div class="model-card">
             <div>
               <div class="model-head">
-                <h3>EmbeddingGemma for Biomedicine</h3>
+                <h3>EmbeddingGemma</h3>
                 <span id="badge-biomed" class="pill pill-muted">—</span>
               </div>
-              <p class="muted-small"><strong>~1.4 GB</strong> · Runs on any 8 GB+ RAM PC (CPU/GPU). Powers Citation Search, Combined retrieval, and local PDF/preset indexing.</p>
+              <p class="muted-small" data-i18n="ob_m1_desc">~1.4 GB · Citation Search, Combined retrieval &amp; local PDF indexing (8 GB+ RAM).</p>
             </div>
             <div class="preset-actions">
               <button type="button" id="btn-pull-biomed" class="btn btn-primary btn-sm btn-pull-model" data-model="embeddinggemma-biomed" data-i18n="btn_download_embed">
@@ -440,18 +440,18 @@
           <div class="model-card">
             <div>
               <div class="model-head">
-                <h3>Generative Model (Synthesis &amp; Chat)</h3>
+                <h3 data-i18n="gen_card_title">Answer model (synthesis &amp; chat)</h3>
                 <span id="badge-medgemma2" class="pill pill-muted">—</span>
               </div>
               <div class="field-inline" style="margin: 8px 0;">
                 <label for="gen-model-select" data-i18n="gen_model_variant_label">Active model variant</label>
                 <select id="gen-model-select">
-                  <option value="medgemma2">medgemma2 (E4B · ~7.5 GB · 16 GB+ RAM, recommended)</option>
-                  <option value="medgemma2:26b">medgemma2:26b (26B MoE · ~19 GB · 32 GB+ RAM)</option>
+                  <option value="medgemma2" data-i18n="gen_opt_main">medgemma2 (E4B · ~7.5 GB · 16 GB+ RAM, recommended)</option>
+                  <option value="medgemma2:26b" data-i18n="gen_opt_large">medgemma2:26b (26B MoE · ~19 GB · 32 GB+ RAM)</option>
                 </select>
               </div>
               <div class="search-row" style="gap: 6px; margin-bottom: 6px;">
-                <input type="text" id="custom-gen-model" placeholder="Or custom model tag (e.g. medgemma2:latest)" autocorrect="off" autocapitalize="none" spellcheck="false" style="min-height: 36px; font-size: 0.84rem;">
+                <input type="text" id="custom-gen-model" data-i18n-placeholder="custom_model_placeholder" data-i18n-aria="custom_model_placeholder" autocorrect="off" autocapitalize="none" spellcheck="false" style="min-height: 36px; font-size: 0.84rem;">
                 <button type="button" id="btn-apply-custom-gen" class="btn btn-secondary btn-sm" data-i18n="btn_apply">Apply</button>
               </div>
             </div>
@@ -482,10 +482,10 @@
       <section class="card">
         <h2 data-i18n="sys_legal_title">Open-Source Licenses &amp; Legal Notice</h2>
         <ul class="legal-list">
-          <li><strong>LikarDesk Source Code:</strong> Apache License 2.0 (zero AGPL dependencies).</li>
-          <li><strong>Local AI Engine:</strong> Ollama (MIT License).</li>
-          <li><strong>Google Models (<code>embeddinggemma-biomed</code>, <code>medgemma2</code>):</strong> Governed by <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">Google HAI-DEF Terms of Use</a> and <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Prohibited Use Policy</a>. Not a pre-certified medical device.</li>
-          <li><strong>Open-Access Clinical Guidelines:</strong> Fetched directly from <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> under each article's individual Creative Commons license.</li>
+          <li><strong><span data-i18n="legal_code">LikarDesk source code</span>:</strong> <span data-i18n="legal_code_note">Apache License 2.0, no AGPL dependencies.</span></li>
+          <li><strong><span data-i18n="engine_label">Local AI engine</span>:</strong> Ollama (MIT License).</li>
+          <li><strong><span data-i18n="legal_models">Google models</span> (<code>embeddinggemma-biomed</code>, <code>medgemma2</code>):</strong> <span data-i18n="legal_models_note">Google's own terms apply. Not a certified medical device.</span> <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener" data-i18n="legal_terms">HAI-DEF Terms of Use</a> · <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener" data-i18n="legal_policy">Prohibited Use Policy</a></li>
+          <li><strong><span data-i18n="legal_guides">Open-access clinical guidelines</span>:</strong> <span data-i18n="legal_guides_note">Downloaded directly from Europe PMC. Each article has its own Creative Commons license.</span> <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a></li>
         </ul>
       </section>
     </main>
@@ -494,7 +494,7 @@
   <!-- NATIVE MODAL 1: 3-STEP ONBOARDING WIZARD -->
   <dialog id="dialog-onboarding" class="wizard-dialog" aria-labelledby="ob-main-title" closedby="none">
     <div class="wizard-top">
-      <nav class="wizard-steps" aria-label="Onboarding progress">
+      <nav class="wizard-steps" data-i18n-aria="aria_steps">
         <ol class="step-pills">
           <li id="ob-pill-1" class="step-pill active" aria-current="step">1</li>
           <li id="ob-pill-2" class="step-pill">2</li>
@@ -504,7 +504,7 @@
       </nav>
       <div class="lang-picker">
         <label for="ob-lang-select" class="visually-hidden" data-i18n="lang_label">Language</label>
-        <select id="ob-lang-select" aria-label="Language"></select>
+        <select id="ob-lang-select"></select>
       </div>
     </div>
 
@@ -534,7 +534,7 @@
           <input type="checkbox" id="ob-haidef-check" required>
           <label for="ob-haidef-check">
             <span data-i18n="ob_s1_agree">I understand this is a reference tool (not a medical device) and accept the Google HAI-DEF Terms of Use &amp; Prohibited Use Policy.</span>
-            (<a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener">HAI-DEF Terms</a> · <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener">Policy</a>)
+            (<a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener" data-i18n="legal_terms">HAI-DEF Terms of Use</a> · <a href="https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy" target="_blank" rel="noopener" data-i18n="legal_policy">Prohibited Use Policy</a>)
           </label>
         </div>
       </div>
@@ -582,7 +582,7 @@
 
       <div id="ob-pull-box" class="progress-box" hidden>
         <div class="progress-head">
-          <strong id="ob-pull-title">Downloading…</strong>
+          <strong id="ob-pull-title"></strong>
           <span id="ob-pull-pct" class="muted-small">0%</span>
         </div>
         <progress id="ob-pull-bar" max="100" value="0"></progress>
@@ -611,7 +611,7 @@
 
       <div id="ob-pack-progress" class="progress-box" hidden>
         <div class="progress-head">
-          <strong id="ob-pack-title">Installing preset…</strong>
+          <strong id="ob-pack-title"></strong>
           <span id="ob-pack-count" class="muted-small"></span>
         </div>
         <progress id="ob-pack-bar" max="100" value="0"></progress>

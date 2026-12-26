@@ -848,6 +848,11 @@ progress { width: 100%; height: 10px; }
   font-size: 0.88rem;
 }
 
+.calc-warning ol {
+  margin: 6px 0 0;
+  padding-inline-start: 1.3em;
+}
+
 .empty-state {
   padding: 18px;
   border-radius: 10px;

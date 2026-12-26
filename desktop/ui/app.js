@@ -25,6 +25,16 @@
   const OK_BANNER_MS = 6000;
   let bannerTimer = 0;
 
+  // The core sends a dictionary key with its values; errors carry the same as JSON in a string.
+  // Anything else is a technical message and is shown as it came
+  function say(message) {
+    let m = message;
+    if (typeof m === "string" && m.startsWith("{")) {
+      try { m = JSON.parse(m); } catch { /* not ours */ }
+    }
+    return m?.key ? i18n.t(m.key, m.args) : String(m);
+  }
+
   function showBanner(text, kind = "warn") {
     clearTimeout(bannerTimer);
     const el = $("global-banner");
@@ -49,9 +59,9 @@
   }
 
   function packTitleForLang(p) {
-    const lang = i18n.getLang();
-    if (lang === "uk") return p.specialty_uk || p.specialty_en;
-    return p.specialty_en || p.specialty_uk;
+    const key = `pack_${p.pack_id}`;
+    const title = i18n.t(key);
+    return title === key ? p.specialty_en : title;
   }
 
   function packTitleById(packId) {
@@ -179,6 +189,8 @@
     renderDocuments();
     updateCaseBadge();
     updateWizardStepUi();
+    runNutritionCalc();
+    document.querySelectorAll(".turn").forEach((turn) => drawnParts.get(turn).forEach((write) => write()));
     if (persist && invoke) {
       invoke("set_ui_lang", { lang: i18n.getLang() }).catch(() => {});
     }
@@ -212,7 +224,7 @@
 
     const ov = state.overview;
     if (ov) {
-      $("ob-hw-hint").textContent = `${ov.hardware.os} (${ov.hardware.arch}) · ${ov.hardware.total_ram_gb} GB RAM · ${ov.hardware.cpu_cores} cores`;
+      $("ob-hw-hint").textContent = hardwareText(ov.hardware);
       const b1 = $("ob-badge-biomed");
       b1.textContent = ov.engine.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
       b1.className = `pill ${ov.engine.biomed_available ? "pill-ok" : "pill-warn"}`;
@@ -317,6 +329,14 @@
     });
   }
 
+  function hardwareText(hw) {
+    return i18n.t("hw_spec", {
+      os: `${hw.os} (${hw.arch})`,
+      ram: i18n.t("size_gb", { n: hw.total_ram_gb }),
+      cores: hw.cpu_cores,
+    });
+  }
+
   function renderOverview() {
     const ov = state.overview;
     if (!ov) return;
@@ -368,29 +388,30 @@
     // Storage folder & free disk space
     $("models-dir-path").textContent = eng.models_dir || "—";
     const diskBadge = $("disk-free-badge");
-    diskBadge.textContent = `Free: ${eng.disk_free_gb} GB`;
+    diskBadge.textContent = i18n.t("disk_free", { size: i18n.t("size_gb", { n: eng.disk_free_gb }) });
     diskBadge.className = `pill ${eng.disk_free_gb >= 12 ? "pill-ok" : "pill-warn"}`;
     $("btn-reset-models-dir").hidden = !eng.is_custom_models_dir;
     $("btn-install-engine").hidden = eng.engine_mode !== "missing";
     if (eng.engine_mode === "missing") {
-      $("btn-install-engine").textContent = `${i18n.t("btn_install_engine")} (~${eng.engine_download_mb} MB)`;
+      $("btn-install-engine").textContent = `${i18n.t("btn_install_engine")} (~${i18n.t("size_mb", { n: eng.engine_download_mb })})`;
     }
 
     const offerNvidia = eng.nvidia_download_mb > 0 && eng.engine_mode === "embedded" && !ov.nvidia_installed;
     $("btn-install-nvidia").hidden = !offerNvidia;
-    $("btn-install-nvidia").textContent = `${i18n.t("btn_install_nvidia")} (~${eng.nvidia_download_mb} MB)`;
+    $("btn-install-nvidia").textContent = `${i18n.t("btn_install_nvidia")} (~${i18n.t("size_mb", { n: eng.nvidia_download_mb })})`;
 
     const hw = ov.hardware;
+    const engineState = eng.engine_running ? "engine_running" : eng.engine_mode === "missing" ? "engine_missing" : "engine_stopped";
     $("hardware-box").innerHTML = `
       <div class="info-box">
-        <div class="muted-small">System &amp; RAM</div>
-        <strong>${escapeHtml(hw.os)} (${escapeHtml(hw.arch)}) · ${hw.total_ram_gb} GB RAM · ${hw.cpu_cores} cores</strong>
-        <span class="muted-small">${escapeHtml(hw.recommendation_reason)}</span>
+        <div class="muted-small">${escapeHtml(i18n.t("hw_system"))}</div>
+        <strong>${escapeHtml(hardwareText(hw))}</strong>
+        <span class="muted-small">${escapeHtml(say(hw.advice))}</span>
       </div>
       <div class="info-box">
-        <div class="muted-small">Local AI Engine</div>
-        <strong>${eng.engine_running ? `Running (${eng.engine_mode})` : eng.engine_mode === "missing" ? "Portable engine auto-install ready" : "Stopped"}</strong>
-        <span class="muted-small">${escapeHtml(eng.message)}</span>
+        <div class="muted-small">${escapeHtml(i18n.t("engine_label"))}</div>
+        <strong>${escapeHtml(i18n.t(engineState))}</strong>
+        <span class="muted-small">${escapeHtml(say(eng.note))}</span>
       </div>
     `;
 
@@ -418,7 +439,7 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${escapeHtml(m.name)}</strong></td>
-        <td>${m.size_gb.toFixed(2)} GB</td>
+        <td>${escapeHtml(i18n.t("size_gb", { n: m.size_gb.toFixed(2) }))}</td>
         <td>
           <div class="preset-actions">
             <button type="button" class="btn btn-secondary btn-sm btn-tbl-update" data-model="${escapeHtml(m.name)}">${escapeHtml(i18n.t("btn_update_model"))}</button>
@@ -449,9 +470,9 @@
     try {
       await invoke("delete_model", { modelName });
       await refreshAll();
-      showBanner(`Deleted local model: ${modelName}`, "ok");
+      showBanner(i18n.t("model_deleted", { name: modelName }), "ok");
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
     }
   }
 
@@ -579,7 +600,7 @@
           <div class="muted-small">${escapeHtml(doc.title)}</div>
         </td>
         <td><span class="pill ${doc.source_type === "preset" ? "pill-muted" : "pill-accent"}">${badge}</span></td>
-        <td class="muted-small">${escapeHtml(doc.license || "—")}</td>
+        <td class="muted-small">${escapeHtml((doc.source_type === "preset" && doc.license) || "—")}</td>
         <td>${doc.n_chunks}</td>
         <td>
           <div class="preset-actions">
@@ -619,7 +640,7 @@
         openOnboarding(state.overview.hai_def_accepted ? 2 : 1);
       }
     } catch (err) {
-      showBanner(`Initialization error: ${err}`, "error");
+      showBanner(i18n.t("err_start", { detail: say(err) }), "error");
     }
   }
 
@@ -632,7 +653,7 @@
       $("reader-body").innerHTML = detail.full_html;
       $("dialog-reader").showModal();
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
     }
   }
 
@@ -643,7 +664,7 @@
       const path = await invoke("save_document", { docId: state.readerDocId });
       if (path) $("reader-status").textContent = i18n.t("doc_saved", { path });
     } catch (err) {
-      $("reader-status").textContent = String(err);
+      $("reader-status").textContent = say(err);
     } finally {
       btn.disabled = false;
     }
@@ -654,7 +675,7 @@
       await invoke("delete_document", { docId });
       await refreshAll();
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
     }
   }
 
@@ -683,7 +704,7 @@
         $(title).textContent = titleText;
         $(bar).value = 0;
         $(pctEl).textContent = "0%";
-        $(stEl).textContent = "Connecting…";
+        $(stEl).textContent = i18n.t("step_connecting");
       }
 
       await invoke("pull_model", { modelName });
@@ -693,7 +714,7 @@
       showBanner(`${modelName}: ${i18n.t("model_installed")}`, "ok");
       return true;
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
       return false;
     } finally {
       state.isPulling = false;
@@ -727,7 +748,7 @@
       $(titleEl).textContent = title;
       $(bar).value = 0;
       $(cnt).textContent = "0 / …";
-      $(det).textContent = "Starting…";
+      $(det).textContent = i18n.t("step_connecting");
     }
 
     try {
@@ -736,15 +757,13 @@
       await refreshAll();
       if (res && res.failed === 0) {
         const totalDone = (res.installed_now || 0) + (res.already_present || 0);
-        showBanner(`${title}: ready offline (${totalDone} docs)!`, "ok");
+        showBanner(`${title}: ${i18n.t("pack_ready", { n: totalDone })}`, "ok");
       } else if (res && res.failed > 0) {
         const reason = res.errors?.[0] ? ` (${res.errors[0]})` : "";
-        showBanner(`${title}: ${res.failed} skipped${reason}`, "warn");
-      } else {
-        showBanner(`${title}: ready offline!`, "ok");
+        showBanner(`${title}: ${i18n.t("pack_partial", { n: res.failed })}${reason}`, "warn");
       }
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
     } finally {
       state.isInstallingPack = false;
       setPackButtonsDisabled(false);
@@ -756,7 +775,7 @@
       await invoke("remove_pack", { packId });
       await refreshAll();
     } catch (err) {
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
     }
   }
 
@@ -770,38 +789,40 @@
     clearBanner();
     const statusBox = $("import-status");
     statusBox.hidden = false;
-    statusBox.textContent = `Indexing ${paths.length} file(s) locally…`;
+    statusBox.textContent = i18n.t("import_progress", { n: paths.length });
     try {
       const results = await invoke("import_local_files", { paths });
       const okCount = results.filter((r) => r.ok).length;
       statusBox.textContent = results
         .map((r) => r.ok
-          ? `✓ ${r.file_name} (${r.chunks} chunks)${r.warning ? ` — ${r.warning}` : ""}`
-          : `✕ ${r.file_name} — ${r.error}`)
+          ? `✓ ${r.file_name} (${i18n.t("import_excerpts", { n: r.chunks })})${r.warning ? ` — ${say(r.warning)}` : ""}`
+          : `✕ ${r.file_name} — ${say(r.error)}`)
         .join("\n");
       await refreshAll();
-      if (okCount > 0) showBanner(`Indexed ${okCount}/${results.length} file(s) locally.`, "ok");
+      if (okCount > 0) showBanner(i18n.t("import_done", { done: okCount, total: results.length }), "ok");
     } catch (err) {
-      statusBox.textContent = String(err);
-      showBanner(String(err), "error");
+      statusBox.textContent = say(err);
+      showBanner(say(err), "error");
     }
   }
 
-  function showQueryGuard(title, desc, buttons) {
-    const card = $("query-guard-card");
-    $("query-guard-title").textContent = title;
-    $("query-guard-desc").textContent = desc;
-    const actions = $("query-guard-actions");
-    actions.innerHTML = "";
-    buttons.forEach(({ label, primary, onClick }) => {
+  function setText(el, key) {
+    el.dataset.i18n = key;
+    el.textContent = i18n.t(key);
+  }
+
+  function showQueryGuard(titleKey, descKey, buttons) {
+    setText($("query-guard-title"), titleKey);
+    setText($("query-guard-desc"), descKey);
+    $("query-guard-actions").replaceChildren(...buttons.map(({ key, primary, onClick }) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = `btn btn-sm ${primary ? "btn-primary" : "btn-secondary"}`;
-      b.textContent = label;
+      setText(b, key);
       b.addEventListener("click", onClick);
-      actions.appendChild(b);
-    });
-    card.hidden = false;
+      return b;
+    }));
+    $("query-guard-card").hidden = false;
   }
 
   // `marks` are plain words (letters only) picked from the text by the search
@@ -819,9 +840,18 @@
     state.turns = [];
   }
 
+  // What was written into each question's block, so a change of language can write it again
+  const drawnParts = new WeakMap();
+
+  function draw(turn, part, write) {
+    drawnParts.get(turn).set(part, write);
+    write();
+  }
+
   // An empty block for the next question, at the end of the conversation
   function addTurn(followup) {
     const turn = $("turn-template").content.firstElementChild.cloneNode(true);
+    drawnParts.set(turn, new Map());
     i18n.applyI18nToDom(turn);
     if (followup) {
       turn.querySelector(".turn-followup").textContent = followup;
@@ -839,21 +869,21 @@
   }
 
   function setAnswerTitle(turn, key) {
-    const title = turn.querySelector(".rag-title");
-    title.dataset.i18n = key;
-    title.textContent = i18n.t(key);
+    setText(turn.querySelector(".rag-title"), key);
   }
 
   function showWaiting(turn, titleKey) {
     turn.querySelector(".rag-card").hidden = false;
     setAnswerTitle(turn, titleKey);
-    turn.querySelector(".rag-output").textContent = i18n.t("synthesizing_msg");
+    draw(turn, "answer", () => { turn.querySelector(".rag-output").textContent = i18n.t("synthesizing_msg"); });
   }
 
   function showCitations(turn, res) {
     turn.querySelector(".citations").hidden = false;
-    turn.querySelector(".search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
-    renderHits(turn.querySelector(".results-list"), res.hits);
+    draw(turn, "citations", () => {
+      turn.querySelector(".search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
+      renderHits(turn.querySelector(".results-list"), res.hits);
+    });
   }
 
   function renderHits(container, hits) {
@@ -867,7 +897,7 @@
       card.className = "hit-card";
       card.dataset.hit = idx + 1;
       card.tabIndex = -1; // [n] in the answer moves focus here
-      const loc = h.page_num ? `p. ${h.page_num}` : h.section;
+      const loc = h.page_num ? i18n.t("page_short", { n: h.page_num }) : h.section;
       card.innerHTML = `
         <div class="hit-head">
           <div class="hit-title">#${idx + 1} · ${escapeHtml(h.short)}${h.year ? ` (${h.year})` : ""} — ${escapeHtml(loc)}</div>
@@ -892,12 +922,14 @@
     turn.querySelector(".off-topic-note").hidden = res.sources_answer !== false;
     if (res.dose_only) {
       setAnswerTitle(turn, "seg_quotes");
-      output.textContent = i18n.t("dose_note");
+      draw(turn, "answer", () => { output.textContent = i18n.t("dose_note"); });
       return;
     }
     const hits = res.hits || [];
-    window.LikarMarkdown.render(output, res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`), hits.length);
-    output.querySelectorAll(".cite").forEach((a) => { a.title = hits[a.dataset.cite - 1].short; });
+    draw(turn, "answer", () => {
+      window.LikarMarkdown.render(output, res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`), hits.length);
+      output.querySelectorAll(".cite").forEach((a) => { a.title = hits[a.dataset.cite - 1].short; });
+    });
   }
 
   // [5] in an answer: show the fifth quote of the same question
@@ -925,33 +957,33 @@
     // 1. Explicit guard when user tries to query without downloaded models!
     if (mode === "combined" && (!hasEmbed || !hasGen)) {
       const btns = [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+        { key: "btn_go_models", primary: true, onClick: () => switchTab("system") },
       ];
       if (hasEmbed && !hasGen) {
-        btns.push({ label: i18n.t("btn_switch_search"), primary: false, onClick: () => setWorkMode("search") });
+        btns.push({ key: "btn_switch_search", primary: false, onClick: () => setWorkMode("search") });
       }
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_combined"), btns);
+      showQueryGuard("guard_missing_title", "guard_missing_combined", btns);
       return false;
     }
 
     if (mode === "search" && !hasEmbed) {
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_search"), [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      showQueryGuard("guard_missing_title", "guard_missing_search", [
+        { key: "btn_go_models", primary: true, onClick: () => switchTab("system") },
       ]);
       return false;
     }
 
     if (mode === "chat" && !hasGen) {
-      showQueryGuard(i18n.t("guard_missing_title"), i18n.t("guard_missing_chat"), [
-        { label: i18n.t("btn_go_models"), primary: true, onClick: () => switchTab("system") },
+      showQueryGuard("guard_missing_title", "guard_missing_chat", [
+        { key: "btn_go_models", primary: true, onClick: () => switchTab("system") },
       ]);
       return false;
     }
 
     // 2. Friendly guard when library is empty in Search / Combined mode
     if ((mode === "combined" || mode === "search") && !hasDocs) {
-      showQueryGuard(i18n.t("tab_library"), i18n.t("guard_no_docs"), [
-        { label: i18n.t("btn_go_library"), primary: true, onClick: () => switchTab("library") },
+      showQueryGuard("tab_library", "guard_no_docs", [
+        { key: "btn_go_library", primary: true, onClick: () => switchTab("library") },
       ]);
       return false;
     }
@@ -1002,13 +1034,13 @@
     const heading = turn.querySelector(".turn-question");
     try {
       if (followup) {
-        heading.textContent = i18n.t("rewriting_msg");
+        draw(turn, "question", () => { heading.textContent = i18n.t("rewriting_msg"); });
         previous.querySelector(".citations").open = false;
         turn.scrollIntoView({ block: "start" });
         turn.querySelector(".turn-head").focus({ preventScroll: true });
         question = await invoke("complete_question", { turns: state.turns, followup });
       }
-      heading.textContent = question;
+      draw(turn, "question", () => { heading.textContent = question; });
       const answer = await answerQuestion(turn, question, mode);
       state.turns.push({ question, answer: answer.replaceAll("⟦dose⟧", "[…]") });
       return true;
@@ -1016,7 +1048,7 @@
       $("thread").after($("followup-form"));
       turn.remove();
       if (previous) previous.querySelector(".citations").open = true;
-      showBanner(String(err), "error");
+      showBanner(say(err), "error");
       return false;
     } finally {
       buttons.forEach((b) => { b.disabled = false; });
@@ -1028,7 +1060,6 @@
   async function answerQuestion(turn, query, mode) {
     const selectedSources = state.selectedSources.size > 0 ? [...state.selectedSources] : ["all"];
     const caseContext = $("case-textarea").value.trim() || null;
-    const caseMark = caseContext ? " + case (RAM)" : "";
     const search = {
       query,
       prefixKey: $("filter-prefix").value,
@@ -1036,14 +1067,17 @@
       selectedSources,
       caseContext,
     };
-    const meta = turn.querySelector(".rag-meta");
+    const showMeta = (res, basis) => draw(turn, "meta", () => {
+      const seconds = i18n.t("meta_seconds", { n: (res.elapsed_ms / 1000).toFixed(1) });
+      turn.querySelector(".rag-meta").textContent = `${seconds} · ${basis()}${caseContext ? ` + ${i18n.t("meta_case")}` : ""}`;
+    });
 
     if (mode === "chat") {
       showWaiting(turn, "answer_title_chat");
       const res = await invoke("chat_direct", { query, caseContext, lang: i18n.getLang() });
       showAnswer(turn, res);
       if (!res.dose_only) {
-        meta.textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseMark}`;
+        showMeta(res, () => "MedGemma 2");
         return res.answer;
       }
       const hasEmbed = Boolean(state.overview?.engine?.biomed_available);
@@ -1052,16 +1086,16 @@
       } else {
         const target = hasEmbed ? "library" : "system";
         showQueryGuard(
-          i18n.t(hasEmbed ? "tab_library" : "guard_missing_title"),
-          i18n.t(hasEmbed ? "guard_no_docs" : "guard_missing_search"),
-          [{ label: i18n.t(hasEmbed ? "btn_go_library" : "btn_go_models"), primary: true, onClick: () => switchTab(target) }],
+          hasEmbed ? "tab_library" : "guard_missing_title",
+          hasEmbed ? "guard_no_docs" : "guard_missing_search",
+          [{ key: hasEmbed ? "btn_go_library" : "btn_go_models", primary: true, onClick: () => switchTab(target) }],
         );
       }
       return "";
     }
 
     turn.querySelector(".citations").hidden = false;
-    turn.querySelector(".search-meta").textContent = i18n.t("searching_msg");
+    draw(turn, "citations", () => { turn.querySelector(".search-meta").textContent = i18n.t("searching_msg"); });
     if (mode === "search") {
       showCitations(turn, await invoke("search_library", { ...search, topK: 8 }));
       return "";
@@ -1070,7 +1104,7 @@
     showWaiting(turn, "answer_title_combined");
     const res = await invoke("synthesize_rag", { ...search, topK: 6, lang: i18n.getLang() });
     showAnswer(turn, res);
-    meta.textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources${caseMark}`;
+    showMeta(res, () => i18n.t("meta_sources", { n: res.hits.length }));
     showCitations(turn, res);
     return res.answer;
   }
@@ -1132,43 +1166,50 @@
 
     const out = $("calc-results");
     out.hidden = false;
-    out.innerHTML = `
+    const metric = (head, value, note) => `
       <div class="calc-metric">
-        <div class="muted-small">Schofield BMR</div>
-        <div class="val">${Math.round(bmr)} kcal/day</div>
-        <div class="muted-small">${usedStevenson ? `Stevenson height: ${height.toFixed(1)} cm (tibia ${tibia} cm)` : `Height: ${height.toFixed(1)} cm`}</div>
-      </div>
-      <div class="calc-metric">
-        <div class="muted-small">ESPGHAN (${Math.round(lowMult * 100)}–${Math.round(highMult * 100)}% DRI)</div>
-        <div class="val">${espghanLow}–${espghanHigh} kcal/day</div>
-        <div class="muted-small">Midpoint: ${espghanMid} kcal/day (${(espghanMid / weight).toFixed(1)} kcal/kg)</div>
-      </div>
-      <div class="calc-metric">
-        <div class="muted-small">Krick Equation (maintenance)</div>
-        <div class="val">${krickMaintenance} kcal/day</div>
-        <div class="muted-small">BMR × tone (${toneFactor}) × activity (${activityFactor})</div>
-      </div>
-      <div class="calc-metric">
-        <div class="muted-small">Height-based (${cmLow}–${cmHigh} kcal/cm)</div>
-        <div class="val">${kcalPerCmLow}–${kcalPerCmHigh} kcal/day</div>
-        <div class="muted-small">Useful when weight is severely depleted</div>
-      </div>
-      <div class="calc-metric">
-        <div class="muted-small">Formula Volume (${density} kcal/mL)</div>
-        <div class="val">${formulaMlDay} mL/day</div>
-        <div class="muted-small">${boluses} boluses × ~${perBolusMl} mL · or pump ~${pumpMlHr} mL/h (20 h)</div>
-      </div>
-      <div class="calc-metric">
-        <div class="muted-small">Protein &amp; Maintenance Fluid (Holliday-Segar)</div>
-        <div class="val">${proteinLow}–${proteinHigh} g · ${fluidMl} mL</div>
-        <div class="muted-small">Reduce fluid near end of life to avoid edema/secretions</div>
-      </div>
-      <div class="calc-warning">
-        <strong>Clinical Safeguards (ESPGHAN / Palliative):</strong>
-        1) When calories are reduced (&lt;75% DRI), verify <strong>iron, vitamin D, calcium, and zinc</strong> intake (consider 0.75 kcal/mL micronutrient-complete formulas).
-        2) In severely malnourished children, start slowly and monitor electrolytes for <strong>refeeding syndrome</strong> (P, K, Mg).
-      </div>
-    `;
+        <div class="muted-small">${escapeHtml(head)}</div>
+        <div class="val">${escapeHtml(value)}</div>
+        <div class="muted-small">${escapeHtml(note)}</div>
+      </div>`;
+    const kcalDay = (n) => i18n.t("calc_r_kcal_day", { n });
+    const cm = height.toFixed(1);
+    out.innerHTML = [
+      metric(
+        i18n.t("calc_r_bmr"),
+        kcalDay(Math.round(bmr)),
+        usedStevenson ? i18n.t("calc_r_height_tibia", { cm, tibia }) : i18n.t("calc_r_height", { cm }),
+      ),
+      metric(
+        `ESPGHAN (${Math.round(lowMult * 100)}–${Math.round(highMult * 100)}% DRI)`,
+        kcalDay(`${espghanLow}–${espghanHigh}`),
+        i18n.t("calc_r_mid", { kcal: espghanMid, perkg: (espghanMid / weight).toFixed(1) }),
+      ),
+      metric(
+        i18n.t("calc_r_krick"),
+        kcalDay(krickMaintenance),
+        i18n.t("calc_r_krick_note", { tone: toneFactor, activity: activityFactor }),
+      ),
+      metric(
+        i18n.t("calc_r_cm", { low: cmLow, high: cmHigh }),
+        kcalDay(`${kcalPerCmLow}–${kcalPerCmHigh}`),
+        i18n.t("calc_r_cm_note"),
+      ),
+      metric(
+        i18n.t("calc_r_volume", { density }),
+        i18n.t("calc_r_ml_day", { n: formulaMlDay }),
+        i18n.t("calc_r_volume_note", { n: boluses, ml: perBolusMl, rate: pumpMlHr }),
+      ),
+      metric(
+        i18n.t("calc_r_protein"),
+        i18n.t("calc_r_protein_val", { low: proteinLow, high: proteinHigh, fluid: fluidMl }),
+        i18n.t("calc_r_protein_note"),
+      ),
+      `<div class="calc-warning">
+        <strong>${escapeHtml(i18n.t("calc_warn_title"))}</strong>
+        <ol><li>${escapeHtml(i18n.t("calc_warn_1"))}</li><li>${escapeHtml(i18n.t("calc_warn_2"))}</li></ol>
+      </div>`,
+    ].join("");
   }
 
   async function initEvents() {
@@ -1334,22 +1375,22 @@
       if (!dialogPlugin?.open || !invoke) return;
       const selected = await dialogPlugin.open({
         multiple: false,
-        filters: [{ name: "Clinical Case Document (RAM only)", extensions: ["pdf", "txt", "md"] }],
+        filters: [{ name: i18n.t("case_file_filter"), extensions: ["pdf", "txt", "md"] }],
       });
       if (!selected) return;
       const path = Array.isArray(selected) ? selected[0] : selected;
       try {
         const res = await invoke("extract_case_file", { path });
         const ta = $("case-textarea");
-        const header = `--- ${res.file_name}${res.truncated ? " (truncated)" : ""} ---\n`;
+        const header = `--- ${res.file_name}${res.truncated ? ` (${i18n.t("case_truncated")})` : ""} ---\n`;
         ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${header}${res.text}` : `${header}${res.text}`;
         updateCaseBadge();
         setCaseOpen(true);
         if (res.is_likely_scan) {
-          showBanner("Low text density detected in attached case PDF — some pages may be image scans.", "warn");
+          showBanner(i18n.t("scan_warning"), "warn");
         }
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       }
     });
 
@@ -1360,7 +1401,7 @@
         await invoke("start_engine");
         await refreshAll();
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       } finally {
         $("btn-start-engine").disabled = false;
       }
@@ -1372,13 +1413,13 @@
         const btn = $(id);
         btn.disabled = true;
         $("model-pull-box").hidden = false;
-        $("model-pull-title").textContent = "Installing Portable AI Engine…";
+        $("model-pull-title").textContent = i18n.t("engine_package");
         try {
           await invoke(command);
           await refreshAll();
-          showBanner("Portable local AI engine installed and running!", "ok");
+          showBanner(i18n.t("engine_installed"), "ok");
         } catch (err) {
-          showBanner(String(err), "error");
+          showBanner(say(err), "error");
         } finally {
           btn.disabled = false;
         }
@@ -1393,9 +1434,9 @@
       try {
         await invoke("set_models_dir", { path });
         await refreshAll();
-        showBanner(`Models folder updated to: ${path}`, "ok");
+        showBanner(i18n.t("folder_changed", { path }), "ok");
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       }
     });
 
@@ -1404,9 +1445,9 @@
       try {
         await invoke("reset_models_dir");
         await refreshAll();
-        showBanner("Models folder reset to default user directory.", "ok");
+        showBanner(i18n.t("folder_reset"), "ok");
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       }
     });
 
@@ -1415,7 +1456,7 @@
         await invoke("set_gen_model", { modelName: e.target.value });
         await refreshAll();
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       }
     });
 
@@ -1425,9 +1466,9 @@
       try {
         await invoke("set_gen_model", { modelName: val });
         await refreshAll();
-        showBanner(`Active generative model set to: ${val}`, "ok");
+        showBanner(i18n.t("gen_model_set", { name: val }), "ok");
       } catch (err) {
-        showBanner(String(err), "error");
+        showBanner(say(err), "error");
       }
     });
 
@@ -1479,10 +1520,10 @@
           ["ob-pull-box", "ob-pull-title", "ob-pull-bar", "ob-pull-pct", "ob-pull-status"],
         ]) {
           $(box).hidden = false;
-          $(title).textContent = "Portable AI Engine";
+          $(title).textContent = i18n.t("engine_package");
           $(bar).value = payload.percent;
           $(pctEl).textContent = `${pct}%`;
-          $(stEl).textContent = payload.status;
+          $(stEl).textContent = say(payload.status);
         }
       });
 
@@ -1499,7 +1540,7 @@
           $(title).textContent = titleText;
           $(bar).value = payload.percent;
           $(pctEl).textContent = `${pct}%`;
-          $(stEl).textContent = payload.status;
+          $(stEl).textContent = say(payload.status);
         }
       });
 
@@ -1514,14 +1555,14 @@
           $(titleEl).textContent = title;
           $(bar).value = pct;
           $(cnt).textContent = `${payload.current} / ${payload.total}`;
-          $(det).textContent = payload.doc_short ? `${payload.doc_short}: ${payload.status}` : payload.status;
+          $(det).textContent = payload.doc_short ? `${payload.doc_short}: ${say(payload.status)}` : say(payload.status);
         }
       });
 
       await listen("pdf-import-progress", ({ payload }) => {
         const statusBox = $("import-status");
         statusBox.hidden = false;
-        statusBox.textContent = `[${payload.current}/${payload.total}] ${payload.file_name}: ${payload.status}`;
+        statusBox.textContent = `[${payload.current}/${payload.total}] ${payload.file_name}: ${say(payload.status)}`;
       });
 
       await listen("tauri://drag-drop", ({ payload }) => {
@@ -1533,9 +1574,9 @@
     }
 
     setWorkMode("combined");
-    runNutritionCalc();
     updateCaseBadge();
     await refreshAll(true);
+    runNutritionCalc();
     updateCaseBadge();
     if (!$("dialog-onboarding").open) $("search-input").focus();
   }

@@ -3,6 +3,7 @@
 //! The app installs exactly the build listed in `desktop/engine/manifest.json`. A file
 //! whose SHA-256 differs from the manifest is deleted and never unpacked or started.
 
+use crate::ui_text::UiText;
 use flate2::read::GzDecoder;
 use futures_util::StreamExt;
 use reqwest::Client;
@@ -90,9 +91,9 @@ async fn download_inner(
         .header("User-Agent", "LikarDesk")
         .send()
         .await
-        .map_err(|e| format!("Failed to download portable engine: {}", e))?;
+        .map_err(|e| UiText::new("err_download").arg("detail", e))?;
     if !resp.status().is_success() {
-        return Err(format!("Engine download failed with HTTP {}", resp.status()));
+        return Err(UiText::new("err_download").arg("detail", format!("HTTP {}", resp.status())).into());
     }
 
     let total = resp.content_length().unwrap_or(0);
@@ -101,7 +102,7 @@ async fn download_inner(
     let mut done: u64 = 0;
     let mut stream = resp.bytes_stream();
     while let Some(chunk) = stream.next().await {
-        let bytes = chunk.map_err(|e| format!("Download interrupted: {}", e))?;
+        let bytes = chunk.map_err(|e| UiText::new("err_download").arg("detail", e))?;
         hasher.update(&bytes);
         file.write_all(&bytes).map_err(|e| format!("Disk write error: {}", e))?;
         done += bytes.len() as u64;

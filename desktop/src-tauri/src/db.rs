@@ -90,10 +90,10 @@ impl LibraryDb {
     pub fn open(db_path: &Path) -> Result<Self, String> {
         if let Some(parent) = db_path.parent() {
             std::fs::create_dir_all(parent)
-                .map_err(|e| format!("Не вдалося створити теку БД: {}", e))?;
+                .map_err(|e| format!("Cannot create the database folder: {}", e))?;
         }
         let conn = Connection::open(db_path)
-            .map_err(|e| format!("Не вдалося відкрити SQLite БД: {}", e))?;
+            .map_err(|e| format!("Cannot open the database: {}", e))?;
 
         conn.execute_batch(
             "PRAGMA foreign_keys = ON;
@@ -138,7 +138,7 @@ impl LibraryDb {
              INSERT OR IGNORE INTO document_packs (doc_id, pack_id)
              SELECT doc_id, pack_id FROM documents WHERE pack_id IS NOT NULL;",
         )
-        .map_err(|e| format!("Помилка ініціалізації схеми БД: {}", e))?;
+        .map_err(|e| format!("Cannot set up the database: {}", e))?;
 
         Ok(Self {
             conn: Mutex::new(conn),
@@ -160,7 +160,7 @@ impl LibraryDb {
              ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![key, value],
         )
-        .map_err(|e| format!("Помилка збереження налаштування: {}", e))?;
+        .map_err(|e| format!("Cannot save the setting: {}", e))?;
         Ok(())
     }
 
@@ -188,11 +188,11 @@ impl LibraryDb {
         let mut conn = self.conn.lock().unwrap();
         let tx = conn
             .transaction()
-            .map_err(|e| format!("Помилка транзакції БД: {}", e))?;
+            .map_err(|e| format!("Database transaction failed: {}", e))?;
 
         let now = chrono::Utc::now().to_rfc3339();
         tx.execute("DELETE FROM chunks WHERE doc_id = ?1", params![doc.doc_id])
-            .map_err(|e| format!("Помилка очищення старих чанків: {}", e))?;
+            .map_err(|e| format!("Cannot remove the old excerpts: {}", e))?;
 
         tx.execute(
             "INSERT INTO documents (
@@ -232,7 +232,7 @@ impl LibraryDb {
                 now
             ],
         )
-        .map_err(|e| format!("Помилка збереження документа: {}", e))?;
+        .map_err(|e| format!("Cannot save the document: {}", e))?;
 
         {
             let mut stmt = tx
@@ -240,12 +240,12 @@ impl LibraryDb {
                     "INSERT INTO chunks (doc_id, section, page_num, text, embedding)
                      VALUES (?1, ?2, ?3, ?4, ?5)",
                 )
-                .map_err(|e| format!("Помилка підготовки вставки чанків: {}", e))?;
+                .map_err(|e| format!("Cannot prepare the excerpts: {}", e))?;
 
             for ch in chunks {
                 let blob = vec_to_bytes(&ch.embedding);
                 stmt.execute(params![doc.doc_id, ch.section, ch.page_num, ch.text, blob])
-                    .map_err(|e| format!("Помилка вставки чанка: {}", e))?;
+                    .map_err(|e| format!("Cannot save an excerpt: {}", e))?;
             }
         }
 
@@ -254,11 +254,11 @@ impl LibraryDb {
                 "INSERT OR IGNORE INTO document_packs (doc_id, pack_id) VALUES (?1, ?2)",
                 params![doc.doc_id, pid],
             )
-            .map_err(|e| format!("Помилка прив'язки пресету: {}", e))?;
+            .map_err(|e| format!("Cannot link the preset: {}", e))?;
         }
 
         tx.commit()
-            .map_err(|e| format!("Помилка коміту транзакції: {}", e))?;
+            .map_err(|e| format!("Cannot commit the transaction: {}", e))?;
         Ok(())
     }
 
@@ -330,7 +330,7 @@ impl LibraryDb {
                 })
             },
         )
-        .map_err(|e| format!("Документ не знайдено: {}", e))
+        .map_err(|e| format!("Document not found: {}", e))
     }
 
     pub fn delete_document(&self, doc_id: &str) -> Result<(), String> {
