@@ -6,7 +6,10 @@ window.LIKARDESK_LINKS = (() => {
   return {
     repo,
     donate: `${repo}/blob/main/DONATE.md`,
-    donateUk: `${repo}/blob/main/DONATE.uk.md`,
+    // Translated donation pages by interface language; the rest get the English one
+    donateIn: Object.fromEntries(
+      ["uk", "fr", "es", "pt", "zh-CN"].map((lang) => [lang, `${repo}/blob/main/DONATE.${lang}.md`])
+    ),
     contact: email ? `mailto:${email}` : `${repo}/issues/new/choose`,
   };
 })();

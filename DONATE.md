@@ -1,6 +1,6 @@
 # Support LikarDesk
 
-**English** · [Українська](DONATE.uk.md)
+**English** · [Українська](DONATE.uk.md) · [Français](DONATE.fr.md) · [Español](DONATE.es.md) · [Português](DONATE.pt.md) · [简体中文](DONATE.zh-CN.md)
 
 LikarDesk is free for every physician, without ads or paid features. Donations pay for:
 

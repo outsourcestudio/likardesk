@@ -142,12 +142,12 @@
     }
   }
 
-  // Fills <a data-link="…"> from links.js; the donation page exists in two languages
+  // Fills <a data-link="…"> from links.js; the donation page exists in several languages
   function applyLinks() {
     const links = window.LIKARDESK_LINKS;
     document.querySelectorAll("a[data-link]").forEach((a) => {
       const key = a.dataset.link;
-      a.href = key === "donate" && i18n.getLang() === "uk" ? links.donateUk : links[key];
+      a.href = (key === "donate" && links.donateIn[i18n.getLang()]) || links[key];
     });
   }
 

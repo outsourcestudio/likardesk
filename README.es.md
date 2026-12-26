@@ -1,0 +1,71 @@
+# LikarDesk
+
+[English](README.md) · [Українська](README.uk.md) · [Français](README.fr.md) · **Español** · [Português](README.pt.md) · [简体中文](README.zh-CN.md)
+
+Aplicación de escritorio gratuita que encuentra respuestas en guías clínicas en su propio ordenador. Creada para médicos. Sin publicidad, sin cuentas y sin funciones de pago.
+
+- **Privada.** La búsqueda y la IA funcionan en local. Los datos de los pacientes nunca salen del ordenador.
+- **Verificable.** Cada resultado de búsqueda es una cita textual con su fuente, año y licencia.
+- **Funciona sin conexión** una vez descargados los modelos y las guías.
+- **También sus documentos.** Añada archivos PDF, TXT o MD junto a las colecciones ya preparadas.
+- **Interfaz en 22 idiomas**, y puede preguntar en su propio idioma.
+
+> **No es un producto sanitario.** LikarDesk es una herramienta de consulta. No diagnostica, no prescribe ni calcula dosis de medicamentos. El médico toma cada decisión y la comprueba en la fuente.
+
+## Dosis de medicamentos
+
+Un modelo de IA local y pequeño puede dar una cifra errónea de forma convincente, por eso nunca es la fuente de una dosis. Las preguntas sobre dosis se responden solo con citas textuales. Si el modelo escribe una dosis en otra respuesta, la aplicación la oculta y remite a las citas. Este filtro reconoce patrones de texto y puede pasar por alto una redacción poco habitual, así que compruebe siempre la dosis en la ficha técnica oficial vigente del medicamento.
+
+## Colecciones de guías
+
+| Colección | Nombre en la aplicación | Artículos |
+|---|---|---|
+| Oncohematología y TPH | Hematology-Oncology & HSCT | 26 |
+| Cuidados paliativos pediátricos y nutrición clínica | Pediatric Palliative Care & Clinical Nutrition | 26 |
+| Endocrinología y diabetología | Endocrinology & Diabetology | 30 |
+| Farmacoterapia pediátrica | Pediatric Pharmacotherapy | 31 |
+
+El repositorio contiene solo la lista de artículos. La aplicación descarga cada texto de NCBI / Europe PMC a su ordenador con la licencia Creative Commons propia del artículo. Las colecciones las seleccionó un programador a partir de publicaciones abiertas y **todavía no las ha revisado ningún médico**. Si puede revisar una, [escríbanos](https://github.com/outsourcestudio/likardesk/issues/new/choose).
+
+## Instalación
+
+Los instaladores para macOS, Windows y Linux aparecerán en la página [Releases](https://github.com/outsourcestudio/likardesk/releases).
+
+| | Mínimo | Para respuestas de la IA |
+|---|---|---|
+| Memoria | 8 GB | 16 GB |
+| Disco | 2 GB | 10 GB |
+
+En el primer inicio, la aplicación descarga el motor de IA local ([Ollama](https://github.com/ollama/ollama)) y comprueba su SHA-256 antes de arrancarlo. Después ofrece descargar dos modelos de Google: `embeddinggemma-biomed` (búsqueda, ~1,4 GB) y `medgemma2` (respuestas, ~7,5 GB).
+
+## Apoyar el proyecto
+
+LikarDesk es gratuito y lo seguirá siendo. Las donaciones pagan el desarrollo y la revisión por médicos: **[cómo donar](DONATE.es.md)**.
+
+También puede ayudar sin dinero: revise una colección de guías, corrija una traducción o pruebe la aplicación en Windows o Linux. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés).
+
+## Contacto
+
+Preguntas, errores en el contenido médico, fallos: [abra una solicitud](https://github.com/outsourcestudio/likardesk/issues/new/choose). No incluya nunca datos de pacientes.
+
+## Compilar desde el código
+
+Necesita [Rust](https://rustup.rs), Node.js 22 y las [dependencias del sistema de Tauri](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+cd desktop
+npm install
+npm run tauri dev
+```
+
+Pruebas: `cd desktop/src-tauri && cargo test`
+
+## Licencia
+
+El código está bajo la [licencia Apache 2.0](LICENSE): puede usarlo, modificarlo y distribuirlo, también con fines comerciales, si conserva la licencia y los avisos de derechos de autor.
+
+Las demás partes tienen sus propias condiciones (detalles en [NOTICE](NOTICE)):
+
+- **Los modelos de Google** no están incluidos y se rigen por los [términos de Health AI Developer Foundations](https://developers.google.com/health-ai-developer-foundations/terms).
+- **Los artículos** tienen cada uno su licencia Creative Commons. Algunas (NC) prohíben el uso comercial y otras (ND) la distribución de versiones modificadas.
+- **Ollama** tiene licencia MIT.

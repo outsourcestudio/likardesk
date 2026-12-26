@@ -1,0 +1,71 @@
+# LikarDesk
+
+[English](README.md) · [Українська](README.uk.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · **简体中文**
+
+一款免费的桌面应用，直接在您自己的电脑上从临床指南中查找答案。专为医生打造。无广告、无需注册、没有付费功能。
+
+- **保护隐私。** 搜索和 AI 均在本地运行，患者数据绝不会离开您的电脑。
+- **可核查。** 每条搜索结果都是原文引用，并附有来源、年份和许可证。
+- **可离线使用。** 下载好模型和指南后，无需联网。
+- **支持您自己的文档。** 可在现成的指南集之外添加 PDF、TXT 或 MD 文件。
+- **22 种界面语言**，您可以用自己的语言提问。
+
+> **本软件不是医疗器械。** LikarDesk 仅是参考工具，不作诊断、不开处方，也不计算药物剂量。所有决定均由医生作出，并应与原始文献核对。
+
+## 药物剂量
+
+本地运行的小型 AI 模型可能会以令人信服的口吻给出错误的数字，因此它绝不作为剂量的来源。对于剂量问题，应用只显示原文引用。如果模型在其他回答中写出剂量，应用会将其隐藏，并引导您查看引用。该过滤器依靠识别文本模式工作，可能会漏掉不常见的写法，因此请务必以现行的官方药品说明书核对剂量。
+
+## 指南集
+
+| 指南集 | 应用中的名称 | 文章数 |
+|---|---|---|
+| 血液肿瘤与造血干细胞移植 | Hematology-Oncology & HSCT | 26 |
+| 儿科姑息治疗与临床营养 | Pediatric Palliative Care & Clinical Nutrition | 26 |
+| 内分泌与糖尿病 | Endocrinology & Diabetology | 30 |
+| 儿科药物治疗 | Pediatric Pharmacotherapy | 31 |
+
+本仓库只包含文章列表。应用会从 NCBI / Europe PMC 将每篇文章下载到您的电脑，并遵循该文章自身的知识共享（Creative Commons）许可证。这些指南集由一名程序员从公开发表的文献中挑选，**尚未经过医生审核**。如果您可以审核其中一套，请[联系我们](https://github.com/outsourcestudio/likardesk/issues/new/choose)。
+
+## 安装
+
+macOS、Windows 和 Linux 的安装包将发布在 [Releases](https://github.com/outsourcestudio/likardesk/releases) 页面。
+
+| | 最低要求 | 使用 AI 回答 |
+|---|---|---|
+| 内存 | 8 GB | 16 GB |
+| 磁盘 | 2 GB | 10 GB |
+
+首次启动时，应用会下载本地 AI 引擎（[Ollama](https://github.com/ollama/ollama)），并在启动前校验其 SHA-256。随后会提示下载两个 Google 模型：`embeddinggemma-biomed`（搜索，约 1.4 GB）和 `medgemma2`（回答，约 7.5 GB）。
+
+## 支持本项目
+
+LikarDesk 现在免费，将来也会一直免费。捐款用于开发以及医生审核：**[如何捐款](DONATE.zh-CN.md)**。
+
+不捐款也可以帮忙：审核一套指南、改进翻译，或在 Windows 或 Linux 上测试应用。详见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+
+## 联系方式
+
+如有疑问，或发现医学内容错误、程序故障，请[提交反馈](https://github.com/outsourcestudio/likardesk/issues/new/choose)。请勿附上任何患者数据。
+
+## 从源代码构建
+
+需要 [Rust](https://rustup.rs)、Node.js 22 以及 [Tauri 系统依赖](https://v2.tauri.app/start/prerequisites/)。
+
+```bash
+cd desktop
+npm install
+npm run tauri dev
+```
+
+测试：`cd desktop/src-tauri && cargo test`
+
+## 许可证
+
+代码采用 [Apache License 2.0](LICENSE)：只要保留许可证和版权声明，您就可以使用、修改和分发，包括用于商业用途。
+
+其他部分适用各自的条款（详见 [NOTICE](NOTICE)）：
+
+- **Google 模型**未包含在内，适用 [Health AI Developer Foundations 条款](https://developers.google.com/health-ai-developer-foundations/terms)。
+- **文章**适用各自的知识共享许可证。部分许可证（NC）禁止商业使用，部分（ND）禁止分发修改后的版本。
+- **Ollama** 采用 MIT 许可证。

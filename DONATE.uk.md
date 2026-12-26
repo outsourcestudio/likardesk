@@ -1,6 +1,6 @@
 # Підтримати LikarDesk
 
-[English](DONATE.md) · **Українська**
+[English](DONATE.md) · **Українська** · [Français](DONATE.fr.md) · [Español](DONATE.es.md) · [Português](DONATE.pt.md) · [简体中文](DONATE.zh-CN.md)
 
 LikarDesk безкоштовний для кожного лікаря, без реклами та платних функцій. Донати йдуть на:
 

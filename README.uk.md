@@ -1,6 +1,6 @@
 # LikarDesk
 
-[English](README.md) · **Українська**
+[English](README.md) · **Українська** · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [简体中文](README.zh-CN.md)
 
 Безкоштовна програма, яка шукає відповіді в клінічних настановах просто на вашому комп'ютері. Створена для лікарів. Без реклами, реєстрації та платних функцій.
 
