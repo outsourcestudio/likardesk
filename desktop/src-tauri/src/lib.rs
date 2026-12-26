@@ -6,9 +6,11 @@ mod hardware;
 mod ingest_pdf;
 mod ingest_pmc;
 mod jats_tables;
+mod name_match;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
 use dose_guard::{is_dose_query, mask_doses};
+use name_match::NameMatcher;
 use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL, DEFAULT_GEN_MODEL};
 use hardware::{detect_hardware, HardwareInfo};
 use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
@@ -799,11 +801,14 @@ async fn search_library(
         .first()
         .ok_or_else(|| "Модель не повернула вектор запиту.".to_string())?;
 
+    // A dose must belong to the drug that was asked about
+    let names = is_dose_query(q_trimmed).then(|| NameMatcher::new(q_trimmed));
     let hits = state.db.search(
         q_vec,
         mrl_dim.unwrap_or(768),
         top_k.unwrap_or(8),
         selected_sources.as_deref(),
+        names.as_ref(),
     )?;
 
     Ok(SearchResponse {

@@ -643,6 +643,14 @@ textarea {
   unicode-bidi: plaintext;
 }
 
+.hit-text mark {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
 .rag-card { border-color: var(--accent); }
 
 .rag-output {
@@ -707,6 +715,7 @@ textarea {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .preset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

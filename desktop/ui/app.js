@@ -772,6 +772,13 @@
     card.hidden = false;
   }
 
+  // `marks` are plain words (letters only) picked from the text by the search
+  function highlight(text, marks = []) {
+    const html = escapeHtml(text);
+    if (!marks.length) return html;
+    return html.replace(new RegExp(`(?<!\\p{L})(${marks.join("|")})(?!\\p{L})`, "giu"), "<mark>$1</mark>");
+  }
+
   function renderHits(hits) {
     const container = $("search-results");
     if (!hits.length) {
@@ -792,7 +799,7 @@
             <button type="button" class="btn btn-secondary btn-sm btn-hit-read" data-id="${escapeHtml(h.doc_id)}">${escapeHtml(i18n.t("btn_open_doc"))}</button>
           </div>
         </div>
-        <p class="hit-text">${escapeHtml(h.text)}</p>
+        <p class="hit-text">${highlight(h.text, h.marks)}</p>
       `;
       container.appendChild(card);
     });

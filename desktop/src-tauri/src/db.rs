@@ -1,3 +1,4 @@
+use crate::name_match::NameMatcher;
 use crate::engine::truncate_mrl;
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -45,6 +46,8 @@ pub struct SearchHit {
     pub page_num: Option<i32>,
     pub text: String,
     pub score: f32,
+    /// Words of the question found in the text, as they are spelled there
+    pub marks: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -400,6 +403,7 @@ impl LibraryDb {
         mrl_dim: usize,
         top_k: usize,
         selected_sources: Option<&[String]>,
+        names: Option<&NameMatcher>,
     ) -> Result<Vec<SearchHit>, String> {
         let q = truncate_mrl(query_vec, mrl_dim);
         let conn = self.conn.lock().unwrap();
@@ -471,6 +475,7 @@ impl LibraryDb {
                 page_num: r.get(11)?,
                 text: r.get(12)?,
                 score: 0.0,
+                marks: Vec::new(),
             };
             let blob: Vec<u8> = r.get(13)?;
             Ok((hit, blob))
@@ -497,9 +502,19 @@ impl LibraryDb {
             }
         }
 
-        scored.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
-        scored.truncate(top_k.max(1).min(30));
-        Ok(scored)
+        let mut bonus = vec![0.0; scored.len()];
+        if let Some(names) = names {
+            let mut found: Vec<_> = scored.iter().map(|h| names.find(&h.text)).collect();
+            bonus = names.bonuses(&mut found);
+            for (hit, words) in scored.iter_mut().zip(found) {
+                hit.marks = words.into_iter().flatten().collect();
+            }
+        }
+        let mut ranked: Vec<(f32, SearchHit)> =
+            scored.into_iter().zip(bonus).map(|(h, b)| (h.score + b, h)).collect();
+        ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        ranked.truncate(top_k.clamp(1, 30));
+        Ok(ranked.into_iter().map(|(_, h)| h).collect())
     }
 }
 
@@ -517,4 +532,48 @@ fn bytes_to_vec(b: &[u8]) -> Vec<f32> {
         out.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Real library and model: LD_DB=/path/likardesk.sqlite3 cargo test real_dose -- --ignored --nocapture
+    #[tokio::test]
+    #[ignore]
+    async fn real_dose_questions_find_the_drug() {
+        let db = LibraryDb::open(Path::new(&std::env::var("LD_DB").unwrap())).unwrap();
+        let src = vec!["pediatric_pharmacotherapy".to_string()];
+        let mut wrong = Vec::new();
+        for (q, drug) in [
+            ("Яка доза амоксициліну для дитини?", "amoxicillin"),
+            ("дозировка амоксициллина детям", "amoxicillin"),
+            ("доза гентаміцину новонародженому", "gentamicin"),
+            ("dawka amoksycyliny u dzieci", "amoxicillin"),
+            ("Яка доза парацетамолу для дитини?", "paracetamol"),
+            ("levetiracetam dose status epilepticus", "levetiracetam"),
+            ("доза ондансетрону при гастроентериті", "ondansetron"),
+            ("доза ванкоміцину", "vancomycin"),
+            ("доза гепарину дитині", "heparin"),
+            ("доза адреналіну при анафілаксії", "adrenaline"),
+            ("meropenem dosing", "meropenem"),
+            ("доза цефтриаксону при менінгіті", "ceftriaxone"),
+        ] {
+            let body = serde_json::json!({"model": "embeddinggemma-biomed", "input": format!("task: clinical guideline | query: {q}")});
+            let r: serde_json::Value = reqwest::Client::new()
+                .post("http://127.0.0.1:11434/api/embed").json(&body).send().await.unwrap().json().await.unwrap();
+            let mut v: Vec<f32> = serde_json::from_value(r["embeddings"][0].clone()).unwrap();
+            let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+            v.iter_mut().for_each(|x| *x /= norm);
+            let has = |h: &SearchHit| h.text.to_lowercase().contains(drug);
+            let before = db.search(&v, 768, 6, Some(&src), None).unwrap();
+            let t = std::time::Instant::now();
+            let after = db.search(&v, 768, 6, Some(&src), Some(&NameMatcher::new(q))).unwrap();
+            println!("{q}: with the drug {} -> {} of 6, first {} -> {}, {:?}, {} ms", before.iter().filter(|h| has(h)).count(),
+                after.iter().filter(|h| has(h)).count(), has(&before[0]), has(&after[0]), after[0].marks, t.elapsed().as_millis());
+            println!("    {}", after[0].text.chars().take(170).collect::<String>().replace('\n', " / "));
+            if !has(&after[0]) { wrong.push(q); }
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
 }
