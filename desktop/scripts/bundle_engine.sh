@@ -1,36 +1,32 @@
 #!/usr/bin/env bash
-# Optional helper for full self-contained / Microsoft Store builds:
-# Downloads the official MIT-licensed portable Ollama runtime into
-# desktop/src-tauri/resources/ollama/ so LikarDesk ships with the engine bundled.
+# Optional helper for fully self-contained builds: puts the engine version pinned in
+# desktop/engine/manifest.json into desktop/src-tauri/resources/ollama/.
 set -euo pipefail
 
-DEST="$(cd "$(dirname "$0")/.." && pwd)/src-tauri/resources/ollama"
+DESKTOP="$(cd "$(dirname "$0")/.." && pwd)"
+DEST="$DESKTOP/src-tauri/resources/ollama"
+
+case "$(uname -s)-$(uname -m)" in
+  Darwin-*) KEY=macos ;;
+  Linux-aarch64 | Linux-arm64) KEY=linux-aarch64 ;;
+  Linux-*) KEY=linux-x86_64 ;;
+  *) echo "Run this script on macOS or Linux." >&2; exit 1 ;;
+esac
+
+read -r URL SHA < <(python3 -c 'import json, sys
+a = json.load(open(sys.argv[1]))["assets"][sys.argv[2]]
+print(a["url"], a["sha256"])' "$DESKTOP/engine/manifest.json" "$KEY")
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+FILE="$TMP/$(basename "$URL")"
+echo "Downloading $URL"
+curl -fL "$URL" -o "$FILE"
+echo "$SHA  $FILE" | shasum -a 256 -c -
+
 mkdir -p "$DEST"
-
-OS="$(uname -s)"
-ARCH="$(uname -m)"
-
-if [[ "$OS" == "Darwin" ]]; then
-  URL="https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz"
-  echo "Downloading macOS portable engine ($URL)..."
-  curl -fL "$URL" -o "$DEST/engine.tgz"
-  tar -xzf "$DEST/engine.tgz" -C "$DEST"
-  rm -f "$DEST/engine.tgz"
-  chmod +x "$DEST/ollama"
-elif [[ "$OS" == "Linux" ]]; then
-  if [[ "$ARCH" == "aarch64" || "$ARCH" == "arm64" ]]; then
-    URL="https://github.com/ollama/ollama/releases/latest/download/ollama-linux-arm64.tar.zst"
-  else
-    URL="https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst"
-  fi
-  echo "Downloading Linux portable engine ($URL)..."
-  curl -fL "$URL" -o "$DEST/engine.tar.zst"
-  tar --zstd -xf "$DEST/engine.tar.zst" -C "$DEST"
-  rm -f "$DEST/engine.tar.zst"
-  chmod +x "$DEST/bin/ollama"
-else
-  echo "On Windows, download ollama-windows-amd64.zip from https://github.com/ollama/ollama/releases/latest into $DEST"
-  exit 1
-fi
-
-echo "Done! Portable engine unpacked into: $DEST"
+case "$FILE" in
+  *.tar.zst) zstd -dc "$FILE" | tar -xf - -C "$DEST" ;;
+  *) tar -xzf "$FILE" -C "$DEST" ;;
+esac
+echo "Done: $DEST"

@@ -1,50 +1,79 @@
-# EmbeddingGemma for Biomedicine — Локальный оффлайн-стенд (Онкогематология и ТГСК)
+# LikarDesk
 
-Интерактивное веб-приложение, демонстрирующее **3 реальных кейса** применения открытой мультимодальной модели **Google EmbeddingGemma for Biomedicine** (`google/embeddinggemma-biomed` через локальный Ollama) для врачей онкогематологов-трансплантологов — **полностью оффлайн**, без передачи данных в облако.
+**English** · [Українська](README.uk.md)
 
-## Что внутри
+Free desktop app that finds answers in clinical guidelines on your own computer. Built for physicians. No ads, no accounts, no paid features.
 
-1. **Кейс 1 — Оффлайн-навигатор по протоколам ТГСК и архив выписок**
-   * **14 реальных открытых клинических гайдлайнов (2017–2026)** из Europe PMC / NCBI (454 структурированных раздела): EBMT 2025/2026 (показания к ТГСК и CAR-T, HLA-подбор), PTCy и ATG/ATLG профилактика РТПХ, CTTC 2024 по хронической РТПХ, превентивная DLI при ОМЛ/МДС, ECIL 2025/ECIL-6 по грибковым инфекциям, ECIL-7 по HHV-6, VOD/SOS после алло-ТГСК, ELN 2025 по фитнесу ОМЛ и ХМЛ, ASH 2026 по ОМЛ, EBMT/JACIE по CAR-T.
-   * Кросс-языковой поиск (запросы на украинском, русском и английском), официальные task-префиксы Google (`clinical guideline`, `treatment plan`, `diagnosis and workup`, `search result`), сжатие Matryoshka (`768d / 512d / 256d`) и живое сравнение с универсальной моделью `bge-m3`.
-   * Отдельный режим **«Поиск похожих пациентов отделения»** на синтетических обезличенных историях ТГСК (демонстрация работы с длинными эпикризами до 8 192 токенов).
+- **Private.** Search and AI run locally. Patient data never leaves the computer.
+- **Verifiable.** Every search result is a verbatim quote with its source, year and licence.
+- **Works offline** once the models and the guidelines are downloaded.
+- **Your documents too.** Add PDF, TXT or MD files next to the ready-made guideline sets.
+- **22 interface languages**, and you can ask questions in your own language.
 
-2. **Кейс 2 — Мультимодальный поиск по снимкам + Few-Shot классификатор**
-   * Реальные медицинские изображения (128×128, MedMNIST+) по трём модальностям:
-     * **Клетки периферической крови** (`BloodMNIST`, 8 гематологических классов, микроскопия),
-     * **Рентген грудной клетки** (`PneumoniaMNIST`, норма vs пневмония/инфильтрат),
-     * **Дерматология / дерматоскопия** (`DermaMNIST`, 7 классов — модель локального фотоархива кожной РТПХ vs токсикодермия).
-   * Поиск `Image → Image` (включая загрузку собственного файла с диска), кросс-модальный поиск `Text → Image`, 2D UMAP-карта и **живое обучение Few-Shot классификатора (Linear Probe)** на K=3..15 примерах на класс прямо на CPU за доли секунды.
+> **Not a medical device.** LikarDesk is a reference tool. It does not diagnose, prescribe or calculate drug doses. The physician makes every decision and checks it against the source.
 
-3. **Кейс 3 — Single-Cell RNA-seq (клетки крови человека PBMC 3k)**
-   * Реальная матрица экспрессии **10x Genomics PBMC 3k**, обработанная строго по официальному пайплайну Google (`canonical_genes.tsv`, 18 080 канонических генов → нормализация → `log1p` → Cell2Sentence гистограмма + топ-гены).
-   * 2D UMAP 8 иммунных линий крови (B-клетки, CD4+ T, CD8+ T, NK, CD14+ моноциты, FCGR3A+ моноциты, дендритные клетки, мегакариоциты), **живой текстовый поиск по клеткам (тепловая карта на UMAP)**, инспектор генов каждой клетки и живой Linear Probe по клеточным линиям.
+## Drug doses
 
----
+A small local AI model can state a wrong number convincingly, so it is never the source of a dose. Questions about doses are answered with verbatim quotes only. If the model writes a dose in another answer, the app hides it and points to the quotes. This filter works by recognising text patterns and can miss an unusual wording, so always check doses against the current official product information.
 
-## Как запустить для демонстрации врачам (включая режим Wi-Fi OFF)
+## Guideline sets
 
-Все данные, индексы и локальная модель `embeddinggemma-biomed` в Ollama уже скачаны и сохранены локально.
+| Set | Articles |
+|---|---|
+| Hematology-Oncology & HSCT | 26 |
+| Pediatric Palliative Care & Clinical Nutrition | 26 |
+| Endocrinology & Diabetology | 30 |
+| Pediatric Pharmacotherapy | 31 |
 
-1. Убедитесь, что локальный Ollama запущен (обычно работает в фоне на macOS; проверить: `ollama list`).
-2. Запустите локальный веб-сервер:
+The repository holds only the list of articles. The app downloads each text from NCBI / Europe PMC to your computer under that article's own Creative Commons licence. The sets were selected by a programmer from open publications and **have not yet been reviewed by a physician**. If you can review one, please [write to us](https://github.com/outsourcestudio/likardesk/issues/new/choose).
+
+## Install
+
+Ready-made installers for macOS, Windows and Linux will appear on the [Releases](https://github.com/outsourcestudio/likardesk/releases) page.
+
+| | Minimum | For AI answers |
+|---|---|---|
+| Memory | 8 GB | 16 GB |
+| Disk | 2 GB | 10 GB |
+
+On first launch the app downloads the local AI engine ([Ollama](https://github.com/ollama/ollama)) and checks its SHA-256 before starting it. It then offers to download two Google models: `embeddinggemma-biomed` (search, ~1.4 GB) and `medgemma2` (answers, ~7.5 GB).
+
+## Support the project
+
+LikarDesk is free and will stay free. Donations pay for development and for review by physicians: **[how to donate](DONATE.md)**.
+
+You can also help without money: review a guideline set, fix a translation, or test the app on Windows or Linux. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Contact
+
+Questions, errors in medical content, bugs: [open a request](https://github.com/outsourcestudio/likardesk/issues/new/choose). Never include patient data.
+
+## Build from source
+
+You need [Rust](https://rustup.rs), Node.js 22 and the [Tauri system dependencies](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-cd biomedllm
-.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8088
+cd desktop
+npm install
+npm run tauri dev
 ```
 
-3. Откройте в браузере: **http://127.0.0.1:8088**
-4. **Смело выключайте Wi-Fi** — и поиск по гайдлайнам, и загрузка снимков, и поиск по single-cell клеткам, и обучение классификаторов работают полностью оффлайн.
+Tests: `cd desktop/src-tauri && cargo test`
 
-## Пересборка индексов (если захотите добавить свои PDF / данные)
+| Folder | Contents |
+|---|---|
+| `desktop/ui` | interface (plain JavaScript) |
+| `desktop/src-tauri` | app core (Rust) |
+| `desktop/engine` | pinned AI engine version and its checksums |
+| `packs` | guideline sets |
+| `app.py`, `static`, `scripts` | an earlier web demo, see [DEMO.md](DEMO.md) |
 
-```bash
-.venv/bin/python scripts/build_demo1_guidelines.py
-.venv/bin/python scripts/build_demo2_images.py
-.venv/bin/python scripts/build_demo3_singlecell.py
-```
+## Licence
 
-## Ограничения
+The code is under [Apache License 2.0](LICENSE): you may use, change and distribute it, including commercially, if you keep the licence and copyright notices.
 
-Модель распространяется под условиями Google Health AI Developer Foundations (HAI-DEF) и **не предназначена для прямой клинической диагностики или выбора терапии без врача**.
+Other parts have their own terms (details in [NOTICE](NOTICE)):
+
+- **Google models** are not included and are subject to the [Health AI Developer Foundations terms](https://developers.google.com/health-ai-developer-foundations/terms).
+- **Articles** are under their own Creative Commons licences. Some (NC) forbid commercial use, some (ND) forbid distributing modified versions.
+- **Ollama** is under the MIT licence.

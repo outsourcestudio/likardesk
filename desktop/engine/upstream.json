@@ -1,0 +1,21 @@
+{
+  "ollama_version": "v0.40.26",
+  "files": {
+    "windows-x86_64": {
+      "name": "ollama-windows-amd64.zip",
+      "sha256": "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891"
+    },
+    "windows-aarch64": {
+      "name": "ollama-windows-arm64.zip",
+      "sha256": "fe1fd4d173883f2f4cc2dee2b33df05412afdc7ca4635690a3048aaa67687984"
+    },
+    "linux-x86_64": {
+      "name": "ollama-linux-amd64.tar.zst",
+      "sha256": "af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d"
+    },
+    "linux-aarch64": {
+      "name": "ollama-linux-arm64.tar.zst",
+      "sha256": "9be76f2e6c315b9d60b4a4bdcf6620e91bb742ab238f0daffb71a4c8e110aaaa"
+    }
+  }
+}

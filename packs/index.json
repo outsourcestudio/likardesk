@@ -42,6 +42,22 @@
         "CC-BY-NC-4.0": 14,
         "CC-BY-NC-ND-4.0": 5
       }
+    },
+    {
+      "pack_id": "pediatric_pharmacotherapy",
+      "file": "pediatric_pharmacotherapy.json",
+      "version": "1.0.0",
+      "specialty_uk": "Дитяча фармакотерапія",
+      "specialty_ru": "Детская фармакотерапия",
+      "specialty_en": "Pediatric Pharmacotherapy",
+      "doc_count": 31,
+      "licenses": {
+        "CC-BY-3.0": 1,
+        "CC-BY-4.0": 16,
+        "CC-BY-NC-4.0": 7,
+        "CC-BY-NC-3.0": 1,
+        "CC-BY-NC-ND-4.0": 6
+      }
     }
   ]
 }

@@ -1,0 +1,14 @@
+name: Bug or question / Збій або запитання
+description: Something does not work or is unclear
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not include patient data. / Не додавайте дані пацієнтів.**"
+  - type: textarea
+    id: problem
+    attributes: { label: "What happened / Що сталося" }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes: { label: "System and app version / Система та версія програми", placeholder: "Windows 11, LikarDesk 0.1.0" }

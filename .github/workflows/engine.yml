@@ -1,0 +1,55 @@
+name: Package AI engine
+
+# Run by hand after changing desktop/engine/upstream.json.
+# Publishes the packages, then commit the "manifest" artifact as desktop/engine/manifest.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        platform: [windows-x86_64, windows-aarch64, linux-x86_64, linux-aarch64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and split the official archive
+        run: |
+          TAG="engine-$(jq -r .ollama_version desktop/engine/upstream.json)"
+          python3 desktop/engine/repackage.py "${{ matrix.platform }}" --out dist --cache cache \
+            --base-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.platform }}
+          path: dist
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: engine-*
+          path: dist
+          merge-multiple: true
+      - name: Publish packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(jq -r .ollama_version desktop/engine/upstream.json)"
+          gh release create "engine-$VERSION" dist/*.tar.gz --latest=false \
+            --target "$GITHUB_SHA" --title "AI engine $VERSION" \
+            --notes "Files of the official Ollama $VERSION release (MIT), repackaged without changes. NVIDIA libraries are separate. LikarDesk downloads these files itself."
+          python3 desktop/engine/merge_manifest.py dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: desktop/engine/manifest.json

@@ -1,10 +1,10 @@
+use crate::engine_package::{self, quiet_command};
 use crate::hardware::disk_free_gb;
 use futures_util::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
@@ -38,6 +38,9 @@ pub struct EngineStatus {
     pub is_custom_models_dir: bool,
     pub disk_free_gb: f64,
     pub engine_download_mb: u32,
+    pub engine_version: String,
+    /// Size of the optional NVIDIA package; 0 when there is none for this platform.
+    pub nvidia_download_mb: u32,
     pub message: String,
 }
 
@@ -215,7 +218,7 @@ impl EngineManager {
             }
         }
 
-        let check = Command::new(bin_name)
+        let check = quiet_command(bin_name)
             .arg("--version")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -226,44 +229,8 @@ impl EngineManager {
         None
     }
 
-    fn platform_engine_asset() -> (&'static str, &'static str, u32) {
-        if cfg!(target_os = "macos") {
-            (
-                "https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz",
-                "ollama-darwin.tgz",
-                195,
-            )
-        } else if cfg!(target_os = "windows") {
-            if cfg!(target_arch = "aarch64") {
-                (
-                    "https://github.com/ollama/ollama/releases/latest/download/ollama-windows-arm64.zip",
-                    "ollama-windows-arm64.zip",
-                    467,
-                )
-            } else {
-                (
-                    "https://github.com/ollama/ollama/releases/latest/download/ollama-windows-amd64.zip",
-                    "ollama-windows-amd64.zip",
-                    1810,
-                )
-            }
-        } else if cfg!(target_arch = "aarch64") {
-            (
-                "https://github.com/ollama/ollama/releases/latest/download/ollama-linux-arm64.tar.zst",
-                "ollama-linux-arm64.tar.zst",
-                1820,
-            )
-        } else {
-            (
-                "https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst",
-                "ollama-linux-amd64.tar.zst",
-                1760,
-            )
-        }
-    }
-
-    /// Downloads and extracts the official MIT portable AI engine into app_data_dir/engine/
-    /// without requiring admin permissions or separate manual installation.
+    /// Downloads the pinned engine build, checks its SHA-256 and unpacks it into
+    /// app_data_dir/engine/ without admin permissions.
     pub async fn install_embedded_engine(
         &self,
         app: &AppHandle,
@@ -272,143 +239,90 @@ impl EngineManager {
         custom_models_dir: Option<&Path>,
         active_gen_model: &str,
     ) -> Result<EngineStatus, String> {
-        let (url, filename, _est_mb) = Self::platform_engine_asset();
+        let asset = engine_package::main_asset()
+            .ok_or("There is no portable AI engine for this platform yet.")?;
+        let archive = self.fetch_engine_archive(app, app_data_dir, asset).await?;
+
+        // Windows cannot replace a running program
+        self.shutdown();
         let engine_dir = app_data_dir.join("engine");
-        std::fs::create_dir_all(&engine_dir)
-            .map_err(|e| format!("Failed to create engine directory: {}", e))?;
-
-        let archive_path = engine_dir.join(filename);
-        let _ = app.emit(
-            "engine-install-progress",
-            EngineInstallProgressEvent {
-                status: format!("Downloading portable local AI engine ({})…", filename),
-                completed: 0,
-                total: 0,
-                percent: 0.0,
-                done: false,
-            },
-        );
-
-        let resp = self
-            .client
-            .get(url)
-            .header("User-Agent", "LikarDesk/0.1")
-            .send()
+        let result = unpack_in_background(archive, move |a| {
+            engine_package::install_fresh(a, &engine_dir)
+        })
+        .await;
+        self.finish_install(app, result, app_data_dir, resource_dir, custom_models_dir, active_gen_model)
             .await
-            .map_err(|e| format!("Failed to download portable engine: {}", e))?;
+    }
 
-        if !resp.status().is_success() {
-            return Err(format!("Engine download failed with HTTP {}", resp.status()));
+    /// Adds the optional NVIDIA libraries to an installed engine.
+    pub async fn install_nvidia_addon(
+        &self,
+        app: &AppHandle,
+        app_data_dir: &Path,
+        resource_dir: Option<&Path>,
+        custom_models_dir: Option<&Path>,
+        active_gen_model: &str,
+    ) -> Result<EngineStatus, String> {
+        let asset = engine_package::nvidia_asset()
+            .ok_or("There is no NVIDIA package for this platform.")?;
+        let engine_dir = app_data_dir.join("engine");
+        if engine_package::find_binary(&engine_dir).is_none() {
+            return Err("Install the portable AI engine first.".to_string());
         }
+        let archive = self.fetch_engine_archive(app, app_data_dir, asset).await?;
 
-        let total = resp.content_length().unwrap_or(0);
-        let mut file = std::fs::File::create(&archive_path)
-            .map_err(|e| format!("Failed to create archive file: {}", e))?;
-        let mut stream = resp.bytes_stream();
-        let mut downloaded: u64 = 0;
+        self.shutdown();
+        let result =
+            unpack_in_background(archive, move |a| engine_package::unpack(a, &engine_dir)).await;
+        self.finish_install(app, result, app_data_dir, resource_dir, custom_models_dir, active_gen_model)
+            .await
+    }
+
+    async fn fetch_engine_archive(
+        &self,
+        app: &AppHandle,
+        app_data_dir: &Path,
+        asset: &engine_package::EngineAsset,
+    ) -> Result<PathBuf, String> {
+        std::fs::create_dir_all(app_data_dir)
+            .map_err(|e| format!("Failed to create data directory: {}", e))?;
+        let archive = app_data_dir.join(engine_package::file_name(asset));
+        emit_install(app, "Downloading portable local AI engine…".to_string(), 0, 0, 0.0, false);
+
         let mut last_pct: i32 = -1;
-
-        while let Some(chunk) = stream.next().await {
-            let bytes = chunk.map_err(|e| format!("Download stream interrupted: {}", e))?;
-            file.write_all(&bytes)
-                .map_err(|e| format!("Disk write error: {}", e))?;
-            downloaded += bytes.len() as u64;
-            let pct = if total > 0 {
-                ((downloaded as f64 / total as f64) * 100.0).min(100.0) as f32
-            } else {
-                0.0
-            };
-            let pct_i = pct as i32;
-            if pct_i != last_pct {
-                last_pct = pct_i;
-                let _ = app.emit(
-                    "engine-install-progress",
-                    EngineInstallProgressEvent {
-                        status: format!(
-                            "Downloading portable AI engine: {:.1} / {:.1} MB",
-                            downloaded as f64 / 1_048_576.0,
-                            total as f64 / 1_048_576.0
-                        ),
-                        completed: downloaded,
-                        total,
-                        percent: pct,
-                        done: false,
-                    },
+        engine_package::download_verified(&self.client, asset, &archive, |done, total| {
+            let pct = if total > 0 { (done as f64 / total as f64 * 100.0) as f32 } else { 0.0 };
+            if pct as i32 != last_pct {
+                last_pct = pct as i32;
+                let status = format!(
+                    "Downloading portable AI engine: {:.1} / {:.1} MB",
+                    done as f64 / 1_048_576.0,
+                    total as f64 / 1_048_576.0
                 );
+                emit_install(app, status, done, total, pct.min(98.0), false);
             }
-        }
-        drop(file);
+        })
+        .await?;
+        emit_install(app, "Verified. Unpacking local AI engine…".to_string(), 0, 0, 99.0, false);
+        Ok(archive)
+    }
 
-        let _ = app.emit(
-            "engine-install-progress",
-            EngineInstallProgressEvent {
-                status: "Extracting portable local AI engine…".to_string(),
-                completed: total,
-                total,
-                percent: 99.0,
-                done: false,
-            },
-        );
-
-        // Extract archive using native OS tools
-        let extract_res = if filename.ends_with(".tgz") {
-            Command::new("tar")
-                .args(["-xzf", archive_path.to_str().unwrap_or(""), "-C", engine_dir.to_str().unwrap_or("")])
-                .status()
-        } else if filename.ends_with(".tar.zst") {
-            Command::new("tar")
-                .args(["--zstd", "-xf", archive_path.to_str().unwrap_or(""), "-C", engine_dir.to_str().unwrap_or("")])
-                .status()
-        } else {
-            Command::new("powershell")
-                .args([
-                    "-NoProfile",
-                    "-Command",
-                    &format!(
-                        "Expand-Archive -Force -Path '{}' -DestinationPath '{}'",
-                        archive_path.display(),
-                        engine_dir.display()
-                    ),
-                ])
-                .status()
-        };
-
-        let _ = std::fs::remove_file(&archive_path);
-
-        match extract_res {
-            Ok(s) if s.success() => {}
-            Ok(s) => return Err(format!("Failed to extract portable engine (exit code {:?}).", s.code())),
-            Err(e) => return Err(format!("Failed to launch archive extractor: {}", e)),
-        }
-
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            for p in [engine_dir.join("ollama"), engine_dir.join("bin").join("ollama")] {
-                if p.exists() {
-                    if let Ok(meta) = std::fs::metadata(&p) {
-                        let mut perms = meta.permissions();
-                        perms.set_mode(0o755);
-                        let _ = std::fs::set_permissions(&p, perms);
-                    }
-                }
-            }
-        }
-
-        let _ = app.emit(
-            "engine-install-progress",
-            EngineInstallProgressEvent {
-                status: "Portable AI engine ready — starting…".to_string(),
-                completed: total,
-                total,
-                percent: 100.0,
-                done: true,
-            },
-        );
-
-        Ok(self
+    async fn finish_install(
+        &self,
+        app: &AppHandle,
+        result: Result<(), String>,
+        app_data_dir: &Path,
+        resource_dir: Option<&Path>,
+        custom_models_dir: Option<&Path>,
+        active_gen_model: &str,
+    ) -> Result<EngineStatus, String> {
+        // Start again even after a failure: the previous engine is still in place
+        let status = self
             .ensure_started(app_data_dir, resource_dir, custom_models_dir, active_gen_model)
-            .await)
+            .await;
+        result?;
+        emit_install(app, "Portable AI engine ready".to_string(), 0, 0, 100.0, true);
+        Ok(status)
     }
 
     pub async fn ensure_started(
@@ -484,7 +398,7 @@ impl EngineManager {
 
         let _ = std::fs::create_dir_all(&effective_models_dir);
 
-        let mut cmd = Command::new(&bin_path);
+        let mut cmd = quiet_command(&bin_path);
         cmd.arg("serve")
             .env("OLLAMA_HOST", format!("127.0.0.1:{}", PRIVATE_OLLAMA_PORT))
             .env("OLLAMA_MODELS", &effective_models_dir)
@@ -493,13 +407,6 @@ impl EngineManager {
 
         if let Some(parent) = bin_path.parent() {
             cmd.current_dir(parent);
-        }
-
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x08000000;
-            cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
         match cmd.spawn() {
@@ -817,10 +724,11 @@ impl EngineManager {
         let system_prompt = format!(
             "You are a local offline evidence-based biomedical literature assistant for physicians. Respond strictly in {lang}.\n\
             STRICT RULES:\n\
-            1. Base every medical/guideline statement EXCLUSIVELY on the provided Knowledge Base excerpts. Do NOT fabricate dosages, criteria, or facts absent from the sources.\n\
+            1. Base every medical/guideline statement EXCLUSIVELY on the provided Knowledge Base excerpts. Do NOT fabricate criteria or facts absent from the sources.\n\
             2. If a de-identified Clinical Case Context is provided, cross-reference its findings against the retrieved guidelines only — do NOT issue autonomous diagnoses or prescriptions.\n\
             3. Cite the source short name and section/page in square brackets after each claim.\n\
-            4. End with a brief section summarizing gaps, missing data, or limitations of the retrieved sources (in {lang}).",
+            4. NEVER write drug doses, strengths, infusion rates or dosing intervals, even if the excerpts contain them. Write that the dose must be read in the verbatim quotes below.\n\
+            5. End with a brief section summarizing gaps, missing data, or limitations of the retrieved sources (in {lang}).",
             lang = lang_name
         );
 
@@ -884,7 +792,8 @@ impl EngineManager {
             STRICT RULES:\n\
             1. Provide educational and general reference synthesis only; do NOT diagnose or prescribe for an individual patient.\n\
             2. Clearly note when information relies on general medical knowledge rather than cited local protocols, and state uncertainties honestly.\n\
-            3. Use clear headings and bullet points suitable for a practicing clinician.",
+            3. NEVER write drug doses, strengths, infusion rates or dosing intervals. Refer the physician to the official product information.\n\
+            4. Use clear headings and bullet points suitable for a practicing clinician.",
             lang = lang_name
         );
 
@@ -934,6 +843,26 @@ impl EngineManager {
     }
 }
 
+async fn unpack_in_background(
+    archive: PathBuf,
+    job: impl FnOnce(&Path) -> Result<(), String> + Send + 'static,
+) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        let result = job(&archive);
+        let _ = std::fs::remove_file(&archive);
+        result
+    })
+    .await
+    .map_err(|e| format!("Unpacking was interrupted: {}", e))?
+}
+
+fn emit_install(app: &AppHandle, status: String, completed: u64, total: u64, percent: f32, done: bool) {
+    let _ = app.emit(
+        "engine-install-progress",
+        EngineInstallProgressEvent { status, completed, total, percent, done },
+    );
+}
+
 fn dirs_default_ollama_dir(fallback: &Path) -> PathBuf {
     if let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
         return PathBuf::from(home).join(".ollama").join("models");
@@ -963,7 +892,8 @@ fn build_status(
     let medgemma2_available = models.iter().any(|m| model_matches(m, DEFAULT_GEN_MODEL));
     let active_gen_available = models.iter().any(|m| model_matches(m, active_gen_model));
     let free_gb = disk_free_gb(models_dir);
-    let (_, _, engine_download_mb) = EngineManager::platform_engine_asset();
+    let engine_download_mb = engine_package::main_asset().map(|a| a.size_mb).unwrap_or(0);
+    let nvidia_download_mb = engine_package::nvidia_asset().map(|a| a.size_mb).unwrap_or(0);
 
     EngineStatus {
         engine_running: running,
@@ -978,6 +908,8 @@ fn build_status(
         is_custom_models_dir,
         disk_free_gb: free_gb,
         engine_download_mb,
+        engine_version: engine_package::version().to_string(),
+        nvidia_download_mb,
         message: msg.to_string(),
     }
 }

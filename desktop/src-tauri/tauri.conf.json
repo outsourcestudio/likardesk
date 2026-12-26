@@ -34,8 +34,7 @@
       "icons/icon.ico"
     ],
     "resources": [
-      "../../packs/*.json",
-      "../../packs/formulary/*.json"
+      "../../packs/*.json"
     ],
     "macOS": {
       "minimumSystemVersion": "12.0"

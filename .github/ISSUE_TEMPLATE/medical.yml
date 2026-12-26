@@ -1,0 +1,15 @@
+name: Error in medical content / Помилка в медичному вмісті
+description: An outdated, wrong or misleading article or quote
+labels: [medical]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not include patient data. / Не додавайте дані пацієнтів.**"
+  - type: input
+    id: article
+    attributes: { label: "Article or PMCID / Стаття або PMCID" }
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes: { label: "What is wrong, and which source confirms it / Що не так і яке джерело це підтверджує" }
+    validations: { required: true }

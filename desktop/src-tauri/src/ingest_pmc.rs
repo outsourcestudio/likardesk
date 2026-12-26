@@ -1,3 +1,4 @@
+use crate::jats_tables::collect_tables;
 use reqwest::Client;
 use roxmltree::{Document, Node, ParsingOptions};
 use std::time::Duration;
@@ -14,6 +15,9 @@ pub struct ParsedArticle {
     pub chunks: Vec<ParsedTextChunk>,
     pub full_html: String,
 }
+
+/// Upper bound on indexed fragments per article (tables included).
+const MAX_CHUNKS: usize = 320;
 
 const SKIP_HEADINGS: &[&str] = &[
     "references",
@@ -223,12 +227,28 @@ pub fn parse_jats_xml(
         }
     }
 
+    // Tables go first in the length cap below: that is where guidelines keep their doses.
+    let article = root
+        .descendants()
+        .find(|n| n.has_tag_name("article"))
+        .unwrap_or(root);
+    let mut table_chunks: Vec<ParsedTextChunk> = Vec::new();
+    for table in collect_tables(article) {
+        html_parts.push(table.html());
+        for text in table.chunks() {
+            table_chunks.push(ParsedTextChunk {
+                section: cap_utf8_chars(&table.title, 160),
+                page_num: None,
+                text: format!("[{}] {}", short, text),
+            });
+        }
+    }
+
     html_parts.push("</article>".to_string());
 
-    // Cap extreme length articles cleanly to keep local index snappy
-    if chunks.len() > 80 {
-        chunks.truncate(80);
-    }
+    // Keep the local index snappy on extremely long articles
+    chunks.truncate(MAX_CHUNKS.saturating_sub(table_chunks.len()));
+    chunks.extend(table_chunks);
 
     Ok(ParsedArticle {
         chunks,
@@ -278,7 +298,7 @@ fn collect_sections(node: Node<'_, '_>, prefix: &str, out: &mut Vec<(String, Vec
     }
 }
 
-fn collect_text(node: Node<'_, '_>) -> String {
+pub(crate) fn collect_text(node: Node<'_, '_>) -> String {
     let mut s = String::new();
     collect_text_rec(node, &mut s);
     s
@@ -301,6 +321,21 @@ fn collect_text_rec(node: Node<'_, '_>, out: &mut String) {
             return;
         }
         if tag == "xref" && node.attribute("ref-type") == Some("bibr") {
+            return;
+        }
+        if tag == "sup" {
+            // "50<sup>1</sup> mg" must not read as "50 1 mg"
+            let mut inner = String::new();
+            for child in node.children() {
+                collect_text_rec(child, &mut inner);
+            }
+            let inner = clean_ws(&inner);
+            if !inner.is_empty() {
+                out.truncate(out.trim_end().len());
+                out.push('^');
+                out.push_str(&inner);
+                out.push(' ');
+            }
             return;
         }
     }
@@ -366,7 +401,9 @@ fn cap_utf8_chars(s: &str, max_chars: usize) -> String {
     if s.chars().count() <= max_chars {
         return s.to_string();
     }
-    s.chars().take(max_chars).collect()
+    let mut cut: String = s.chars().take(max_chars).collect();
+    cut.push_str(" […]"); // never hide that a quote is incomplete
+    cut
 }
 
 pub fn clean_ws(s: &str) -> String {
@@ -464,5 +501,31 @@ mod tests {
         assert_eq!(parsed.chunks.len(), 1);
         assert!(parsed.chunks[0].text.contains("10-15 mg/kg/day"));
         assert!(parsed.chunks[0].text.contains("≥ 3.5"));
+    }
+
+    /// Reviews real articles: `LD_XML_DIR=<dir with *.xml> cargo test real_articles -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn real_articles() {
+        let dir = std::env::var("LD_XML_DIR").expect("LD_XML_DIR");
+        let out = std::env::var("LD_OUT_DIR").ok();
+        let mut files: Vec<_> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).collect();
+        files.sort();
+        for f in files {
+            let name = f.file_stem().unwrap().to_string_lossy().to_string();
+            let xml = std::fs::read_to_string(&f).unwrap();
+            let p = parse_jats_xml(&xml, &name, &name, "CC", "https://example.org").unwrap();
+            let doc = Document::parse_with_options(&xml, ParsingOptions { allow_dtd: true, ..Default::default() }).unwrap();
+            for t in collect_tables(doc.root_element()) {
+                assert!(t.missing_cells().is_empty(), "{name} / {}: {:?}", t.title, t.missing_cells());
+            }
+            let max = p.chunks.iter().map(|c| c.text.len()).max().unwrap_or(0);
+            let cut = p.chunks.iter().filter(|c| c.text.ends_with("[…]")).count();
+            println!("{name}: {} chunks, longest {max}, cut {cut}", p.chunks.len());
+            if let Some(o) = &out {
+                let text: Vec<_> = p.chunks.iter().map(|c| format!("## {}\n{}", c.section, c.text)).collect();
+                std::fs::write(format!("{o}/{name}.txt"), text.join("\n\n")).unwrap();
+            }
+        }
     }
 }

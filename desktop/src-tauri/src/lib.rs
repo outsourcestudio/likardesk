@@ -1,10 +1,14 @@
 mod db;
+mod dose_guard;
 mod engine;
+mod engine_package;
 mod hardware;
 mod ingest_pdf;
 mod ingest_pmc;
+mod jats_tables;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
+use dose_guard::{is_dose_query, mask_doses};
 use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL, DEFAULT_GEN_MODEL};
 use hardware::{detect_hardware, HardwareInfo};
 use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
@@ -72,6 +76,7 @@ pub struct PackDocEntry {
 pub struct AppOverview {
     pub hardware: HardwareInfo,
     pub engine: EngineStatus,
+    pub nvidia_installed: bool,
     pub stats: LibraryStats,
     pub hai_def_accepted: bool,
     pub onboarding_completed: bool,
@@ -120,6 +125,10 @@ pub struct SearchResponse {
 pub struct RagResponse {
     pub query: String,
     pub answer: String,
+    /// The question is about a dose: no AI text, only verbatim quotes are shown.
+    pub dose_only: bool,
+    /// How many doses written by the model were masked in `answer`.
+    pub masked_doses: usize,
     pub elapsed_ms: u128,
     pub hits: Vec<SearchHit>,
 }
@@ -128,6 +137,10 @@ pub struct RagResponse {
 pub struct DirectChatResponse {
     pub query: String,
     pub answer: String,
+    /// The question is about a dose: no AI text, only verbatim quotes are shown.
+    pub dose_only: bool,
+    /// How many doses written by the model were masked in `answer`.
+    pub masked_doses: usize,
     pub elapsed_ms: u128,
 }
 
@@ -281,6 +294,7 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
     Ok(AppOverview {
         hardware,
         engine,
+        nvidia_installed: engine_package::nvidia_installed(&state.app_data_dir.join("engine")),
         stats,
         hai_def_accepted,
         onboarding_completed,
@@ -387,6 +401,22 @@ async fn install_engine(app: AppHandle, state: State<'_, AppState>) -> Result<En
 }
 
 #[tauri::command]
+async fn install_nvidia_addon(app: AppHandle, state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    let gen_model = current_gen_model(&state.db);
+    let custom_dir = current_custom_models_dir(&state.db);
+    state
+        .engine
+        .install_nvidia_addon(
+            &app,
+            &state.app_data_dir,
+            state.resource_dir.as_deref(),
+            custom_dir.as_deref(),
+            &gen_model,
+        )
+        .await
+}
+
+#[tauri::command]
 async fn pull_model(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -425,32 +455,6 @@ async fn get_pack_details(
     pack_id: String,
 ) -> Result<PackFullFile, String> {
     load_pack_file(state.resource_dir.as_ref(), &pack_id)
-}
-
-#[tauri::command]
-async fn list_formularies(state: State<'_, AppState>) -> Result<Vec<serde_json::Value>, String> {
-    let packs_dir = locate_packs_dir(state.resource_dir.as_ref())
-        .ok_or_else(|| "Packs directory not found.".to_string())?;
-    let fdir = packs_dir.join("formulary");
-    if !fdir.exists() {
-        return Ok(vec![]);
-    }
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&fdir)
-        .map_err(|e| format!("Failed to read formulary directory: {}", e))?
-        .filter_map(|e| e.ok().map(|x| x.path()))
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
-        .collect();
-    files.sort();
-
-    let mut out = Vec::new();
-    for p in files {
-        if let Ok(raw) = std::fs::read_to_string(&p) {
-            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
-                out.push(val);
-            }
-        }
-    }
-    Ok(out)
 }
 
 #[tauri::command]
@@ -820,9 +824,10 @@ async fn synthesize_rag(
     case_context: Option<String>,
     lang: Option<String>,
 ) -> Result<RagResponse, String> {
+    let dose_only = is_dose_query(&query);
     let gen_model = current_gen_model(&state.db);
     let eng = state.engine.status(&gen_model).await;
-    if !eng.active_gen_available {
+    if !dose_only && !eng.active_gen_available {
         return Err(format!("MODEL_MISSING:{}", gen_model));
     }
 
@@ -840,6 +845,17 @@ async fn synthesize_rag(
 
     if search_res.hits.is_empty() {
         return Err("No matching documents in selected sources.".to_string());
+    }
+
+    if dose_only {
+        return Ok(RagResponse {
+            query,
+            answer: String::new(),
+            dose_only: true,
+            masked_doses: 0,
+            elapsed_ms: t0.elapsed().as_millis(),
+            hits: search_res.hits,
+        });
     }
 
     let mut ctx = String::new();
@@ -865,9 +881,13 @@ async fn synthesize_rag(
         .chat_rag(&query, &ctx, case_context.as_deref(), &gen_model, lang_name)
         .await?;
 
+    let (answer, masked_doses) = mask_doses(&answer);
+
     Ok(RagResponse {
         query,
         answer,
+        dose_only: false,
+        masked_doses,
         elapsed_ms: t0.elapsed().as_millis(),
         hits: search_res.hits,
     })
@@ -884,6 +904,15 @@ async fn chat_direct(
     if q_trimmed.is_empty() {
         return Err("Empty query.".to_string());
     }
+    if is_dose_query(q_trimmed) {
+        return Ok(DirectChatResponse {
+            query: q_trimmed.to_string(),
+            answer: String::new(),
+            dose_only: true,
+            masked_doses: 0,
+            elapsed_ms: 0,
+        });
+    }
     let gen_model = current_gen_model(&state.db);
     let eng = state.engine.status(&gen_model).await;
     if !eng.engine_running || !eng.active_gen_available {
@@ -895,9 +924,12 @@ async fn chat_direct(
         .engine
         .chat_direct(q_trimmed, case_context.as_deref(), &gen_model, lang_name)
         .await?;
+    let (answer, masked_doses) = mask_doses(&answer);
     Ok(DirectChatResponse {
         query: q_trimmed.to_string(),
         answer,
+        dose_only: false,
+        masked_doses,
         elapsed_ms: t0.elapsed().as_millis(),
     })
 }
@@ -949,9 +981,9 @@ pub fn run() {
             reset_models_dir,
             start_engine,
             install_engine,
+            install_nvidia_addon,
             pull_model,
             delete_model,
-            list_formularies,
             get_pack_details,
             install_pack,
             remove_pack,

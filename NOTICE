@@ -14,10 +14,12 @@ LikarDesk — Third-Party Licenses & Legal Notice
    direct clinical diagnosis or autonomous treatment decisions.
 
 3. Local Inference Engine (MIT License)
-   - Ollama (https://github.com/ollama/ollama), MIT License.
+   - Ollama (https://github.com/ollama/ollama), MIT License, full text in
+     desktop/engine/LICENSE.ollama. The optional NVIDIA package contains CUDA
+     libraries redistributed by Ollama under NVIDIA's own license terms.
 
 4. Open-Access Scientific Literature Metadata (`packs/*.json`)
    Metadata retrieved from Europe PMC (https://europepmc.org/).
    Full texts are downloaded directly by the user from Europe PMC / NCBI Open
    Access and remain subject to each article's individual Creative Commons
-   license (`CC-BY-4.0`, `CC-BY-NC-4.0`, or `CC-BY-NC-ND-4.0`).
+   license (CC BY, CC BY-NC or CC BY-NC-ND; see the `license` field of each entry).

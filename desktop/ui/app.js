@@ -9,8 +9,6 @@
   const state = {
     overview: null,
     documents: [],
-    formularies: [],
-    pharmSpecialty: "all",
     mode: "combined", // "combined" (default & best) | "search" | "chat"
     obStep: 1,
     selectedSources: new Set(),
@@ -144,15 +142,24 @@
     }
   }
 
+  // Fills <a data-link="…"> from links.js; the donation page exists in two languages
+  function applyLinks() {
+    const links = window.LIKARDESK_LINKS;
+    document.querySelectorAll("a[data-link]").forEach((a) => {
+      const key = a.dataset.link;
+      a.href = key === "donate" && i18n.getLang() === "uk" ? links.donateUk : links[key];
+    });
+  }
+
   async function applyLanguage(code, persist = true) {
     i18n.setLang(code);
+    applyLinks();
     $("ui-lang-select").value = i18n.getLang();
     $("ob-lang-select").value = i18n.getLang();
     i18n.applyI18nToDom();
     setWorkMode(state.mode);
     renderOverview();
     renderDocuments();
-    renderFormulary();
     updateCaseBadge();
     updateWizardStepUi();
     if (persist && invoke) {
@@ -351,6 +358,10 @@
     if (eng.engine_mode === "missing") {
       $("btn-install-engine").textContent = `${i18n.t("btn_install_engine")} (~${eng.engine_download_mb} MB)`;
     }
+
+    const offerNvidia = eng.nvidia_download_mb > 0 && eng.engine_mode === "embedded" && !ov.nvidia_installed;
+    $("btn-install-nvidia").hidden = !offerNvidia;
+    $("btn-install-nvidia").textContent = `${i18n.t("btn_install_nvidia")} (~${eng.nvidia_download_mb} MB)`;
 
     const hw = ov.hardware;
     $("hardware-box").innerHTML = `
@@ -576,9 +587,6 @@
     try {
       state.overview = await invoke("get_overview");
       state.documents = await invoke("list_documents");
-      if (!state.formularies.length) {
-        state.formularies = await invoke("list_formularies").catch(() => []);
-      }
       if (checkOnboarding) {
         const savedLang = state.overview.ui_lang;
         const initialLang = savedLang || i18n.detectSystemLang(state.overview.system_langs);
@@ -589,7 +597,6 @@
       }
       renderOverview();
       renderDocuments();
-      renderFormulary();
 
       if (checkOnboarding && (!state.overview.hai_def_accepted || !state.overview.onboarding_completed)) {
         openOnboarding(state.overview.hai_def_accepted ? 2 : 1);
@@ -794,6 +801,14 @@
     });
   }
 
+  // Doses the model wrote on its own arrive as markers: send the reader to the quotes
+  function showAnswer(res) {
+    if (res.dose_only) $("rag-card-title").textContent = i18n.t("seg_quotes");
+    $("rag-output").textContent = res.dose_only
+      ? i18n.t("dose_note")
+      : res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`);
+  }
+
   async function handleSubmitQuery(e) {
     if (e) e.preventDefault();
     clearBanner();
@@ -889,7 +904,7 @@
           caseContext,
           lang: i18n.getLang(),
         });
-        $("rag-output").textContent = res.answer;
+        showAnswer(res);
         $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · ${res.hits.length} sources${caseContext ? " + case (RAM)" : ""}`;
         $("search-meta").textContent = i18n.t("found_meta", { n: res.hits.length, ms: res.elapsed_ms });
         renderHits(res.hits);
@@ -903,7 +918,31 @@
           caseContext,
           lang: i18n.getLang(),
         });
-        $("rag-output").textContent = res.answer;
+        showAnswer(res);
+        if (res.dose_only) {
+          if (hasEmbed && hasDocs) {
+            const found = await invoke("search_library", {
+              query,
+              prefixKey: $("filter-prefix").value,
+              mrlDim: Number($("filter-mrl").value),
+              topK: 8,
+              selectedSources,
+              caseContext,
+            });
+            state.hasCitations = true;
+            $("citations-card").hidden = false;
+            $("search-meta").textContent = i18n.t("found_meta", { n: found.hits.length, ms: found.elapsed_ms });
+            renderHits(found.hits);
+          } else {
+            const target = hasEmbed ? "library" : "system";
+            showQueryGuard(
+              i18n.t(hasEmbed ? "tab_library" : "guard_missing_title"),
+              i18n.t(hasEmbed ? "guard_no_docs" : "guard_missing_search"),
+              [{ label: i18n.t(hasEmbed ? "btn_go_library" : "btn_go_models"), primary: true, onClick: () => switchTab(target) }],
+            );
+          }
+          return;
+        }
         $("rag-meta").textContent = `${(res.elapsed_ms / 1000).toFixed(1)} s · MedGemma 2${caseContext ? " + case (RAM)" : ""}`;
       }
     } catch (err) {
@@ -914,173 +953,6 @@
     } finally {
       btn.disabled = false;
     }
-  }
-
-  function fmtDose(n) {
-    if (n < 1) return Number(n.toFixed(2)).toString();
-    if (n < 10) return Number(n.toFixed(1)).toString();
-    return Math.round(n * 10) / 10 % 1 === 0 ? String(Math.round(n)) : n.toFixed(1);
-  }
-
-  function updateBreakthroughHelper() {
-    const daily = Number($("bt-daily-mg")?.value || 0);
-    if (!daily || daily <= 0) return;
-    const low = fmtDose(daily / 10);
-    const high = fmtDose(daily / 6);
-    $("bt-result-val").textContent = `${low} – ${high} mg`;
-    $("bt-summary-pill").textContent = `${daily} mg/24h → ${low}–${high} mg`;
-  }
-
-  function renderFormulary() {
-    const grid = $("pharm-cards-grid");
-    const chipsBar = $("pharm-specialty-chips");
-    if (!grid || !chipsBar) return;
-
-    const weight = Math.max(0.5, Number($("pharm-weight")?.value || 16));
-    const height = Number($("pharm-height")?.value || 0);
-    const bsa = height > 0 ? Math.sqrt((weight * height) / 3600) : null;
-    $("pharm-bsa-out").textContent = bsa ? `${bsa.toFixed(2)} m²` : "—";
-
-    const isUk = i18n.getLang() === "uk";
-
-    // Render specialty filter chips
-    chipsBar.innerHTML = "";
-    const allChip = document.createElement("button");
-    allChip.type = "button";
-    allChip.className = "source-chip";
-    allChip.setAttribute("aria-pressed", String(state.pharmSpecialty === "all"));
-    allChip.textContent = state.pharmSpecialty === "all" ? "✓ All" : "All";
-    allChip.addEventListener("click", () => {
-      state.pharmSpecialty = "all";
-      renderFormulary();
-    });
-    chipsBar.appendChild(allChip);
-
-    state.formularies.forEach((f) => {
-      const active = state.pharmSpecialty === f.formulary_id;
-      const label = isUk ? (f.specialty_uk || f.specialty_en) : (f.specialty_en || f.specialty_uk);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "source-chip";
-      btn.setAttribute("aria-pressed", String(active));
-      btn.textContent = `${active ? "✓ " : ""}${label} (${(f.drugs || []).length})`;
-      btn.addEventListener("click", () => {
-        state.pharmSpecialty = f.formulary_id;
-        renderFormulary();
-      });
-      chipsBar.appendChild(btn);
-    });
-
-    // Collect & filter drugs
-    const q = ($("pharm-search")?.value || "").trim().toLowerCase();
-    const matching = [];
-    state.formularies.forEach((f) => {
-      if (state.pharmSpecialty !== "all" && f.formulary_id !== state.pharmSpecialty) return;
-      const specLabel = isUk ? (f.specialty_uk || f.specialty_en) : (f.specialty_en || f.specialty_uk);
-      (f.drugs || []).forEach((d) => {
-        const hay = [
-          d.inn, d.name_uk, d.drug_class, d.mechanism,
-          ...(d.indications || []), ...(d.routes || []), d.source, specLabel,
-        ].join(" ").toLowerCase();
-        if (!q || hay.includes(q)) {
-          matching.push({ drug: d, specLabel, links: f.official_links || [] });
-        }
-      });
-    });
-
-    grid.innerHTML = "";
-    if (!matching.length) {
-      grid.innerHTML = '<div class="empty-state">No matching drugs found in loaded formularies. Try another INN or symptom, or upload your own formulary PDF in Library.</div>';
-      return;
-    }
-
-    matching.forEach(({ drug, specLabel }) => {
-      const card = document.createElement("article");
-      card.className = "drug-card";
-
-      const regimesHtml = (drug.regimens || []).map((r) => {
-        let calcLine = "";
-        let formulaLine = "";
-        let capped = false;
-
-        if (r.basis === "per_m2_dose") {
-          if (bsa) {
-            let lo = bsa * r.min;
-            let hi = bsa * r.max;
-            if (r.max_single && hi > r.max_single) { hi = r.max_single; capped = true; }
-            if (r.max_single && lo > r.max_single) { lo = r.max_single; capped = true; }
-            calcLine = lo === hi ? `${fmtDose(lo)} ${r.unit}` : `${fmtDose(lo)} – ${fmtDose(hi)} ${r.unit}`;
-            formulaLine = `${bsa.toFixed(2)} m² × ${r.min}${r.min !== r.max ? `–${r.max}` : ""} ${r.unit}/m²`;
-          } else {
-            calcLine = `${r.min}–${r.max} ${r.unit}/m² (enter height for BSA)`;
-          }
-        } else {
-          let lo = weight * r.min;
-          let hi = weight * r.max;
-          const cap = r.basis === "per_kg_day" ? (r.max_daily_abs || r.max_single) : r.max_single;
-          if (cap && hi > cap) { hi = cap; capped = true; }
-          if (cap && lo > cap) { lo = cap; capped = true; }
-          calcLine = lo === hi ? `${fmtDose(lo)} ${r.unit}` : `${fmtDose(lo)} – ${fmtDose(hi)} ${r.unit}`;
-          const unitPerKg = r.basis === "per_kg_hour" ? `${r.unit.replace("/h", "")}/kg/h`
-            : r.basis === "per_kg_day" ? `${r.unit.replace("/day", "")}/kg/day`
-            : `${r.unit}/kg`;
-          formulaLine = `${weight} kg × ${r.min}${r.min !== r.max ? `–${r.max}` : ""} ${unitPerKg}`;
-        }
-
-        const capBadge = capped
-          ? `<span class="pill pill-warn">CAPPED AT MAX (${r.max_single || r.max_daily_abs} ${r.unit})</span>`
-          : (r.max_single ? `<span class="muted-small">Max single: ${r.max_single} ${r.unit}</span>` : "");
-
-        return `
-          <div class="drug-regimen">
-            <div class="hit-head" style="margin-bottom:2px;">
-              <strong>${escapeHtml(r.label)}</strong>
-              ${capBadge}
-            </div>
-            <div class="drug-calc-val">${escapeHtml(calcLine)}</div>
-            <div class="muted-small">${escapeHtml(formulaLine)} · ${escapeHtml(r.interval)}</div>
-            ${r.note ? `<div class="muted-small" style="margin-top:4px;">${escapeHtml(r.note)}</div>` : ""}
-          </div>
-        `;
-      }).join("");
-
-      const warnHtml = (drug.warnings || [])
-        .map((w) => `<li>${escapeHtml(w)}</li>`)
-        .join("");
-
-      const routesHtml = (drug.routes || [])
-        .map((rt) => `<span class="pill pill-muted">${escapeHtml(rt)}</span>`)
-        .join("");
-
-      card.innerHTML = `
-        <div class="drug-head">
-          <div>
-            <h3>${escapeHtml(drug.inn)}${drug.name_uk ? ` <span class="muted-small">(${escapeHtml(drug.name_uk)})</span>` : ""}</h3>
-            <div class="muted-small">${escapeHtml(drug.drug_class)}</div>
-          </div>
-          <span class="pill pill-accent">${escapeHtml(specLabel)}</span>
-        </div>
-        <div class="hit-badges">${routesHtml}</div>
-        <div class="muted-small"><strong>Action:</strong> ${escapeHtml(drug.mechanism)}</div>
-        <div class="muted-small"><strong>Indications:</strong> ${escapeHtml((drug.indications || []).join(" · "))}</div>
-        ${regimesHtml}
-        ${warnHtml ? `<ul class="drug-warnings">${warnHtml}</ul>` : ""}
-        <div class="drug-footer">
-          <span class="muted-small">Source: ${escapeHtml(drug.source)}</span>
-          <button type="button" class="btn btn-secondary btn-sm btn-drug-search" data-drug="${escapeHtml(drug.inn)}">${escapeHtml(i18n.t("btn_search_drug_in_lib"))}</button>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-
-    grid.querySelectorAll(".btn-drug-search").forEach((b) => {
-      b.addEventListener("click", () => {
-        $("search-input").value = `${b.dataset.drug} dosing indications warnings`;
-        switchTab("search");
-        autosizeQuery();
-        $("search-input").focus();
-      });
-    });
   }
 
   // Deterministic Pediatric Palliative Nutrition Calculator
@@ -1183,10 +1055,11 @@
     setupDialogLightDismiss();
     populateLanguageSelectors();
     i18n.applyI18nToDom();
+    applyLinks();
 
-    // Open external https:// links via system browser
+    // Open external links via the system browser / mail app
     document.addEventListener("click", (e) => {
-      const a = e.target.closest?.('a[href^="http"]');
+      const a = e.target.closest?.('a[href^="http"], a[href^="mailto:"]');
       if (a && openerPlugin?.openUrl) {
         e.preventDefault();
         openerPlugin.openUrl(a.href).catch(() => {});
@@ -1369,22 +1242,24 @@
       }
     });
 
-    $("btn-install-engine").addEventListener("click", async () => {
-      clearBanner();
-      const btn = $("btn-install-engine");
-      btn.disabled = true;
-      $("model-pull-box").hidden = false;
-      $("model-pull-title").textContent = "Installing Portable AI Engine…";
-      try {
-        await invoke("install_engine");
-        await refreshAll();
-        showBanner("Portable local AI engine installed and running!", "ok");
-      } catch (err) {
-        showBanner(String(err), "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
+    for (const [id, command] of [["btn-install-engine", "install_engine"], ["btn-install-nvidia", "install_nvidia_addon"]]) {
+      $(id).addEventListener("click", async () => {
+        clearBanner();
+        const btn = $(id);
+        btn.disabled = true;
+        $("model-pull-box").hidden = false;
+        $("model-pull-title").textContent = "Installing Portable AI Engine…";
+        try {
+          await invoke(command);
+          await refreshAll();
+          showBanner("Portable local AI engine installed and running!", "ok");
+        } catch (err) {
+          showBanner(String(err), "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
 
     $("btn-choose-models-dir").addEventListener("click", async () => {
       if (!dialogPlugin?.open || !invoke) return;
@@ -1533,28 +1408,7 @@
       await listen("tauri://drag-leave", () => $("dropzone").classList.remove("drag-over"));
     }
 
-    // Subtabs inside Tab 3 (Pharmacotherapy vs Nutrition Calculator)
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.subtab;
-        document.querySelectorAll(".subtab-btn").forEach((b) => {
-          const active = b.dataset.subtab === target;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", String(active));
-        });
-        $("subpanel-formulary").hidden = target !== "formulary";
-        $("subpanel-calc").hidden = target !== "calc";
-      });
-    });
-
-    $("pharm-search").addEventListener("input", renderFormulary);
-    $("pharm-weight").addEventListener("input", renderFormulary);
-    $("pharm-height").addEventListener("input", renderFormulary);
-    $("bt-daily-mg").addEventListener("input", updateBreakthroughHelper);
-    $("btn-pharm-add-pdf").addEventListener("click", () => switchTab("library"));
-
     setWorkMode("combined");
-    updateBreakthroughHelper();
     runNutritionCalc();
     updateCaseBadge();
     await refreshAll(true);
