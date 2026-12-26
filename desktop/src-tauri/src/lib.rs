@@ -229,6 +229,7 @@ fn current_custom_models_dir(db: &LibraryDb) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn parse_apple_languages(raw: &str) -> Vec<String> {
     let mut out = Vec::new();
     for line in raw.lines() {
@@ -245,7 +246,7 @@ fn parse_apple_languages(raw: &str) -> Vec<String> {
 }
 
 fn detect_system_langs() -> Vec<String> {
-    let mut langs = Vec::new();
+    let mut langs: Vec<String> = Vec::new();
 
     #[cfg(target_os = "macos")]
     {
