@@ -3,7 +3,7 @@
 //! The previous answer only helps to understand the follow-up: it never reaches the prompt
 //! that writes the next answer, so a mistake in it cannot be carried on.
 
-use crate::dose_guard::is_dose_query;
+use crate::dose_guard::{dose_values, is_dose_query};
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -61,14 +61,23 @@ pub fn prompt(turns: &[Turn], followup: &str) -> String {
     out
 }
 
-/// Compares the beginnings of words: their endings change with the case.
-fn names(question: &str, subject: &str) -> bool {
-    let question = question.to_lowercase();
-    subject
-        .to_lowercase()
+/// The beginnings of the words: their endings change with the case.
+fn stems(text: &str) -> Vec<String> {
+    text.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| w.chars().count() > 1)
-        .any(|w| question.contains(&w.chars().take(5).collect::<String>()))
+        .map(|w| w.chars().take(5).collect())
+        .collect()
+}
+
+fn same_words(a: &str, b: &str) -> bool {
+    let words = |s: &str| s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect::<Vec<_>>();
+    words(a) == words(b)
+}
+
+fn names(text: &str, subject: &str) -> bool {
+    let text = text.to_lowercase();
+    stems(subject).iter().any(|w| text.contains(w))
 }
 
 fn numbers(text: &str) -> HashSet<String> {
@@ -79,25 +88,53 @@ fn numbers(text: &str) -> HashSet<String> {
         .collect()
 }
 
-/// The complete question from the model's reply. A reply that is broken, does not name
-/// its subject, invents a number or loses the word "dose" is dropped: the previous question and
-/// the follow-up are joined instead.
-pub fn complete(reply: &str, turns: &[Turn], followup: &str) -> String {
-    #[derive(Deserialize)]
-    struct Reply {
-        subject: String,
-        question: String,
+/// Everything the physician asked, without the AI answers.
+fn physician_text(turns: &[Turn], followup: &str) -> String {
+    recent(turns).iter().map(|t| t.question.as_str()).chain([followup]).collect::<Vec<_>>().join("\n")
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Reply {
+    subject: String,
+    patients: String,
+    aspect: String,
+    question: String,
+}
+
+/// Must the complete question be about a dose? Yes, if the follow-up asks for one. After a
+/// question about a dose also yes, until the physician's own words name another aspect:
+/// "and for newborns?" does not, "and side effects?" does, and so does a question that is
+/// already complete: "What is gout?".
+fn must_ask_for_dose(reply: &Reply, turns: &[Turn], followup: &str) -> bool {
+    if is_dose_query(followup) {
+        return true;
     }
+    let already_complete = same_words(&reply.question, followup) && !names(&reply.patients, &reply.subject);
+    let followup = followup.to_lowercase();
+    let aspect = stems(&reply.aspect);
+    let new_aspect = !aspect.is_empty()
+        && aspect.iter().all(|w| followup.contains(w))
+        && !names(&reply.patients, &reply.aspect)
+        && !names(&reply.subject, &reply.aspect);
+    turns.last().is_some_and(|t| is_dose_query(&t.question)) && !new_aspect && !already_complete
+}
+
+/// The complete question from the model's reply. A reply that is broken, does not name its
+/// subject, loses the word "dose" or has a number or a dose that the physician did not write
+/// is dropped: the previous question and the follow-up are joined instead.
+pub fn complete(reply: &str, turns: &[Turn], followup: &str) -> String {
     let followup = followup.trim();
-    let (subject, question) = serde_json::from_str::<Reply>(reply)
-        .map(|r| (r.subject, r.question.split_whitespace().collect::<Vec<_>>().join(" ")))
-        .unwrap_or_default();
+    let reply: Reply = serde_json::from_str(reply).unwrap_or_default();
+    let question = reply.question.split_whitespace().collect::<Vec<_>>().join(" ");
+    let physician = physician_text(turns, followup);
 
     let usable = !question.is_empty()
-        && names(&question, &subject)
+        && names(&question, &reply.subject)
         && question.chars().count() <= MAX_QUESTION_CHARS.max(followup.chars().count())
-        && numbers(&question).is_subset(&numbers(&prompt(turns, followup)))
-        && (is_dose_query(&question) || !is_dose_query(followup));
+        && numbers(&question).is_subset(&numbers(&physician))
+        && dose_values(&question).is_subset(&dose_values(&physician))
+        && (is_dose_query(&question) || !must_ask_for_dose(&reply, turns, followup));
     if usable {
         return question;
     }
@@ -121,7 +158,7 @@ mod tests {
 
     #[test]
     fn uses_the_complete_question() {
-        let turns = [turn("Які критерії ДКА?", "Глюкоза >11,1 ммоль/л")];
+        let turns = [turn("Які критерії ДКА при глюкозі 11,1 ммоль/л?", "Кетони ≥3 ммоль/л")];
         for q in ["Які критерії ДКА у дітей?", "Чому поріг глюкози при ДКА 11.1 ммоль/л?"] {
             assert_eq!(complete(&reply("діабетичний кетоацидоз (ДКА)", q), &turns, "а у дітей?"), q);
         }
@@ -142,6 +179,45 @@ mod tests {
             assert_eq!(q, format!("Лікування отиту амоксициліном {followup}"));
             assert_eq!(is_dose_query(&q), is_dose_query(followup));
         }
+    }
+
+    fn slots(subject: &str, patients: &str, aspect: &str, question: &str) -> String {
+        serde_json::json!({ "subject": subject, "patients": patients, "aspect": aspect, "question": question }).to_string()
+    }
+
+    #[test]
+    fn a_dose_question_stays_one_until_the_physician_changes_the_aspect() {
+        let turns = [turn("What is the dose of amoxicillin in children?", "")];
+        for (patients, aspect, question) in [
+            ("newborns", "dose", "Amoxicillin for newborns"),
+            ("newborns", "treatment", "Amoxicillin treatment for newborns"),
+            ("newborns", "newborns", "Amoxicillin for newborns"),
+            ("newborns", "use in newborns", "Amoxicillin for newborns"),
+            ("newborns", "", "Amoxicillin for newborns"),
+        ] {
+            let q = complete(&slots("amoxicillin", patients, aspect, question), &turns, "and for newborns?");
+            assert_eq!(q, "What is the dose of amoxicillin in children? and for newborns?", "aspect {aspect:?}");
+            assert!(is_dose_query(&q));
+        }
+        let q = "What are the side effects of amoxicillin in children?";
+        assert_eq!(complete(&slots("amoxicillin", "children", "side effects", q), &turns, "and side effects?"), q);
+        let q = "What is gout?";
+        assert_eq!(complete(&slots("gout", "", "definition", q), &turns, q), q);
+        // Repeating a follow-up that is not complete does not count.
+        for subject in ["amoxicillin", "newborns"] {
+            let q = complete(&slots(subject, "newborns", "treatment", "And for newborns?"), &turns, "and for newborns?");
+            assert!(is_dose_query(&q), "subject {subject}");
+        }
+    }
+
+    #[test]
+    fn numbers_and_doses_come_only_from_the_physician() {
+        let turns = [turn("Treatment of otitis for 5 days", "Amoxicillin 80 mg/kg [1].")];
+        for bad in ["Is 80 mg/kg right for otitis?", "Otitis: why 80?", "Is 5 mg right for otitis?"] {
+            assert_eq!(complete(&reply("otitis", bad), &turns, "is that right?"), "Treatment of otitis for 5 days is that right?");
+        }
+        let q = "Is 0.5 mg right for otitis for 5 days?";
+        assert_eq!(complete(&reply("otitis", q), &turns, "is 0,5mg right?"), q);
     }
 
     #[test]

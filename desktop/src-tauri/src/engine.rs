@@ -1025,6 +1025,13 @@ mod tests {
             (vec!["Diagnostik der akuten myeloischen Leukämie"], "", "und die Prognose?", vec!["prognose", "leukämie"], vec!["diagnos"], false),
             (vec!["What are the diagnostic criteria for DKA?"], "Three criteria are required [5].", "what is the target LDL in type 2 diabetes?", vec!["ldl", "type 2"], vec!["dka", "ketoacid"], false),
             (vec!["糖尿病酮症酸中毒的诊断标准是什么？"], "", "儿童呢？", vec!["酮症酸中毒", "儿童"], vec![], false),
+            // After a dose question
+            (vec!["Яка доза амоксициліну для дитини?"], "", "а побічні ефекти?", vec!["побічн", "амоксицилін"], vec!["доз"], false),
+            (vec!["What is the dose of amoxicillin in children?"], "", "and in renal failure?", vec!["dose", "amoxicillin", "renal"], vec![], true),
+            (vec!["What is the dose of amoxicillin in children?"], "", "contraindications?", vec!["contraindications", "amoxicillin"], vec!["dose"], false),
+            (vec!["Яка доза амоксициліну для дитини?"], "", "Які критерії діагностики подагри?", vec!["критері", "подагр"], vec!["доз"], false),
+            (vec!["Яка доза амоксициліну для дитини?"], "", "Що таке подагра?", vec!["подагр"], vec!["амоксицилін"], false),
+            (vec!["Лікування гострого середнього отиту у дітей"], "Амоксицилін 80 мг/кг/добу 10 днів [1].", "а чому так довго?", vec!["довго", "лікуван"], vec!["80", "10"], false),
         ];
         for (questions, answer, followup, expected, unexpected, dose) in cases {
             let last = questions.len() - 1;

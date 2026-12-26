@@ -3,6 +3,7 @@
 //! any dose the model writes on its own is masked before it reaches the screen.
 
 use regex::{Captures, Regex};
+use std::collections::HashSet;
 use std::sync::OnceLock;
 
 /// Placeholder the UI replaces with a translated "see the quotes" note.
@@ -67,23 +68,42 @@ pub fn mask_doses(text: &str) -> (String, usize) {
     let mut count = 0;
     let out = dose_value().replace_all(text, |c: &Captures| {
         let whole = &c[0];
-        let after = text[c.get(0).unwrap().end()..].chars().next();
-        // "5 garçons": the unit must be a whole word (scripts without spaces are exempt).
-        let unit_is_latin_or_cyrillic = c["unit"]
-            .chars()
-            .last()
-            .map(|ch| ch.is_ascii_alphabetic() || ('а'..='я').contains(&ch.to_lowercase().next().unwrap_or(ch)))
-            .unwrap_or(false);
-        let glued = c["rest"].is_empty()
-            && unit_is_latin_or_cyrillic
-            && after.map(|ch| ch.is_alphabetic()).unwrap_or(false);
-        if glued || is_concentration(&c["rest"]) {
+        if !is_dose(text, c) {
             return whole.to_string();
         }
         count += 1;
         mark_with_emphasis(&text[..c.get(0).unwrap().start()], whole)
     });
     (out.into_owned(), count)
+}
+
+/// The doses written in the text, value and unit together, in one spelling: "0,5 mg" is "0.5mg".
+pub fn dose_values(text: &str) -> HashSet<String> {
+    dose_value()
+        .captures_iter(text)
+        .filter(|c| is_dose(text, c))
+        .map(|c| {
+            c[0].to_lowercase()
+                .chars()
+                .filter(|ch| !ch.is_whitespace() && !is_emphasis(*ch))
+                .map(|ch| if ch == ',' { '.' } else { ch })
+                .collect()
+        })
+        .collect()
+}
+
+fn is_dose(text: &str, c: &Captures) -> bool {
+    let after = text[c.get(0).unwrap().end()..].chars().next();
+    // "5 garçons": the unit must be a whole word (scripts without spaces are exempt).
+    let unit_is_latin_or_cyrillic = c["unit"]
+        .chars()
+        .last()
+        .map(|ch| ch.is_ascii_alphabetic() || ('а'..='я').contains(&ch.to_lowercase().next().unwrap_or(ch)))
+        .unwrap_or(false);
+    let glued = c["rest"].is_empty()
+        && unit_is_latin_or_cyrillic
+        && after.map(|ch| ch.is_alphabetic()).unwrap_or(false);
+    !glued && !is_concentration(&c["rest"])
 }
 
 /// Does the question ask for a dose? Errs on the side of "yes": the cost of a false
