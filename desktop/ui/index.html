@@ -609,10 +609,12 @@
   <dialog id="dialog-reader" aria-labelledby="reader-title" closedby="any">
     <div class="reader-header">
       <h1 id="reader-title" data-i18n="reader_title">Document Reader</h1>
-      <form method="dialog">
+      <form method="dialog" class="reader-actions">
+        <button type="button" id="btn-save-doc" class="btn btn-secondary" data-i18n="btn_save_doc">Save…</button>
         <button type="submit" class="btn btn-secondary" autofocus data-i18n="btn_close">Close</button>
       </form>
     </div>
+    <p id="reader-status" class="muted-small reader-status" role="status"></p>
     <div id="reader-body" class="reader-body"></div>
   </dialog>
 

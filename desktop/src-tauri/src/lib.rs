@@ -2,6 +2,7 @@ mod db;
 mod dose_guard;
 mod engine;
 mod engine_package;
+mod export;
 mod hardware;
 mod ingest_pdf;
 mod ingest_pmc;
@@ -763,6 +764,29 @@ async fn get_document(state: State<'_, AppState>, doc_id: String) -> Result<DocD
     state.db.get_document(&doc_id)
 }
 
+/// Asks where to save the document. Returns the path, or nothing if the user cancelled.
+#[tauri::command]
+async fn save_document(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    doc_id: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let doc = state.db.get_document(&doc_id)?;
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_file_name(export::file_name(&doc.summary))
+        .add_filter("HTML", &["html"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let path = target.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, export::document_page(&doc)).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(Some(path.display().to_string()))
+}
+
 #[tauri::command]
 async fn delete_document(state: State<'_, AppState>, doc_id: String) -> Result<LibraryStats, String> {
     state.db.delete_document(&doc_id)?;
@@ -1006,6 +1030,7 @@ pub fn run() {
             import_local_files,
             list_documents,
             get_document,
+            save_document,
             delete_document,
             extract_case_file,
             search_library,

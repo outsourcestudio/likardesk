@@ -644,6 +644,10 @@ textarea {
   background: var(--surface2);
 }
 
+.hit-card { scroll-margin-top: 16px; }
+.hit-card:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cite { color: var(--accent); font-weight: 600; padding: 2px; }
+
 .hit-head {
   display: flex;
   flex-wrap: wrap;
@@ -993,6 +997,10 @@ dialog h1 { margin: 0 0 10px; font-size: 1.24rem; }
   border-bottom: 1px solid var(--border);
   margin-bottom: 14px;
 }
+
+.reader-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reader-status { margin: 0 0 10px; overflow-wrap: anywhere; }
+.reader-status:empty { display: none; }
 
 .reader-body {
   overflow-y: auto;

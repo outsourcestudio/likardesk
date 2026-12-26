@@ -9,22 +9,45 @@ use std::sync::OnceLock;
 pub const DOSE_MARK: &str = "⟦dose⟧";
 
 /// Milligrams, micrograms, grams, millilitres and units in the scripts of the UI languages.
-const UNITS: &str = r"(?:mg|mcg|µg|μg|ug|ng|g|ml|cc|mmol|mEq|IU|UI|IE|units?|unités?|unidades|unità|einheiten|мг|мкг|мл|ммоль|МО|МЕ|ОД|ЕД|毫克|微克|毫升|单位|ミリグラム|マイクログラム|ミリリットル|単位|มก\.?|มคก\.?|มล\.?|มิลลิกรัม|ไมโครกรัม|मिग्रा|मि\.ग्रा\.?|एमजी|मिलीग्राम|मिली|ملغم|ملغ|مجم|ملجم|مكغ|مل|وحدة|밀리그램|마이크로그램|מ״ג|מ\x22ג|מג|מק״ג|מק\x22ג|מ״ל|מ\x22ל)";
+const UNITS: &str = r"(?:mg|mcg|[µμ]\s?g|ug|ng|g|ml|cc|mmol|mEq|IU|UI|IE|units?|unités?|unidades|unità|einheiten|мг|мкг|мл|ммоль|МО|МЕ|ОД|ЕД|毫克|微克|毫升|单位|ミリグラム|マイクログラム|ミリリットル|単位|มก\.?|มคก\.?|มล\.?|มิลลิกรัม|ไมโครกรัม|मिग्रा|मि\.ग्रा\.?|एमजी|मिलीग्राम|मिली|ملغم|ملغ|مجم|ملجم|مكغ|مل|وحدة|밀리그램|마이크로그램|מ״ג|מ\x22ג|מג|מק״ג|מק\x22ג|מ״ל|מ\x22ל)";
 
 fn dose_value() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         let num = r"\d+(?:[.,\s]\d+)*";
+        // Spaces and Markdown emphasis: the reader sees "**5** mg" as "5 mg". A marker after
+        // a line break is a list bullet, not emphasis.
+        let gap = r"(?:[^\S\n]*[*_`]+)*\s*";
         Regex::new(&format!(
-            r"(?i){num}(?:\s*(?:-|–|—|~|to|до|a|à|bis)\s*{num})?\s*(?P<unit>{UNITS}|г\s*/\s*(?:кг|сут|доб|день|м)|г\s+(?:на|кожн|кажд|раз))(?P<rest>(?:\s*[/·⋅]\s*[\p{{L}}\d²]+|\s*{UNITS}?\s*kg\s*[-−^⁻]+\s*1)*)"
+            r"(?i){num}(?:{gap}(?:-|–|—|~|to|до|a|à|bis){gap}{num})?{gap}(?P<unit>{UNITS}|г\s*/\s*(?:кг|сут|доб|день|м)|г\s+(?:на|кожн|кажд|раз))(?P<rest>(?:{gap}[/·⋅]{gap}[\p{{L}}\d²]+|\s*{UNITS}?\s*kg\s*[-−^⁻]+\s*1)*)"
         ))
         .expect("dose value pattern")
     })
 }
 
+fn is_emphasis(c: char) -> bool {
+    matches!(c, '*' | '_' | '`')
+}
+
+/// Keeps emphasis balanced when a masked dose had one of the two markers inside it:
+/// "**5** mg" becomes "**⟦dose⟧**".
+fn mark_with_emphasis(before: &str, dose: &str) -> String {
+    let markers: Vec<&str> = dose.split(|c| !is_emphasis(c)).filter(|m| !m.is_empty()).collect();
+    if markers.len() % 2 == 0 {
+        return DOSE_MARK.to_string();
+    }
+    let marker = markers[0];
+    let line = before.rsplit('\n').next().unwrap_or("");
+    if line.matches(marker).count() % 2 == 1 {
+        format!("{DOSE_MARK}{marker}")
+    } else {
+        format!("{marker}{DOSE_MARK}")
+    }
+}
+
 /// Lab results such as "10 mg/dL" or "5 mmol/L" are not doses.
 fn is_concentration(rest: &str) -> bool {
-    let r: String = rest.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+    let r: String = rest.chars().filter(|c| !c.is_whitespace() && !is_emphasis(*c)).collect::<String>().to_lowercase();
     ["/dl", "/l", "/дл", "/л", "/mm", "/мм"].iter().any(|p| r.starts_with(p))
 }
 
@@ -47,7 +70,7 @@ pub fn mask_doses(text: &str) -> (String, usize) {
             return whole.to_string();
         }
         count += 1;
-        DOSE_MARK.to_string()
+        mark_with_emphasis(&text[..c.get(0).unwrap().start()], whole)
     });
     (out.into_owned(), count)
 }
@@ -144,6 +167,25 @@ mod tests {
             assert!(!out.chars().any(|c| c.is_ascii_digit()) || t.contains("6 годин") || t.contains("kg^"), "{t} -> {out}");
         }
         assert_eq!(mask_doses("Give 90 mg/kg/day now").0, format!("Give {DOSE_MARK} now"));
+    }
+
+    #[test]
+    fn emphasis_does_not_hide_a_dose() {
+        for (text, expected) in [
+            ("give **5** mg/kg daily", "give **⟦dose⟧** daily"),
+            ("give 5 **mg** daily", "give **⟦dose⟧** daily"),
+            ("give `5` mg daily", "give `⟦dose⟧` daily"),
+            ("give **5 mg/kg** daily", "give **⟦dose⟧** daily"),
+            ("give **5**–**10** mg daily", "give **⟦dose⟧** daily"),
+            ("по __10__ мг/кг", "по __⟦dose⟧__"),
+            ("give 5 *mg*/kg daily", "give ⟦dose⟧ daily"),
+            ("give 5 µ g daily", "give ⟦dose⟧ daily"),
+        ] {
+            assert_eq!(mask_doses(text), (expected.to_string(), 1), "{text}");
+        }
+        for text in ["глюкоза **200** mg/dL", "**3.0** ммоль/л", "рівень 200 **мг**/дл", "stage 5\n* G protein"] {
+            assert_eq!(mask_doses(text), (text.to_string(), 0));
+        }
     }
 
     #[test]

@@ -46,3 +46,20 @@ test("medical text with asterisks and underscores is left alone", () => {
 test("HTML from the model stays text", () => {
   assert.deepEqual(parse("<img src=x onerror=alert(1)>"), [{ tag: "p", children: ["<img src=x onerror=alert(1)>"] }]);
 });
+
+test("[n] becomes a link to quote n", () => {
+  const cites = (text, count) => {
+    const found = [];
+    const walk = (nodes) => nodes.forEach((n) => {
+      if (typeof n === "string") return;
+      if (n.cite) found.push(n.cite);
+      walk(n.children);
+    });
+    walk(parse(text, count));
+    return found;
+  };
+  assert.deepEqual(cites("a [5].\n* **b [2, 4]** and [1–3]", 6), [5, 2, 4, 1, 3]);
+  assert.deepEqual(cites("[7] [0] [2021] [Kawasaki 1] `[1]` pH 7", 6), []);
+  assert.deepEqual(cites("a [1]", 0), []);
+  assert.equal(html(parse("x [2, 9] y", 6)), "<p>x [<a>2</a>, 9] y</p>");
+});

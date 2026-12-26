@@ -24,9 +24,26 @@
     return out;
   }
 
+  // "[2, 4]" -> "[", {cite: 2}, ", ", {cite: 4}, "]". Only numbers that have a quote become links
+  function linkCitations(nodes, count) {
+    return nodes.flatMap((node) => {
+      if (typeof node !== "string") {
+        return [node.tag === "code" ? node : { ...node, children: linkCitations(node.children, count) }];
+      }
+      return node.split(/(\[\d{1,2}(?:\s*[,;–-]\s*\d{1,2})*\])/).flatMap((part, i) => {
+        if (i % 2 === 0) return part ? [part] : [];
+        return part.split(/(\d+)/).map((piece, j) => {
+          const n = Number(piece);
+          return j % 2 && n >= 1 && n <= count ? { tag: "a", cite: n, children: [piece] } : piece;
+        });
+      });
+    });
+  }
+
   const splitRow = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
 
-  function parse(source) {
+  /** citations: how many numbered quotes the text may refer to */
+  function parse(source, citations = 0) {
     const lines = String(source ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
     const blocks = [];
     let paragraph = null;
@@ -109,21 +126,26 @@
         blocks.push(paragraph);
       }
     }
-    return blocks;
+    return citations ? linkCitations(blocks, citations) : blocks;
   }
 
   function toDom(node) {
     if (typeof node === "string") return document.createTextNode(node);
     const el = document.createElement(node.tag);
     if (node.value !== undefined) el.value = node.value;
+    if (node.cite) {
+      el.href = `#hit-${node.cite}`;
+      el.className = "cite";
+      el.dataset.cite = node.cite;
+    }
     el.append(...node.children.map(toDom));
     return el;
   }
 
   const api = {
     parse,
-    render(container, source) {
-      container.replaceChildren(...parse(source).map(toDom));
+    render(container, source, citations) {
+      container.replaceChildren(...parse(source, citations).map(toDom));
     },
   };
   if (typeof module !== "undefined") module.exports = api; // for the tests

@@ -628,11 +628,26 @@
   async function openDocumentReader(docId) {
     try {
       const detail = await invoke("get_document", { docId });
+      state.readerDocId = docId;
+      $("reader-status").textContent = "";
       $("reader-title").textContent = detail.summary.short;
       $("reader-body").innerHTML = detail.full_html;
       $("dialog-reader").showModal();
     } catch (err) {
       showBanner(String(err), "error");
+    }
+  }
+
+  async function saveOpenDocument() {
+    const btn = $("btn-save-doc");
+    btn.disabled = true;
+    try {
+      const path = await invoke("save_document", { docId: state.readerDocId });
+      if (path) $("reader-status").textContent = i18n.t("doc_saved", { path });
+    } catch (err) {
+      $("reader-status").textContent = String(err);
+    } finally {
+      btn.disabled = false;
     }
   }
 
@@ -808,6 +823,8 @@
     hits.forEach((h, idx) => {
       const card = document.createElement("article");
       card.className = "hit-card";
+      card.id = `hit-${idx + 1}`;
+      card.tabIndex = -1; // [n] in the answer moves focus here
       const loc = h.page_num ? `p. ${h.page_num}` : h.section;
       card.innerHTML = `
         <div class="hit-head">
@@ -832,7 +849,23 @@
     $("off-topic-note").hidden = res.sources_answer !== false;
     if (res.dose_only) $("rag-card-title").textContent = i18n.t("seg_quotes");
     if (res.dose_only) $("rag-output").textContent = i18n.t("dose_note");
-    else window.LikarMarkdown.render($("rag-output"), res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`));
+    else {
+      const hits = res.hits || [];
+      window.LikarMarkdown.render($("rag-output"), res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`), hits.length);
+      $("rag-output").querySelectorAll(".cite").forEach((a) => { a.title = hits[a.dataset.cite - 1].short; });
+    }
+  }
+
+  // [5] in the answer: show the fifth quote
+  function goToCitation(e) {
+    const link = e.target.closest(".cite");
+    if (!link) return;
+    e.preventDefault();
+    const card = $(`hit-${link.dataset.cite}`);
+    if (!card) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    card.focus({ preventScroll: true });
   }
 
   async function handleSubmitQuery(e) {
@@ -1200,6 +1233,8 @@
       if (open) $("case-textarea").focus();
     });
     $("btn-new-query").addEventListener("click", startNewQuery);
+    $("rag-output").addEventListener("click", goToCitation);
+    $("btn-save-doc").addEventListener("click", saveOpenDocument);
     $("btn-sources-summary").addEventListener("click", () => {
       setSourcesOpen(!$("panel-search").classList.contains("sources-open"));
     });

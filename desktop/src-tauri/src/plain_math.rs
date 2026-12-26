@@ -50,15 +50,19 @@ fn convert(math: &str) -> String {
         Regex::new(r"\\(?:text|mathrm|mathbf|mathit|textbf|textit|operatorname)\s*\{([^{}]*)\}").unwrap()
     });
     let fraction = FRACTION.get_or_init(|| Regex::new(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}").unwrap());
-    let command = COMMAND.get_or_init(|| Regex::new(r"\\([A-Za-z]+)").unwrap());
+    let command = COMMAND.get_or_init(|| Regex::new(r"\\([A-Za-z]+)(\s*)").unwrap());
     let script = SCRIPT.get_or_init(|| Regex::new(r"([_^])\{([^{}]*)\}|_(\w)").unwrap());
     let space = SPACE.get_or_init(|| Regex::new(r"\\[,;:! ]|~").unwrap());
 
-    let s = wrapper.replace_all(math, "$1");
-    let s = fraction.replace_all(&s, "$1/$2");
-    let s = command.replace_all(&s, |c: &Captures| {
-        symbol(&c[1]).map(str::to_string).unwrap_or_else(|| c[0].to_string())
+    // Commands first: unwrapping `\mu\text{g}` first would glue them into `\mug`
+    let s = command.replace_all(math, |c: &Captures| match symbol(&c[1]) {
+        // The space only ends the command: `\mu g` is "µg". Around ≥ or × it is kept to read well
+        Some(letter) if letter.chars().any(char::is_alphabetic) => letter.to_string(),
+        Some(sign) => format!("{sign}{}", &c[2]),
+        None => c[0].to_string(),
     });
+    let s = wrapper.replace_all(&s, "$1");
+    let s = fraction.replace_all(&s, "$1/$2");
     let s = script.replace_all(&s, |c: &Captures| match c.get(1).map(|m| m.as_str()) {
         Some("^") if &c[2] == "°" => "°".to_string(),
         Some("^") => format!("^{}", &c[2]),
@@ -113,7 +117,7 @@ mod tests {
 
     #[test]
     fn a_dose_written_as_a_formula_is_still_masked() {
-        for s in [r"give $5 \text{ mg/kg}$ daily", r"give $5$ mg/kg daily", r"дайте $10\,\text{мг}$"] {
+        for s in [r"give $5 \text{ mg/kg}$ daily", r"give $5$ mg/kg daily", r"дайте $10\,\text{мг}$", r"$5\,\mu\text{g/kg}$", r"$5\ \mu g$", r"5 $\mu$g", r"$\mathbf{5}\ \mathrm{mg}$"] {
             let (masked, count) = mask_doses(&plain_math(s));
             assert_eq!(count, 1, "{masked}");
         }
