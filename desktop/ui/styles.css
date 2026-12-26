@@ -459,14 +459,33 @@ summary:focus-visible,
 .has-results #search-filters-row { margin-top: 10px; }
 .has-results #mode-desc { display: none; }
 
-.sources-summary {
-  display: none;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.results-bar { display: none; }
+.has-results .results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
 }
-.sources-summary::after { content: " ▾"; }
-.has-results .sources-summary { display: inline-block; }
+.sources-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.sources-current[hidden] { display: none; }
+.sources-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.sources-summary-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sources-change { flex: none; color: var(--accent); }
+.sources-change::after { content: " ▾"; }
+.sources-open .sources-change::after { content: " ▴"; }
+.new-query { margin-inline-start: auto; }
 .has-results #sources-panel { display: none; }
 .has-results.sources-open #sources-panel { display: block; margin-top: 8px; }
 

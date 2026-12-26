@@ -126,10 +126,19 @@
               </div>
             </div>
 
-            <div id="search-filters-row">
-              <!-- Compact one-line view of the selection, shown once there are results -->
-              <button type="button" id="btn-sources-summary" class="btn btn-ghost btn-sm sources-summary" aria-expanded="false" aria-controls="sources-panel"></button>
+            <!-- Shown once there are results: where the answer came from, and a way to start over -->
+            <div class="results-bar">
+              <div id="sources-current" class="sources-current">
+                <span id="sources-in" class="muted-small" data-i18n="sources_in">Search in:</span>
+                <button type="button" id="btn-sources-summary" class="btn btn-ghost btn-sm sources-summary" aria-expanded="false" aria-controls="sources-panel" aria-describedby="sources-in">
+                  <span id="sources-summary-text" class="sources-summary-text"></span>
+                  <span class="sources-change" data-i18n="btn_change">Change</span>
+                </button>
+              </div>
+              <button type="button" id="btn-new-query" class="btn btn-secondary btn-sm new-query"><span aria-hidden="true">+</span> <span data-i18n="btn_new_query">New question</span></button>
+            </div>
 
+            <div id="search-filters-row">
               <div id="sources-panel">
                 <div class="sources-head">
                   <span id="sources-label" class="muted-small" data-i18n="sources_hint">Search in · select one or more</span>

@@ -81,6 +81,7 @@
     $("btn-run-query").textContent = i18n.t(mode === "search" ? "btn_find" : "btn_ask");
     $("mode-desc").textContent = i18n.t(`seg_${{ combined: "answer", search: "quotes", chat: "chat" }[mode]}_desc`);
     $("search-filters-row").hidden = isChat;
+    $("sources-current").hidden = isChat;
     $("citations-card").hidden = isChat || !state.hasCitations;
     $("query-guard-card").hidden = true;
   }
@@ -109,6 +110,23 @@
     setSourcesOpen(false);
     setCaseOpen(false);
     autosizeQuery();
+  }
+
+  // Back to the empty start screen. The sources and an attached case stay as they are
+  function startNewQuery() {
+    $("panel-search").classList.remove("has-results");
+    setSourcesOpen(false);
+    state.hasCitations = false;
+    ["rag-card", "citations-card", "query-guard-card"].forEach((id) => { $(id).hidden = true; });
+    $("rag-output").textContent = "";
+    $("search-results").innerHTML = "";
+    $("ask-error").textContent = "";
+    const input = $("search-input");
+    input.value = "";
+    input.rows = 3;
+    autosizeQuery();
+    window.scrollTo(0, 0);
+    input.focus();
   }
 
   function loadSavedSources() {
@@ -473,7 +491,7 @@
     }
 
     const chosen = available.filter((a) => state.selectedSources.has(a.id)).map((a) => a.label);
-    $("btn-sources-summary").textContent = chosen.length > 1 ? `${chosen[0]} +${chosen.length - 1}` : chosen[0] || i18n.t("empty_docs_row");
+    $("sources-summary-text").textContent = chosen.length > 1 ? `${chosen[0]} +${chosen.length - 1}` : chosen[0] || i18n.t("empty_docs_row");
     $("btn-sources-summary").title = chosen.join(" · ");
     $("btn-sources-all").hidden = available.length < 2 || chosen.length === available.length;
     $("sources-note").textContent = "";
@@ -870,6 +888,7 @@
 
     const btn = $("btn-run-query");
     btn.disabled = true;
+    $("btn-new-query").disabled = true; // a late answer must not land on the empty screen
     enterResultsLayout();
 
     const selectedSources = state.selectedSources.size > 0
@@ -959,6 +978,7 @@
       showBanner(String(err), "error");
     } finally {
       btn.disabled = false;
+      $("btn-new-query").disabled = false;
     }
   }
 
@@ -1177,6 +1197,7 @@
       setCaseOpen(open);
       if (open) $("case-textarea").focus();
     });
+    $("btn-new-query").addEventListener("click", startNewQuery);
     $("btn-sources-summary").addEventListener("click", () => {
       setSourcesOpen(!$("panel-search").classList.contains("sources-open"));
     });
