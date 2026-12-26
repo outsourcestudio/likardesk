@@ -9,8 +9,11 @@ LikarDesk is free for every physician, without ads or paid features. Donations p
 
 ## How to donate
 
-<!-- PLACEHOLDER: replace with the real monobank jar link before the repository becomes public -->
-**monobank jar:** _link coming soon_
+**From any country:** [donate in euros](https://send.monobank.ua/jar/ATiECbQXdb)
+
+**From Ukraine:** [donate in hryvnias](https://send.monobank.ua/jar/9hvQwkT4Wt)
+
+Both links open a monobank page where you can pay by card, Apple Pay or Google Pay. No monobank account is needed. The amount is entered in hryvnias (₴), with the euro value shown below; monobank adds a 2% fee for cards issued outside Ukraine. Some of these cards may be declined by the bank's fraud check; another card may work.
 
 A donation is voluntary. It does not buy extra features, priority support or influence on medical content.
 
