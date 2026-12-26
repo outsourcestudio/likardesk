@@ -25,7 +25,7 @@ Un petit modèle d'IA local peut donner un chiffre faux avec assurance : il n'es
 | Endocrinologie et diabétologie | Endocrinology & Diabetology | 30 |
 | Pharmacothérapie pédiatrique | Pediatric Pharmacotherapy | 31 |
 
-Le dépôt ne contient que la liste des articles. L'application télécharge chaque texte depuis NCBI / Europe PMC sur votre ordinateur, sous la licence Creative Commons propre à l'article. Les recueils ont été composés par un programmeur à partir de publications ouvertes et **n'ont pas encore été relus par un médecin**. Si vous pouvez en relire un, [écrivez-nous](https://github.com/outsourcestudio/likardesk/issues/new/choose).
+Le dépôt ne contient que la liste des articles. L'application télécharge chaque texte depuis NCBI / Europe PMC sur votre ordinateur, sous la licence Creative Commons propre à l'article. Les recueils ont été composés par un programmeur à partir de publications ouvertes et **n'ont pas encore été relus par un médecin**. Si vous pouvez en relire un, [écrivez-nous](mailto:stetris@gmail.com).
 
 ## Installation
 
@@ -46,7 +46,7 @@ Vous pouvez aussi aider sans argent : relire un recueil, corriger une traduction
 
 ## Contact
 
-Questions, erreurs dans le contenu médical, bogues : [ouvrez une demande](https://github.com/outsourcestudio/likardesk/issues/new/choose). N'y mettez jamais de données de patients.
+Questions, erreurs dans le contenu médical, bogues : écrivez à **[stetris@gmail.com](mailto:stetris@gmail.com)** ou [ouvrez une demande](https://github.com/outsourcestudio/likardesk/issues/new/choose). N'y mettez jamais de données de patients.
 
 ## Compiler depuis les sources
 

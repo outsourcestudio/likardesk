@@ -1,8 +1,7 @@
 // Every public address the app points to lives here.
-// TODO before the first release: set the contact e-mail.
 window.LIKARDESK_LINKS = (() => {
   const repo = "https://github.com/outsourcestudio/likardesk";
-  const email = ""; // PLACEHOLDER: while empty, "Contact us" opens the GitHub form
+  const email = "stetris@gmail.com";
   return {
     repo,
     donate: `${repo}/blob/main/DONATE.md`,
@@ -10,6 +9,7 @@ window.LIKARDESK_LINKS = (() => {
     donateIn: Object.fromEntries(
       ["uk", "fr", "es", "pt", "zh-CN"].map((lang) => [lang, `${repo}/blob/main/DONATE.${lang}.md`])
     ),
-    contact: email ? `mailto:${email}` : `${repo}/issues/new/choose`,
+    email,
+    contact: `mailto:${email}?subject=LikarDesk`,
   };
 })();

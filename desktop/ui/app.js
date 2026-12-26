@@ -167,6 +167,7 @@
       const key = a.dataset.link;
       a.href = (key === "donate" && links.donateIn[i18n.getLang()]) || links[key];
     });
+    $("contact-email").textContent = links.email; // readable even without a mail app
   }
 
   async function applyLanguage(code, persist = true) {
@@ -828,10 +829,10 @@
 
   // Doses the model wrote on its own arrive as markers: send the reader to the quotes
   function showAnswer(res) {
+    $("off-topic-note").hidden = res.sources_answer !== false;
     if (res.dose_only) $("rag-card-title").textContent = i18n.t("seg_quotes");
-    $("rag-output").textContent = res.dose_only
-      ? i18n.t("dose_note")
-      : res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`);
+    if (res.dose_only) $("rag-output").textContent = i18n.t("dose_note");
+    else window.LikarMarkdown.render($("rag-output"), res.answer.replaceAll("⟦dose⟧", `[${i18n.t("dose_masked")}]`));
   }
 
   async function handleSubmitQuery(e) {
@@ -897,6 +898,7 @@
     const caseContextRaw = ($("case-textarea")?.value || "").trim();
     const caseContext = caseContextRaw.length > 0 ? caseContextRaw : null;
 
+    $("off-topic-note").hidden = true;
     // Never leave the previous query's citations under a new one
     state.hasCitations = state.mode !== "chat";
     $("citations-card").hidden = !state.hasCitations;

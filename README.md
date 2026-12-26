@@ -25,7 +25,7 @@ A small local AI model can state a wrong number convincingly, so it is never the
 | Endocrinology & Diabetology | 30 |
 | Pediatric Pharmacotherapy | 31 |
 
-The repository holds only the list of articles. The app downloads each text from NCBI / Europe PMC to your computer under that article's own Creative Commons licence. The sets were selected by a programmer from open publications and **have not yet been reviewed by a physician**. If you can review one, please [write to us](https://github.com/outsourcestudio/likardesk/issues/new/choose).
+The repository holds only the list of articles. The app downloads each text from NCBI / Europe PMC to your computer under that article's own Creative Commons licence. The sets were selected by a programmer from open publications and **have not yet been reviewed by a physician**. If you can review one, please [write to us](mailto:stetris@gmail.com).
 
 ## Install
 
@@ -46,7 +46,7 @@ You can also help without money: review a guideline set, fix a translation, or t
 
 ## Contact
 
-Questions, errors in medical content, bugs: [open a request](https://github.com/outsourcestudio/likardesk/issues/new/choose). Never include patient data.
+Questions, errors in medical content, bugs: write to **[stetris@gmail.com](mailto:stetris@gmail.com)** or [open a request](https://github.com/outsourcestudio/likardesk/issues/new/choose). Never include patient data.
 
 ## Build from source
 

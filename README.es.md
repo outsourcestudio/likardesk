@@ -25,7 +25,7 @@ Un modelo de IA local y pequeño puede dar una cifra errónea de forma convincen
 | Endocrinología y diabetología | Endocrinology & Diabetology | 30 |
 | Farmacoterapia pediátrica | Pediatric Pharmacotherapy | 31 |
 
-El repositorio contiene solo la lista de artículos. La aplicación descarga cada texto de NCBI / Europe PMC a su ordenador con la licencia Creative Commons propia del artículo. Las colecciones las seleccionó un programador a partir de publicaciones abiertas y **todavía no las ha revisado ningún médico**. Si puede revisar una, [escríbanos](https://github.com/outsourcestudio/likardesk/issues/new/choose).
+El repositorio contiene solo la lista de artículos. La aplicación descarga cada texto de NCBI / Europe PMC a su ordenador con la licencia Creative Commons propia del artículo. Las colecciones las seleccionó un programador a partir de publicaciones abiertas y **todavía no las ha revisado ningún médico**. Si puede revisar una, [escríbanos](mailto:stetris@gmail.com).
 
 ## Instalación
 
@@ -46,7 +46,7 @@ También puede ayudar sin dinero: revise una colección de guías, corrija una t
 
 ## Contacto
 
-Preguntas, errores en el contenido médico, fallos: [abra una solicitud](https://github.com/outsourcestudio/likardesk/issues/new/choose). No incluya nunca datos de pacientes.
+Preguntas, errores en el contenido médico, fallos: escriba a **[stetris@gmail.com](mailto:stetris@gmail.com)** o [abra una solicitud](https://github.com/outsourcestudio/likardesk/issues/new/choose). No incluya nunca datos de pacientes.
 
 ## Compilar desde el código
 

@@ -7,10 +7,12 @@ mod ingest_pdf;
 mod ingest_pmc;
 mod jats_tables;
 mod name_match;
+mod plain_math;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
 use dose_guard::{is_dose_query, mask_doses};
 use name_match::NameMatcher;
+use plain_math::plain_math;
 use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL, DEFAULT_GEN_MODEL};
 use hardware::{detect_hardware, HardwareInfo};
 use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
@@ -131,6 +133,8 @@ pub struct RagResponse {
     pub dose_only: bool,
     /// How many doses written by the model were masked in `answer`.
     pub masked_doses: usize,
+    /// False when the quotes found are only about a related topic: the interface warns.
+    pub sources_answer: bool,
     pub elapsed_ms: u128,
     pub hits: Vec<SearchHit>,
 }
@@ -859,6 +863,7 @@ async fn synthesize_rag(
             answer: String::new(),
             dose_only: true,
             masked_doses: 0,
+            sources_answer: true,
             elapsed_ms: t0.elapsed().as_millis(),
             hits: search_res.hits,
         });
@@ -882,18 +887,23 @@ async fn synthesize_rag(
     }
 
     let lang_name = lang_code_to_name(lang.as_deref().unwrap_or("en"));
+    let sources_answer = state
+        .engine
+        .excerpts_answer_question(&query, &ctx, &gen_model)
+        .await?;
     let answer = state
         .engine
-        .chat_rag(&query, &ctx, case_context.as_deref(), &gen_model, lang_name)
+        .chat_rag(&query, &ctx, sources_answer, case_context.as_deref(), &gen_model, lang_name)
         .await?;
 
-    let (answer, masked_doses) = mask_doses(&answer);
+    let (answer, masked_doses) = mask_doses(&plain_math(&answer));
 
     Ok(RagResponse {
         query,
         answer,
         dose_only: false,
         masked_doses,
+        sources_answer,
         elapsed_ms: t0.elapsed().as_millis(),
         hits: search_res.hits,
     })
@@ -930,7 +940,7 @@ async fn chat_direct(
         .engine
         .chat_direct(q_trimmed, case_context.as_deref(), &gen_model, lang_name)
         .await?;
-    let (answer, masked_doses) = mask_doses(&answer);
+    let (answer, masked_doses) = mask_doses(&plain_math(&answer));
     Ok(DirectChatResponse {
         query: q_trimmed.to_string(),
         answer,

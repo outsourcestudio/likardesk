@@ -672,15 +672,36 @@ textarea {
 
 .rag-card { border-color: var(--accent); }
 
+.off-topic-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-inline-start: 4px solid #d97706;
+  border-radius: 8px;
+  background: color-mix(in srgb, #d97706 12%, transparent);
+  font-weight: 600;
+  unicode-bidi: plaintext;
+}
+.contact-email { user-select: all; -webkit-user-select: all; color: var(--muted); }
+
 .rag-output {
-  white-space: pre-wrap;
   font-size: 0.95rem;
   line-height: 1.6;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--surface2);
   unicode-bidi: plaintext;
+  overflow-x: auto;
 }
+.rag-output > * { margin: 0 0 10px; }
+.rag-output > :last-child { margin-bottom: 0; }
+.rag-output :is(p, li, h3, td, th) { unicode-bidi: plaintext; text-align: start; }
+.rag-output h3 { margin-top: 14px; font-size: 1rem; }
+.rag-output > h3:first-child { margin-top: 0; }
+.rag-output :is(ul, ol) { padding-inline-start: 24px; }
+.rag-output li { margin: 4px 0; }
+.rag-output table { border-collapse: collapse; }
+.rag-output :is(td, th) { padding: 4px 10px; border: 1px solid var(--border); }
+.rag-output hr { border: 0; border-top: 1px solid var(--border); }
 
 .disclaimer-inline { margin: 12px 0 0; font-size: 0.82rem; color: var(--muted); }
 

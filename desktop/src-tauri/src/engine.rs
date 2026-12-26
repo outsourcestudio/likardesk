@@ -89,6 +89,15 @@ struct PullChunk {
     error: Option<String>,
 }
 
+/// Anything but a clear "yes" counts as "no": a needless warning is safer than a missing one.
+fn is_yes_verdict(reply: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Verdict {
+        verdict: String,
+    }
+    serde_json::from_str::<Verdict>(reply).is_ok_and(|v| v.verdict == "yes")
+}
+
 #[derive(Debug, Deserialize)]
 struct ChatResponse {
     message: Option<ChatMessageOut>,
@@ -713,53 +722,33 @@ impl EngineManager {
         Ok(all_vecs)
     }
 
-    pub async fn chat_rag(
+    /// One question to the generation model. `format` is an optional JSON schema for the reply.
+    async fn chat(
         &self,
-        query: &str,
-        context_blocks: &str,
-        case_context: Option<&str>,
         gen_model: &str,
-        lang_name: &str,
+        system_prompt: &str,
+        user_prompt: &str,
+        options: serde_json::Value,
+        format: Option<serde_json::Value>,
     ) -> Result<String, String> {
-        let system_prompt = format!(
-            "You are a local offline evidence-based biomedical literature assistant for physicians. Respond strictly in {lang}.\n\
-            STRICT RULES:\n\
-            1. Base every medical/guideline statement EXCLUSIVELY on the provided Knowledge Base excerpts. Do NOT fabricate criteria or facts absent from the sources.\n\
-            2. If a de-identified Clinical Case Context is provided, cross-reference its findings against the retrieved guidelines only — do NOT issue autonomous diagnoses or prescriptions.\n\
-            3. Cite the source short name and section/page in square brackets after each claim.\n\
-            4. NEVER write drug doses, strengths, infusion rates or dosing intervals, even if the excerpts contain them. Write that the dose must be read in the verbatim quotes below.\n\
-            5. End with a brief section summarizing gaps, missing data, or limitations of the retrieved sources (in {lang}).",
-            lang = lang_name
-        );
+        let mut body = serde_json::json!({
+            "model": gen_model,
+            "stream": false,
+            "think": false,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_prompt }
+            ],
+            "options": options
+        });
+        if let Some(schema) = format {
+            body["format"] = schema;
+        }
 
-        let user_prompt = match case_context.map(str::trim).filter(|s| !s.is_empty()) {
-            Some(case_txt) => format!(
-                "DE-IDENTIFIED CLINICAL CASE CONTEXT (ephemeral session only, not stored):\n{}\n\nPHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
-                case_txt, query, context_blocks
-            ),
-            None => format!(
-                "PHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
-                query, context_blocks
-            ),
-        };
-
-        let url = format!("{}/api/chat", self.base_url());
         let resp = self
             .client
-            .post(&url)
-            .json(&serde_json::json!({
-                "model": gen_model,
-                "stream": false,
-                "think": false,
-                "messages": [
-                    { "role": "system", "content": system_prompt },
-                    { "role": "user", "content": user_prompt }
-                ],
-                "options": {
-                    "temperature": 0.15,
-                    "num_predict": 950
-                }
-            }))
+            .post(format!("{}/api/chat", self.base_url()))
+            .json(&body)
             .send()
             .await
             .map_err(|e| format!("{} request failed: {}", gen_model, e))?;
@@ -780,6 +769,83 @@ impl EngineManager {
             .unwrap_or_else(|| "Empty response from model.".to_string()))
     }
 
+    /// Search always returns the nearest excerpts, even when the library has nothing on the
+    /// topic. Asks the model whether they answer the question or are only about a related one.
+    pub async fn excerpts_answer_question(
+        &self,
+        query: &str,
+        context_blocks: &str,
+        gen_model: &str,
+    ) -> Result<bool, String> {
+        const SYSTEM: &str = "You check whether literature excerpts answer a physician's question. Judge only the excerpts, not your own knowledge.\n\
+            verdict 'yes': the excerpts state the answer to the exact question asked.\n\
+            verdict 'no': the excerpts are about a related but different topic (for example prevention instead of treatment, another disease, another procedure, or a risk factor), or say nothing about it.";
+        let reply = self
+            .chat(
+                gen_model,
+                SYSTEM,
+                &format!(
+                    "PHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
+                    query, context_blocks
+                ),
+                serde_json::json!({ "temperature": 0, "num_predict": 40 }),
+                Some(serde_json::json!({
+                    "type": "object",
+                    "properties": { "verdict": { "type": "string", "enum": ["yes", "no"] } },
+                    "required": ["verdict"]
+                })),
+            )
+            .await?;
+        Ok(is_yes_verdict(&reply))
+    }
+
+    pub async fn chat_rag(
+        &self,
+        query: &str,
+        context_blocks: &str,
+        excerpts_answer: bool,
+        case_context: Option<&str>,
+        gen_model: &str,
+        lang_name: &str,
+    ) -> Result<String, String> {
+        let system_prompt = format!(
+            "You are a local offline evidence-based biomedical literature assistant for physicians. Respond strictly in {lang}.\n\
+            STRICT RULES:\n\
+            1. Base every medical/guideline statement EXCLUSIVELY on the provided Knowledge Base excerpts. Do NOT fabricate criteria or facts absent from the sources.\n\
+            2. If a de-identified Clinical Case Context is provided, cross-reference its findings against the retrieved guidelines only — do NOT issue autonomous diagnoses or prescriptions.\n\
+            3. Cite the source short name and section/page in square brackets after each claim.\n\
+            4. NEVER write drug doses, strengths, infusion rates or dosing intervals, even if the excerpts contain them. Write that the dose must be read in the verbatim quotes below.\n\
+            5. Answer only the question asked, in at most 250 words. Leave out excerpts about other conditions. Write symbols as plain characters (≥, β, °), never as LaTeX.\n\
+            6. End with one or two sentences on gaps or limitations of the retrieved sources (in {lang}).{coverage}",
+            lang = lang_name,
+            coverage = if excerpts_answer {
+                ""
+            } else {
+                "\n7. The excerpts do NOT answer this question. Say so in the first sentence, then name in at most three short points what related topics they do cover. Do not present that material as the answer."
+            }
+        );
+
+        let user_prompt = match case_context.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(case_txt) => format!(
+                "DE-IDENTIFIED CLINICAL CASE CONTEXT (ephemeral session only, not stored):\n{}\n\nPHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
+                case_txt, query, context_blocks
+            ),
+            None => format!(
+                "PHYSICIAN QUERY:\n{}\n\nRETRIEVED KNOWLEDGE BASE EXCERPTS:\n{}",
+                query, context_blocks
+            ),
+        };
+
+        self.chat(
+            gen_model,
+            &system_prompt,
+            &user_prompt,
+            serde_json::json!({ "temperature": 0.15, "num_predict": 1400 }),
+            None,
+        )
+        .await
+    }
+
     pub async fn chat_direct(
         &self,
         query: &str,
@@ -793,7 +859,7 @@ impl EngineManager {
             1. Provide educational and general reference synthesis only; do NOT diagnose or prescribe for an individual patient.\n\
             2. Clearly note when information relies on general medical knowledge rather than cited local protocols, and state uncertainties honestly.\n\
             3. NEVER write drug doses, strengths, infusion rates or dosing intervals. Refer the physician to the official product information.\n\
-            4. Use clear headings and bullet points suitable for a practicing clinician.",
+            4. Use clear headings and bullet points suitable for a practicing clinician. Write symbols as plain characters (≥, β, °), never as LaTeX.",
             lang = lang_name
         );
 
@@ -805,41 +871,14 @@ impl EngineManager {
             None => query.to_string(),
         };
 
-        let url = format!("{}/api/chat", self.base_url());
-        let resp = self
-            .client
-            .post(&url)
-            .json(&serde_json::json!({
-                "model": gen_model,
-                "stream": false,
-                "think": false,
-                "messages": [
-                    { "role": "system", "content": system_prompt },
-                    { "role": "user", "content": user_prompt }
-                ],
-                "options": {
-                    "temperature": 0.2,
-                    "num_predict": 950
-                }
-            }))
-            .send()
-            .await
-            .map_err(|e| format!("{} request failed: {}", gen_model, e))?;
-
-        if !resp.status().is_success() {
-            let body = resp.text().await.unwrap_or_default();
-            return Err(format!("/api/chat error: {}", body));
-        }
-
-        let parsed: ChatResponse = resp
-            .json()
-            .await
-            .map_err(|e| format!("Failed to parse /api/chat response: {}", e))?;
-
-        Ok(parsed
-            .message
-            .map(|m| m.content)
-            .unwrap_or_else(|| "Empty response from model.".to_string()))
+        self.chat(
+            gen_model,
+            &system_prompt,
+            &user_prompt,
+            serde_json::json!({ "temperature": 0.2, "num_predict": 1400 }),
+            None,
+        )
+        .await
     }
 }
 
@@ -935,4 +974,38 @@ pub fn truncate_mrl(v: &[f32], dim: usize) -> Vec<f32> {
         return l2_normalize(v);
     }
     l2_normalize(&v[..dim])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_clear_yes_counts_as_an_answer() {
+        assert!(is_yes_verdict(r#"{"verdict": "yes"}"#));
+        for reply in [r#"{"verdict": "no"}"#, r#"{"verdict": "y"#, "yes", ""] {
+            assert!(!is_yes_verdict(reply), "{reply}");
+        }
+    }
+
+    /// Needs a running Ollama with medgemma2: cargo test excerpts_check -- --ignored
+    #[tokio::test]
+    #[ignore]
+    async fn excerpts_check_tells_an_answer_from_a_related_topic() {
+        let excerpts = "[1] NOGG Osteoporosis 2022 (2022) — Pharmacological treatment options:\n\
+            Fracture risk assessment, patient suitability and preference and cost-effectiveness should inform \
+            the choice of drug treatment. In most people at risk of fragility fracture, anti-resorptive therapy \
+            is the first-line option (strong recommendation).\n\n";
+        let engine = EngineManager::new(PathBuf::from("."));
+        for (question, expected) in [
+            ("Як лікувати перелом стегнової кістки?", false),
+            ("Яка терапія першої лінії при ризику остеопоротичних переломів?", true),
+        ] {
+            let got = engine
+                .excerpts_answer_question(question, excerpts, "medgemma2")
+                .await
+                .unwrap();
+            assert_eq!(got, expected, "{question}");
+        }
+    }
 }

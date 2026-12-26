@@ -25,7 +25,7 @@
 | 内分泌与糖尿病 | Endocrinology & Diabetology | 30 |
 | 儿科药物治疗 | Pediatric Pharmacotherapy | 31 |
 
-本仓库只包含文章列表。应用会从 NCBI / Europe PMC 将每篇文章下载到您的电脑，并遵循该文章自身的知识共享（Creative Commons）许可证。这些指南集由一名程序员从公开发表的文献中挑选，**尚未经过医生审核**。如果您可以审核其中一套，请[联系我们](https://github.com/outsourcestudio/likardesk/issues/new/choose)。
+本仓库只包含文章列表。应用会从 NCBI / Europe PMC 将每篇文章下载到您的电脑，并遵循该文章自身的知识共享（Creative Commons）许可证。这些指南集由一名程序员从公开发表的文献中挑选，**尚未经过医生审核**。如果您可以审核其中一套，请[联系我们](mailto:stetris@gmail.com)。
 
 ## 安装
 
@@ -46,7 +46,7 @@ LikarDesk 现在免费，将来也会一直免费。捐款用于开发以及医�
 
 ## 联系方式
 
-如有疑问，或发现医学内容错误、程序故障，请[提交反馈](https://github.com/outsourcestudio/likardesk/issues/new/choose)。请勿附上任何患者数据。
+如有疑问，或发现医学内容错误、程序故障，请发送邮件至 **[stetris@gmail.com](mailto:stetris@gmail.com)** 或[提交反馈](https://github.com/outsourcestudio/likardesk/issues/new/choose)。请勿附上任何患者数据。
 
 ## 从源代码构建
 
