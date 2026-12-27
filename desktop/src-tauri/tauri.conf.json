@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "LikarDesk — Offline Clinical Literature & PDF Library",
+        "title": "LikarDesk — Offline AI Search in Clinical Guidelines",
         "width": 1320,
         "height": 860,
         "minWidth": 960,
