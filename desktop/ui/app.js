@@ -396,7 +396,7 @@
       $("btn-install-engine").textContent = `${i18n.t("btn_install_engine")} (~${i18n.t("size_mb", { n: eng.engine_download_mb })})`;
     }
 
-    const offerNvidia = eng.nvidia_download_mb > 0 && eng.engine_mode === "embedded" && !ov.nvidia_installed;
+    const offerNvidia = eng.nvidia_download_mb > 0 && eng.engine_mode === "embedded" && !ov.engine_bundled && !ov.nvidia_installed;
     $("btn-install-nvidia").hidden = !offerNvidia;
     $("btn-install-nvidia").textContent = `${i18n.t("btn_install_nvidia")} (~${i18n.t("size_mb", { n: eng.nvidia_download_mb })})`;
 

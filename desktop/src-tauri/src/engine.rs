@@ -195,11 +195,7 @@ impl EngineManager {
 
         let mut candidates: Vec<PathBuf> = Vec::new();
         // 1. Bundled inside app package resources (store/self-contained builds)
-        if let Some(res) = resource_dir {
-            candidates.push(res.join("ollama").join(bin_name));
-            candidates.push(res.join("ollama").join("bin").join(bin_name));
-            candidates.push(res.join(bin_name));
-        }
+        candidates.extend(engine_package::bundled_binary(resource_dir));
         // 2. Auto-downloaded portable engine inside user app_data_dir (zero admin rights!)
         candidates.push(app_data_dir.join("engine").join(bin_name));
         candidates.push(app_data_dir.join("engine").join("bin").join(bin_name));
@@ -274,6 +270,9 @@ impl EngineManager {
         custom_models_dir: Option<&Path>,
         active_gen_model: &str,
     ) -> Result<EngineStatus, String> {
+        if engine_package::bundled_binary(resource_dir).is_some() {
+            return Err("The engine is part of the app package and cannot be extended.".to_string());
+        }
         let asset = engine_package::nvidia_asset()
             .ok_or("There is no NVIDIA package for this platform.")?;
         let engine_dir = app_data_dir.join("engine");

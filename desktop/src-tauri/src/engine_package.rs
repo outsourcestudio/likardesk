@@ -178,6 +178,12 @@ pub fn find_binary(engine_dir: &Path) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// The engine shipped inside the app package (Microsoft Store build). That folder is
+/// read-only, so nothing can be added to it later.
+pub fn bundled_binary(resource_dir: Option<&Path>) -> Option<PathBuf> {
+    find_binary(&resource_dir?.join("ollama"))
+}
+
 pub fn nvidia_installed(engine_dir: &Path) -> bool {
     fs::read_dir(engine_dir.join("lib").join("ollama"))
         .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with("cuda_")))
@@ -304,6 +310,19 @@ mod tests {
         assert_eq!(fs::read(find_binary(&engine).unwrap()).unwrap(), b"v2");
         assert!(!engine.join("lib").exists(), "old files are gone");
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 2, "no leftovers");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn finds_the_engine_shipped_inside_the_package() {
+        let dir = temp_dir("bundled");
+        assert_eq!(bundled_binary(None), None);
+        assert_eq!(bundled_binary(Some(&dir)), None);
+
+        let bin = dir.join("ollama").join(BIN);
+        fs::create_dir_all(bin.parent().unwrap()).unwrap();
+        fs::write(&bin, b"engine").unwrap();
+        assert_eq!(bundled_binary(Some(&dir)), Some(bin));
         fs::remove_dir_all(dir).unwrap();
     }
 
