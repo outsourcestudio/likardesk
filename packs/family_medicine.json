@@ -4,7 +4,7 @@
   "specialty_uk": "Сімейна медицина",
   "specialty_ru": "Семейная медицина",
   "specialty_en": "Family Medicine",
-  "description": "Open-access guidelines, consensus statements and selected reviews (Hypertension Canada, GINA, GOLD, BSG, CANMAT, EULAR, WHO, ACIP) covering chronic diseases, respiratory and digestive complaints, mental health, pain, healthy ageing and prevention in primary care.",
+  "description": "Open-access guidelines and consensus statements (Hypertension Canada, GINA, GOLD, BSG, CANMAT, EULAR, WHO, ACIP) covering chronic diseases, respiratory, urinary and digestive complaints, mental health, pain, healthy ageing and prevention in primary care.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -136,32 +136,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11903822/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11903822/fullTextXML"
-    },
-    {
-      "pmcid": "PMC10379023",
-      "doi": "10.7573/dic.2023-4-2",
-      "short": "Mild URTI Position Paper 2023",
-      "year": 2023,
-      "condition": "Upper Respiratory Tract Infections",
-      "title": "The treatment of mild upper respiratory tract infections – a position paper with recommendations for best practice",
-      "journal": "Drugs in Context",
-      "license": "CC-BY-NC-ND-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10379023/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10379023/fullTextXML"
-    },
-    {
-      "pmcid": "PMC8077804",
-      "doi": "10.5114/pm.2021.105382",
-      "short": "UTI in Women 2021",
-      "year": 2021,
-      "condition": "Urinary Tract Infection",
-      "title": "Urinary tract infection in women",
-      "journal": "Przegla̜d Menopauzalny = Menopause Review",
-      "license": "CC-BY-NC-SA-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8077804/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8077804/fullTextXML"
     },
     {
       "pmcid": "PMC8938399",
@@ -396,6 +370,32 @@
       "license_url": "https://creativecommons.org/licenses/by/3.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7367039/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7367039/fullTextXML"
+    },
+    {
+      "pmcid": "PMC5895837",
+      "doi": "10.3947/ic.2018.50.1.67",
+      "short": "Korean Community UTI 2018",
+      "year": 2018,
+      "condition": "Urinary Tract Infection",
+      "title": "Clinical Practice Guidelines for the Antibiotic Treatment of Community-Acquired Urinary Tract Infections",
+      "journal": "Infection & Chemotherapy",
+      "license": "CC-BY-NC-3.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5895837/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5895837/fullTextXML"
+    },
+    {
+      "pmcid": "PMC11405507",
+      "doi": "10.1210/endrev/bnae009",
+      "short": "Vitamin D Consensus 2024",
+      "year": 2024,
+      "condition": "Vitamin D Status & Supplementation",
+      "title": "Consensus Statement on Vitamin D Status Assessment and Supplementation: Whys, Whens, and Hows",
+      "journal": "Endocrine Reviews",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11405507/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11405507/fullTextXML"
     }
   ]
 }

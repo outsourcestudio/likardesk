@@ -16,8 +16,12 @@ pub struct ParsedArticle {
     pub full_html: String,
 }
 
-/// Upper bound on indexed fragments per article (tables included).
-const MAX_CHUNKS: usize = 320;
+/// Back matter at the top level of an article, unless it has sections of its own.
+/// Inside a topic these headings carry clinical text.
+const SKIP_TOP_HEADINGS: &[&str] = &["supplementary information", "additional information"];
+
+/// Shorter sections say nothing on their own ("None.", "Not applicable.").
+const MIN_SECTION_LEN: usize = 20;
 
 const SKIP_HEADINGS: &[&str] = &[
     "references",
@@ -34,8 +38,6 @@ const SKIP_HEADINGS: &[&str] = &[
     "consent for publication",
     "availability of data and materials",
     "data availability",
-    "supplementary information",
-    "additional information",
     "abbreviations",
     "publisher's note",
 ];
@@ -174,6 +176,9 @@ pub fn parse_jats_xml(
     // 2. Body sections
     if let Some(body) = root.descendants().find(|n| n.has_tag_name("body")) {
         collect_sections(body, "", &mut sections);
+        for floats in root.descendants().filter(|n| n.has_tag_name("floats-group")) {
+            collect_sections(floats, "", &mut sections);
+        }
 
         // Fallback if body had paragraphs only inside nested containers (e.g. boxed-text/list)
         if sections.len() <= 1 {
@@ -215,19 +220,14 @@ pub fn parse_jats_xml(
         }
 
         for chunk_text in chunk_paragraphs(paras, 1100, 180) {
-            let formatted = cap_utf8_chars(
-                &format!("[{} — {}] {}", short, sec_title, chunk_text),
-                2400,
-            );
             chunks.push(ParsedTextChunk {
                 section: sec_title.clone(),
                 page_num: None,
-                text: formatted,
+                text: format!("[{} — {}] {}", short, sec_title, chunk_text),
             });
         }
     }
 
-    // Tables go first in the length cap below: that is where guidelines keep their doses.
     let article = root
         .descendants()
         .find(|n| n.has_tag_name("article"))
@@ -246,8 +246,6 @@ pub fn parse_jats_xml(
 
     html_parts.push("</article>".to_string());
 
-    // Keep the local index snappy on extremely long articles
-    chunks.truncate(MAX_CHUNKS.saturating_sub(table_chunks.len()));
     chunks.extend(table_chunks);
 
     Ok(ParsedArticle {
@@ -257,23 +255,39 @@ pub fn parse_jats_xml(
 }
 
 fn collect_sections(node: Node<'_, '_>, prefix: &str, out: &mut Vec<(String, Vec<String>)>) {
-    let mut direct_paras = Vec::new();
-    let mut sec_title = String::new();
-
-    for child in node.children() {
-        if child.has_tag_name("title") && sec_title.is_empty() {
-            sec_title = clean_ws(&collect_text(child));
-        } else if child.has_tag_name("p") {
-            let txt = clean_ws(&collect_text(child));
-            if txt.len() >= 45 {
-                direct_paras.push(txt);
-            }
-        }
-    }
-
-    if !sec_title.is_empty() && SKIP_HEADINGS.contains(&sec_title.to_lowercase().as_str()) {
+    let sec_title = section_title(node);
+    let heading = sec_title.to_lowercase();
+    if SKIP_HEADINGS.contains(&heading.as_str())
+        || (prefix.is_empty()
+            && SKIP_TOP_HEADINGS.contains(&heading.as_str())
+            && !node.children().any(|n| n.has_tag_name("sec")))
+    {
         return;
     }
+
+    // Guidelines often print their recommendations as lists, quotes and boxes, not as paragraphs
+    let mut direct_paras = Vec::new();
+    for child in node.children() {
+        match child.tag_name().name() {
+            "p" | "disp-quote" | "statement" => direct_paras.push(clean_ws(&collect_text(child))),
+            "list" | "def-list" => direct_paras.extend(
+                child
+                    .children()
+                    .filter(|n| n.has_tag_name("list-item") || n.has_tag_name("def-item"))
+                    .map(|n| clean_ws(&collect_text(n)))
+                    .filter(|t| !t.is_empty())
+                    .map(|t| format!("• {}", t)),
+            ),
+            "caption" => direct_paras.extend(
+                child
+                    .children()
+                    .filter(|n| n.has_tag_name("p"))
+                    .map(|n| clean_ws(&collect_text(n))),
+            ),
+            _ => {}
+        }
+    }
+    direct_paras.retain(|t| !t.is_empty());
 
     let full_title = match (prefix.is_empty(), sec_title.is_empty()) {
         (true, true) => "Main text".to_string(),
@@ -282,12 +296,12 @@ fn collect_sections(node: Node<'_, '_>, prefix: &str, out: &mut Vec<(String, Vec
         (false, false) => format!("{} / {}", prefix, sec_title),
     };
 
-    if !direct_paras.is_empty() {
+    if direct_paras.iter().map(String::len).sum::<usize>() >= MIN_SECTION_LEN {
         out.push((full_title.clone(), direct_paras));
     }
 
     for child in node.children() {
-        if child.has_tag_name("sec") {
+        if child.has_tag_name("sec") || child.has_tag_name("boxed-text") {
             let next_prefix = if sec_title.is_empty() {
                 prefix
             } else {
@@ -296,6 +310,30 @@ fn collect_sections(node: Node<'_, '_>, prefix: &str, out: &mut Vec<(String, Vec
             collect_sections(child, next_prefix, out);
         }
     }
+}
+
+/// A section has a title; a box has a label ("Box 1"), a title in its caption, or both.
+fn section_title(node: Node<'_, '_>) -> String {
+    let text_of = |parent: Node<'_, '_>, tag: &str| {
+        parent
+            .children()
+            .find(|n| n.has_tag_name(tag))
+            .map(|n| clean_ws(&collect_text(n)))
+            .filter(|t| !t.is_empty())
+    };
+    let title = text_of(node, "title");
+    if !node.has_tag_name("boxed-text") {
+        return title.unwrap_or_default();
+    }
+    let caption = node.children().find(|n| n.has_tag_name("caption"));
+    let parts: Vec<String> = [
+        text_of(node, "label"),
+        caption.and_then(|c| text_of(c, "title")).or(title),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    parts.join(". ")
 }
 
 pub(crate) fn collect_text(node: Node<'_, '_>) -> String {
@@ -410,6 +448,21 @@ pub fn clean_ws(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Cuts an overlong sentence (usually a list without full stops) between words.
+fn split_at_words(sentence: &str, max_len: usize) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let (mut start, mut end) = (0, 0);
+    for word in sentence.split_inclusive(' ') {
+        if end > start && end - start + word.len() > max_len {
+            parts.push(&sentence[start..end]);
+            start = end;
+        }
+        end += word.len();
+    }
+    parts.push(&sentence[start..]);
+    parts
+}
+
 pub fn chunk_paragraphs(paras: &[String], target_chars: usize, min_chars: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();
@@ -421,7 +474,7 @@ pub fn chunk_paragraphs(paras: &[String], target_chars: usize, min_chars: usize)
                 out.push(std::mem::take(&mut current));
             }
             let mut buf = String::new();
-            for sentence in p.split_inclusive(". ") {
+            for sentence in p.split_inclusive(". ").flat_map(|s| split_at_words(s, target_chars)) {
                 if buf.len() + sentence.len() > target_chars && buf.len() >= min_chars {
                     out.push(std::mem::take(&mut buf).trim().to_string());
                 }
@@ -501,6 +554,96 @@ mod tests {
         assert_eq!(parsed.chunks.len(), 1);
         assert!(parsed.chunks[0].text.contains("10-15 mg/kg/day"));
         assert!(parsed.chunks[0].text.contains("≥ 3.5"));
+    }
+
+    #[test]
+    fn lists_and_boxes_are_indexed() {
+        let xml = r#"<article><body><sec><title>Treatment</title>
+            <p>The panel agreed on the following recommendations for adults:</p>
+            <list><list-item><p>Give drug A first.</p></list-item><list-item><p>Avoid drug B.</p></list-item></list>
+            <disp-quote><p>Quoted statement of the society.</p></disp-quote>
+            <def-list><def-item><term>LOE</term><def><p>Level of evidence</p></def></def-item></def-list>
+            <boxed-text><label>Box 1</label><caption><title>Key points</title></caption>
+              <p>Start within one hour.</p>
+              <sec><title>Children</title><list><list-item><p>Refer sick children early.</p></list-item></list></sec>
+            </boxed-text>
+          </sec></body>
+          <floats-group><boxed-text><caption><title>Floating box</title></caption><p>Repeat the test in a week.</p></boxed-text></floats-group>
+        </article>"#;
+        let parsed = parse_jats_xml(xml, "T", "S 2025", "CC-BY", "https://example.org").unwrap();
+        let find = |needle: &str| {
+            let hits: Vec<_> = parsed.chunks.iter().filter(|c| c.text.contains(needle)).collect();
+            assert_eq!(hits.len(), 1, "{needle}: {:?}", parsed.chunks.iter().map(|c| &c.text).collect::<Vec<_>>());
+            hits[0].section.clone()
+        };
+        assert_eq!(find("Give drug A first."), "Treatment");
+        assert_eq!(find("Avoid drug B."), "Treatment");
+        assert_eq!(find("Quoted statement"), "Treatment");
+        assert_eq!(find("LOE Level of evidence"), "Treatment");
+        assert_eq!(find("Start within one hour."), "Treatment / Box 1. Key points");
+        assert_eq!(find("Refer sick children early."), "Treatment / Box 1. Key points / Children");
+        assert_eq!(find("Repeat the test"), "Floating box");
+        assert!(parsed.full_html.contains("<p>• Give drug A first.</p>"));
+    }
+
+    #[test]
+    fn a_short_recommendation_is_kept() {
+        let xml = r#"<article><body>
+            <sec><title>Recommendation 3</title><p>Do not give antibiotics.</p></sec>
+            <sec><title>Notes</title><p>None.</p></sec>
+        </body></article>"#;
+        let parsed = parse_jats_xml(xml, "T", "S 2025", "CC-BY", "https://example.org").unwrap();
+        assert_eq!(parsed.chunks.len(), 1);
+        assert_eq!(parsed.chunks[0].text, "[S 2025 — Recommendation 3] Do not give antibiotics.");
+    }
+
+    #[test]
+    fn additional_information_inside_a_topic_is_clinical_text() {
+        let xml = r#"<article><body>
+            <sec><title>Blood pressure</title><sec><title>Additional information</title>
+              <p>Lowering before thrombectomy was harmful in one trial.</p></sec></sec>
+            <sec><title>Additional information</title><p>Correspondence should be sent to the publisher.</p></sec>
+        </body></article>"#;
+        let parsed = parse_jats_xml(xml, "T", "S 2025", "CC-BY", "https://example.org").unwrap();
+        let sections: Vec<_> = parsed.chunks.iter().map(|c| c.section.as_str()).collect();
+        assert_eq!(sections, ["Blood pressure / Additional information"]);
+    }
+
+    #[test]
+    fn additional_information_with_topics_inside_is_clinical_text() {
+        let xml = r#"<article><body><sec><title>Additional information</title>
+            <p>Haematoma expansion occurs early.</p>
+            <sec><title>PICO 8</title><p>Lower the blood pressure within one hour.</p></sec></sec></body></article>"#;
+        let parsed = parse_jats_xml(xml, "T", "S 2025", "CC-BY", "https://example.org").unwrap();
+        assert_eq!(parsed.chunks.len(), 2);
+    }
+
+    #[test]
+    fn a_long_box_caption_is_text_not_a_title() {
+        let caption = "Adults with a high risk need treatment on the same day. ".repeat(6);
+        let xml = format!("<article><body><boxed-text><label>Box 2</label><caption><title>Risk</title><p>{caption}</p></caption></boxed-text></body></article>");
+        let parsed = parse_jats_xml(&xml, "T", "S 2025", "CC-BY", "https://example.org").unwrap();
+        assert_eq!(parsed.chunks[0].section, "Box 2. Risk");
+        assert!(parsed.chunks[0].text.ends_with(caption.trim()));
+    }
+
+    #[test]
+    fn long_articles_are_indexed_to_the_end() {
+        let secs: String = (0..700)
+            .map(|i| format!("<sec><title>Topic {i}</title><p>Recommendation number {i} applies to adults and is supported by randomised trials.</p></sec>"))
+            .collect();
+        let xml = format!("<article><body>{secs}</body></article>");
+        let parsed = parse_jats_xml(&xml, "Long", "Long 2025", "CC-BY", "https://example.org").unwrap();
+        assert_eq!(parsed.chunks.len(), 700);
+        assert!(parsed.chunks.last().unwrap().text.contains("number 699"));
+    }
+
+    #[test]
+    fn a_paragraph_without_sentences_is_split_not_cut() {
+        let words: Vec<String> = (0..900).map(|i| format!("item{i};")).collect();
+        let parts = chunk_paragraphs(&[words.join(" ")], 1100, 180);
+        assert!(parts.iter().all(|p| p.len() <= 1100));
+        assert_eq!(parts.join(" "), words.join(" "));
     }
 
     /// Reviews real articles: `LD_XML_DIR=<dir with *.xml> cargo test real_articles -- --ignored --nocapture`

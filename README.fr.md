@@ -21,16 +21,31 @@ Un petit modèle d'IA local peut donner un chiffre faux avec assurance : il n'es
 
 | Recueil | Nom dans l'application | Articles |
 |---|---|---|
-| Onco-hématologie et greffe de CSH | Hematology-Oncology & HSCT | 26 |
-| Soins palliatifs pédiatriques et nutrition clinique | Pediatric Palliative Care & Clinical Nutrition | 26 |
+| Onco-hématologie et greffe de CSH | Hematology-Oncology & HSCT | 31 |
+| Soins palliatifs pédiatriques et nutrition clinique | Pediatric Palliative Care & Clinical Nutrition | 31 |
 | Endocrinologie et diabétologie | Endocrinology & Diabetology | 30 |
-| Pharmacothérapie pédiatrique | Pediatric Pharmacotherapy | 31 |
+| Pharmacothérapie pédiatrique | Pediatric Pharmacotherapy | 32 |
 | Cardiologie | Cardiology | 30 |
 | Médecine générale | Family Medicine | 30 |
 | Gynécologie-obstétrique | Obstetrics & Gynecology | 30 |
 | Ophtalmologie | Ophthalmology | 30 |
 | Oto-rhino-laryngologie (ORL) | Otolaryngology (ENT) | 30 |
 | Maladies infectieuses | Infectious Diseases | 30 |
+| Dermatologie | Dermatology | 30 |
+| Rhumatologie | Rheumatology | 30 |
+| Néphrologie | Nephrology | 31 |
+| Urologie | Urology | 28 |
+| Neurologie | Neurology | 29 |
+| Psychiatrie | Psychiatry | 31 |
+| Gastro-entérologie et hépatologie | Gastroenterology & Hepatology | 30 |
+| Pneumologie | Pulmonology | 32 |
+| Médecine dentaire | Dentistry | 30 |
+| Anesthésiologie | Anesthesiology | 30 |
+| Orthopédie et traumatologie | Orthopedics & Traumatology | 31 |
+| Urgences et soins intensifs | Emergency & Intensive Care | 32 |
+| Chirurgie générale | General Surgery | 29 |
+| Pédiatrie | Pediatrics | 31 |
+| Oncologie | Oncology | 33 |
 
 Le dépôt ne contient que la liste des articles. L'application télécharge chaque texte depuis NCBI / Europe PMC sur votre ordinateur, sous la licence Creative Commons propre à l'article. Les recueils ont été composés par un programmeur à partir de publications ouvertes et **n'ont pas encore été relus par un médecin**. Si vous pouvez en relire un, [écrivez-nous](mailto:stetris@gmail.com).
 

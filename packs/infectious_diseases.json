@@ -4,7 +4,7 @@
   "specialty_uk": "Інфекційні хвороби",
   "specialty_ru": "Инфекционные болезни",
   "specialty_en": "Infectious Diseases",
-  "description": "Open-access guidelines, consensus statements and selected reviews (J-SSCG, ATS/CDC/ERS/IDSA, SAHCS, KASL, EAN/ESCMID, SBI, WSES, WHO) covering sepsis, pneumonia, tuberculosis, HIV, viral hepatitis, resistant bacteria, CNS, abdominal, soft tissue and fungal infections, and wound prophylaxis.",
+  "description": "Open-access guidelines and consensus statements, with one Cochrane review on severe malaria (J-SSCG, ATS/CDC/ERS/IDSA, SAHCS, KASL, EAN/ESCMID, SBI, WSES, WHO), covering sepsis, pneumonia, tuberculosis, HIV, viral hepatitis, severe malaria, resistant bacteria, CNS, abdominal, soft tissue and fungal infections, and wound prophylaxis.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -19,19 +19,6 @@
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11907869/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11907869/fullTextXML"
-    },
-    {
-      "pmcid": "PMC8019462",
-      "doi": "10.37201/req/114.2020",
-      "short": "CAP Guidelines Compared 2020",
-      "year": 2020,
-      "condition": "Community-Acquired Pneumonia",
-      "title": "Community-acquired pneumonia: similarities and differences between European and American guidelines - A narrative review –",
-      "journal": "Revista Española de Quimioterapia",
-      "license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8019462/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8019462/fullTextXML"
     },
     {
       "pmcid": "PMC11704733",
@@ -294,19 +281,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11368432/fullTextXML"
     },
     {
-      "pmcid": "PMC9790742",
-      "doi": "10.1111/bju.15756",
-      "short": "Recurrent UTI Guidelines 2022",
-      "year": 2022,
-      "condition": "Recurrent Urinary Tract Infection in Women",
-      "title": "Guideline of guidelines: management of recurrent urinary tract infections in women",
-      "journal": "Bju International",
-      "license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9790742/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9790742/fullTextXML"
-    },
-    {
       "pmcid": "PMC6295010",
       "doi": "10.1186/s13017-018-0219-9",
       "short": "WSES/SIS-E Soft Tissue Infections 2018",
@@ -396,6 +370,32 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13654367/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13654367/fullTextXML"
+    },
+    {
+      "pmcid": "PMC6031596",
+      "doi": "10.3947/ic.2018.50.2.160",
+      "short": "Korean Community Pneumonia 2018",
+      "year": 2018,
+      "condition": "Community-Acquired Pneumonia",
+      "title": "Guideline for Antibiotic Use in Adults with Community-acquired Pneumonia",
+      "journal": "Infection & Chemotherapy",
+      "license": "CC-BY-NC-3.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6031596/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6031596/fullTextXML"
+    },
+    {
+      "pmcid": "PMC6580442",
+      "doi": "10.1002/14651858.CD010678.pub3",
+      "short": "Cochrane Artemether 2019",
+      "year": 2019,
+      "condition": "Severe Malaria",
+      "title": "Artemether for severe malaria",
+      "journal": "The Cochrane Database of Systematic Reviews",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6580442/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6580442/fullTextXML"
     }
   ]
 }

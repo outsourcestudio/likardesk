@@ -8,25 +8,25 @@
       "specialty_uk": "Онкогематологія та ТГСК",
       "specialty_ru": "Онкогематология и ТГСК",
       "specialty_en": "Hematology-Oncology & HSCT",
-      "doc_count": 26,
+      "doc_count": 31,
       "licenses": {
-        "CC-BY-NC-ND-4.0": 10,
-        "CC-BY-NC-4.0": 7,
-        "CC-BY-4.0": 9
+        "CC-BY-NC-ND-4.0": 12,
+        "CC-BY-NC-4.0": 6,
+        "CC-BY-4.0": 13
       }
     },
     {
       "pack_id": "pediatric_palliative_nutrition",
       "file": "pediatric_palliative_nutrition.json",
       "version": "1.0.0",
-      "specialty_uk": "Дитяча паліативна допомога та розрахунок харчування",
-      "specialty_ru": "Детская паллиативная помощь и расчёт питания",
+      "specialty_uk": "Дитяча паліативна допомога та клінічне харчування",
+      "specialty_ru": "Детская паллиативная помощь и клиническое питание",
       "specialty_en": "Pediatric Palliative Care & Clinical Nutrition",
-      "doc_count": 26,
+      "doc_count": 31,
       "licenses": {
-        "CC-BY-4.0": 22,
-        "CC-BY-NC-4.0": 2,
-        "CC-BY-NC-ND-4.0": 2
+        "CC-BY-4.0": 21,
+        "CC-BY-NC-ND-4.0": 7,
+        "CC-BY-NC-4.0": 3
       }
     },
     {
@@ -38,9 +38,9 @@
       "specialty_en": "Endocrinology & Diabetology",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-4.0": 11,
-        "CC-BY-NC-4.0": 14,
-        "CC-BY-NC-ND-4.0": 5
+        "CC-BY-4.0": 8,
+        "CC-BY-NC-4.0": 16,
+        "CC-BY-NC-ND-4.0": 6
       }
     },
     {
@@ -50,13 +50,12 @@
       "specialty_uk": "Дитяча фармакотерапія",
       "specialty_ru": "Детская фармакотерапия",
       "specialty_en": "Pediatric Pharmacotherapy",
-      "doc_count": 31,
+      "doc_count": 32,
       "licenses": {
-        "CC-BY-3.0": 1,
         "CC-BY-4.0": 16,
-        "CC-BY-NC-4.0": 7,
-        "CC-BY-NC-3.0": 1,
-        "CC-BY-NC-ND-4.0": 6
+        "CC-BY-NC-4.0": 6,
+        "CC-BY-NC-ND-4.0": 9,
+        "CC-BY-NC-SA-4.0": 1
       }
     },
     {
@@ -68,9 +67,10 @@
       "specialty_en": "Cardiology",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-NC-4.0": 11,
-        "CC-BY-4.0": 14,
-        "CC-BY-NC-ND-4.0": 5
+        "CC-BY-NC-4.0": 10,
+        "CC-BY-4.0": 13,
+        "CC-BY-NC-ND-4.0": 6,
+        "CC-BY-NC-SA-3.0": 1
       }
     },
     {
@@ -82,11 +82,11 @@
       "specialty_en": "Family Medicine",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-NC-ND-4.0": 9,
+        "CC-BY-NC-ND-4.0": 8,
         "CC-BY-NC-4.0": 8,
-        "CC-BY-4.0": 11,
-        "CC-BY-NC-SA-4.0": 1,
-        "CC-BY-3.0": 1
+        "CC-BY-4.0": 12,
+        "CC-BY-3.0": 1,
+        "CC-BY-NC-3.0": 1
       }
     },
     {
@@ -98,10 +98,11 @@
       "specialty_en": "Obstetrics & Gynecology",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-NC-4.0": 8,
-        "CC-BY-4.0": 14,
-        "CC-BY-NC-ND-4.0": 6,
-        "CC-BY-NC-3.0": 2
+        "CC-BY-NC-4.0": 10,
+        "CC-BY-4.0": 11,
+        "CC-BY-NC-ND-4.0": 7,
+        "CC-BY-NC-3.0": 1,
+        "CC-BY-NC-SA-4.0": 1
       }
     },
     {
@@ -113,10 +114,10 @@
       "specialty_en": "Ophthalmology",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-4.0": 12,
-        "CC-BY-NC-4.0": 6,
+        "CC-BY-4.0": 14,
+        "CC-BY-NC-4.0": 5,
+        "CC-BY-NC-SA-4.0": 7,
         "CC-BY-NC-ND-4.0": 3,
-        "CC-BY-NC-SA-4.0": 8,
         "CC-BY-NC-3.0": 1
       }
     },
@@ -129,11 +130,10 @@
       "specialty_en": "Otolaryngology (ENT)",
       "doc_count": 30,
       "licenses": {
-        "CC-BY-NC-ND-4.0": 7,
-        "CC-BY-NC-4.0": 6,
-        "CC-BY-4.0": 14,
-        "CC-BY-NC-3.0": 2,
-        "CC-BY-3.0": 1
+        "CC-BY-NC-ND-4.0": 6,
+        "CC-BY-NC-4.0": 7,
+        "CC-BY-4.0": 16,
+        "CC-BY-NC-3.0": 1
       }
     },
     {
@@ -146,10 +146,227 @@
       "doc_count": 30,
       "licenses": {
         "CC-BY-4.0": 13,
-        "CC-BY-NC-4.0": 8,
+        "CC-BY-NC-4.0": 7,
         "CC-BY-NC-ND-4.0": 6,
-        "CC-BY-NC-3.0": 2,
+        "CC-BY-NC-3.0": 3,
         "CC-BY-3.0": 1
+      }
+    },
+    {
+      "pack_id": "dermatology",
+      "file": "dermatology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Дерматологія",
+      "specialty_ru": "Дерматология",
+      "specialty_en": "Dermatology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-4.0": 17,
+        "CC-BY-NC-4.0": 6,
+        "CC-BY-NC-ND-4.0": 7
+      }
+    },
+    {
+      "pack_id": "rheumatology",
+      "file": "rheumatology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Ревматологія",
+      "specialty_ru": "Ревматология",
+      "specialty_en": "Rheumatology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-4.0": 13,
+        "CC-BY-NC-4.0": 11,
+        "CC-BY-NC-ND-4.0": 6
+      }
+    },
+    {
+      "pack_id": "nephrology",
+      "file": "nephrology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Нефрологія",
+      "specialty_ru": "Нефрология",
+      "specialty_en": "Nephrology",
+      "doc_count": 31,
+      "licenses": {
+        "CC-BY-4.0": 22,
+        "CC-BY-NC-ND-4.0": 4,
+        "CC-BY-NC-4.0": 5
+      }
+    },
+    {
+      "pack_id": "urology",
+      "file": "urology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Урологія",
+      "specialty_ru": "Урология",
+      "specialty_en": "Urology",
+      "doc_count": 28,
+      "licenses": {
+        "CC-BY-4.0": 12,
+        "CC-BY-NC-ND-4.0": 9,
+        "CC-BY-NC-4.0": 7
+      }
+    },
+    {
+      "pack_id": "neurology",
+      "file": "neurology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Неврологія",
+      "specialty_ru": "Неврология",
+      "specialty_en": "Neurology",
+      "doc_count": 29,
+      "licenses": {
+        "CC-BY-NC-4.0": 9,
+        "CC-BY-4.0": 11,
+        "CC-BY-NC-ND-4.0": 9
+      }
+    },
+    {
+      "pack_id": "psychiatry",
+      "file": "psychiatry.json",
+      "version": "1.0.0",
+      "specialty_uk": "Психіатрія",
+      "specialty_ru": "Психиатрия",
+      "specialty_en": "Psychiatry",
+      "doc_count": 31,
+      "licenses": {
+        "CC-BY-NC-4.0": 4,
+        "CC-BY-4.0": 19,
+        "CC-BY-NC-ND-4.0": 8
+      }
+    },
+    {
+      "pack_id": "gastroenterology_hepatology",
+      "file": "gastroenterology_hepatology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Гастроентерологія та гепатологія",
+      "specialty_ru": "Гастроэнтерология и гепатология",
+      "specialty_en": "Gastroenterology & Hepatology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-4.0": 19,
+        "CC-BY-4.0": 7,
+        "CC-BY-NC-3.0": 1,
+        "CC-BY-NC-ND-4.0": 3
+      }
+    },
+    {
+      "pack_id": "pulmonology",
+      "file": "pulmonology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Пульмонологія",
+      "specialty_ru": "Пульмонология",
+      "specialty_en": "Pulmonology",
+      "doc_count": 32,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 11,
+        "CC-BY-4.0": 10,
+        "CC-BY-NC-4.0": 9,
+        "CC-BY-2.5": 1,
+        "CC-BY-3.0": 1
+      }
+    },
+    {
+      "pack_id": "dentistry",
+      "file": "dentistry.json",
+      "version": "1.0.0",
+      "specialty_uk": "Стоматологія",
+      "specialty_ru": "Стоматология",
+      "specialty_en": "Dentistry",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-4.0": 4,
+        "CC-BY-4.0": 21,
+        "CC-BY-NC-ND-4.0": 3,
+        "CC-BY-2.5": 2
+      }
+    },
+    {
+      "pack_id": "anesthesiology",
+      "file": "anesthesiology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Анестезіологія",
+      "specialty_ru": "Анестезиология",
+      "specialty_en": "Anesthesiology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-SA-4.0": 4,
+        "CC-BY-NC-4.0": 9,
+        "CC-BY-NC-ND-4.0": 11,
+        "CC-BY-4.0": 6
+      }
+    },
+    {
+      "pack_id": "orthopedics_traumatology",
+      "file": "orthopedics_traumatology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Ортопедія та травматологія",
+      "specialty_ru": "Ортопедия и травматология",
+      "specialty_en": "Orthopedics & Traumatology",
+      "doc_count": 31,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 8,
+        "CC-BY-NC-4.0": 8,
+        "CC-BY-4.0": 14,
+        "CC-BY-NC-3.0": 1
+      }
+    },
+    {
+      "pack_id": "emergency_intensive_care",
+      "file": "emergency_intensive_care.json",
+      "version": "1.0.0",
+      "specialty_uk": "Невідкладна та інтенсивна терапія",
+      "specialty_ru": "Неотложная и интенсивная терапия",
+      "specialty_en": "Emergency & Intensive Care",
+      "doc_count": 32,
+      "licenses": {
+        "CC-BY-NC-4.0": 9,
+        "CC-BY-4.0": 19,
+        "CC-BY-NC-ND-4.0": 4
+      }
+    },
+    {
+      "pack_id": "surgery",
+      "file": "surgery.json",
+      "version": "1.0.0",
+      "specialty_uk": "Загальна хірургія",
+      "specialty_ru": "Общая хирургия",
+      "specialty_en": "General Surgery",
+      "doc_count": 29,
+      "licenses": {
+        "CC-BY-4.0": 28,
+        "CC-BY-NC-ND-4.0": 1
+      }
+    },
+    {
+      "pack_id": "pediatrics",
+      "file": "pediatrics.json",
+      "version": "1.0.0",
+      "specialty_uk": "Педіатрія",
+      "specialty_ru": "Педиатрия",
+      "specialty_en": "Pediatrics",
+      "doc_count": 31,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 8,
+        "CC-BY-NC-4.0": 8,
+        "CC-BY-NC-SA-4.0": 2,
+        "CC-BY-4.0": 12,
+        "CC-BY-NC-ND-3.0": 1
+      }
+    },
+    {
+      "pack_id": "oncology",
+      "file": "oncology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Онкологія",
+      "specialty_ru": "Онкология",
+      "specialty_en": "Oncology",
+      "doc_count": 33,
+      "licenses": {
+        "CC-BY-4.0": 15,
+        "CC-BY-NC-ND-4.0": 14,
+        "CC-BY-NC-4.0": 4
       }
     }
   ]

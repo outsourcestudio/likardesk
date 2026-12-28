@@ -4,7 +4,7 @@
   "specialty_uk": "Ендокринологія та діабетологія",
   "specialty_ru": "Эндокринология и диабетология",
   "specialty_en": "Endocrinology & Diabetology",
-  "description": "Open-access international clinical practice guidelines and consensus reports (ADA/EASD/JBDS, ISPAD, ETA, ESE, Endocrine Society, BSPED, NOGG, IFSO) covering diabetes, DKA/HHS, CGM/incretins, thyroid disease, adrenal & pituitary disorders, PCOS, osteoporosis, vitamin D, and obesity.",
+  "description": "Open-access clinical practice guidelines and consensus reports (ADA/EASD/JBDS, ISPAD, ETA, ESE, Endocrine Society, BSPED, NOGG, IFSO, EASO) covering diabetes, DKA/HHS, diabetes technology, thyroid disease, adrenal & pituitary disorders, PCOS, Turner syndrome, osteoporosis, vitamin D, and obesity.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -45,45 +45,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8099963/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8099963/fullTextXML"
-    },
-    {
-      "pmcid": "PMC10954850",
-      "doi": "10.1007/s00125-024-06107-6",
-      "short": "CGM in Type 2 Diabetes 2024",
-      "year": 2024,
-      "condition": "Continuous Glucose Monitoring in T2D",
-      "title": "Continuous glucose monitoring in adults with type 2 diabetes: a systematic review and meta-analysis",
-      "journal": "Diabetologia",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10954850/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10954850/fullTextXML"
-    },
-    {
-      "pmcid": "PMC10474001",
-      "doi": "10.1007/s00125-023-05956-x",
-      "short": "Incretin Therapy T2D 2023",
-      "year": 2023,
-      "condition": "GLP-1 / GIP Incretins in Type 2 Diabetes",
-      "title": "Incretin hormones and type 2 diabetes",
-      "journal": "Diabetologia",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10474001/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10474001/fullTextXML"
-    },
-    {
-      "pmcid": "PMC8660762",
-      "doi": "10.1007/s00125-021-05577-2",
-      "short": "T2D Weight Management 2022",
-      "year": 2022,
-      "condition": "Dietary Weight Management in T2D",
-      "title": "Diets for weight management in adults with type 2 diabetes: an umbrella review of published meta-analyses and systematic review of trials of diets for diabetes remission",
-      "journal": "Diabetologia",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8660762/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8660762/fullTextXML"
     },
     {
       "pmcid": "PMC11854972",
@@ -372,19 +333,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12064614/fullTextXML"
     },
     {
-      "pmcid": "PMC13164739",
-      "doi": "10.3390/nu18091472",
-      "short": "Vitamin D Guideline 2024/2026",
-      "year": 2026,
-      "condition": "Vitamin D Supplementation Appraisal",
-      "title": "The 2024 Endocrine Society Guideline on Vitamin D: Comprehensive Summary and Critical Appraisal",
-      "journal": "Nutrients",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13164739/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13164739/fullTextXML"
-    },
-    {
       "pmcid": "PMC10781804",
       "doi": "10.1007/s11695-023-06913-8",
       "short": "IFSO Obesity 2024",
@@ -396,6 +344,58 @@
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10781804/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10781804/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9985411",
+      "doi": "10.1210/endrev/bnac022",
+      "short": "Automated Insulin Delivery 2022",
+      "year": 2022,
+      "condition": "Automated Insulin Delivery",
+      "title": "Consensus Recommendations for the Use of Automated Insulin Delivery Technologies in Clinical Practice",
+      "journal": "Endocrine Reviews",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9985411/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9985411/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9889729",
+      "doi": "10.1159/000528083",
+      "short": "EASO Nutrition Therapy 2022",
+      "year": 2022,
+      "condition": "Medical Nutrition Therapy in Obesity",
+      "title": "European Association for the Study of Obesity Position Statement on Medical Nutrition Therapy for the Management of Overweight and Obesity in Adults Developed in Collaboration with the European Federation of the Associations of Dietitians",
+      "journal": "Obesity Facts",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9889729/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9889729/fullTextXML"
+    },
+    {
+      "pmcid": "PMC11759048",
+      "doi": "10.1093/ejendo/lvae050",
+      "short": "Turner Syndrome 2024",
+      "year": 2024,
+      "condition": "Turner Syndrome",
+      "title": "Clinical practice guidelines for the care of girls and women with Turner syndrome",
+      "journal": "European Journal of Endocrinology",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11759048/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11759048/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9920487",
+      "doi": "10.3390/nu15030695",
+      "short": "Vitamin D Poland 2023",
+      "year": 2023,
+      "condition": "Vitamin D Deficiency",
+      "title": "Guidelines for Preventing and Treating Vitamin D Deficiency: A 2023 Update in Poland",
+      "journal": "Nutrients",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9920487/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9920487/fullTextXML"
     }
   ]
 }

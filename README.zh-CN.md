@@ -21,16 +21,31 @@
 
 | 指南集 | 应用中的名称 | 文章数 |
 |---|---|---|
-| 血液肿瘤与造血干细胞移植 | Hematology-Oncology & HSCT | 26 |
-| 儿科姑息治疗与临床营养 | Pediatric Palliative Care & Clinical Nutrition | 26 |
+| 血液肿瘤与造血干细胞移植 | Hematology-Oncology & HSCT | 31 |
+| 儿科姑息治疗与临床营养 | Pediatric Palliative Care & Clinical Nutrition | 31 |
 | 内分泌与糖尿病 | Endocrinology & Diabetology | 30 |
-| 儿科药物治疗 | Pediatric Pharmacotherapy | 31 |
+| 儿科药物治疗 | Pediatric Pharmacotherapy | 32 |
 | 心血管内科 | Cardiology | 30 |
 | 全科医学 | Family Medicine | 30 |
 | 妇产科 | Obstetrics & Gynecology | 30 |
 | 眼科 | Ophthalmology | 30 |
 | 耳鼻咽喉科 | Otolaryngology (ENT) | 30 |
 | 感染性疾病 | Infectious Diseases | 30 |
+| 皮肤科 | Dermatology | 30 |
+| 风湿免疫科 | Rheumatology | 30 |
+| 肾内科 | Nephrology | 31 |
+| 泌尿外科 | Urology | 28 |
+| 神经内科 | Neurology | 29 |
+| 精神科 | Psychiatry | 31 |
+| 消化与肝病科 | Gastroenterology & Hepatology | 30 |
+| 呼吸内科 | Pulmonology | 32 |
+| 口腔科 | Dentistry | 30 |
+| 麻醉科 | Anesthesiology | 30 |
+| 骨科与创伤 | Orthopedics & Traumatology | 31 |
+| 急诊与重症医学 | Emergency & Intensive Care | 32 |
+| 普通外科 | General Surgery | 29 |
+| 儿科 | Pediatrics | 31 |
+| 肿瘤科 | Oncology | 33 |
 
 本仓库只包含文章列表。应用会从 NCBI / Europe PMC 将每篇文章下载到您的电脑，并遵循该文章自身的知识共享（Creative Commons）许可证。这些指南集由一名程序员从公开发表的文献中挑选，**尚未经过医生审核**。如果您可以审核其中一套，请[联系我们](mailto:stetris@gmail.com)。
 

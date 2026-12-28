@@ -4,7 +4,7 @@
   "specialty_uk": "Акушерство та гінекологія",
   "specialty_ru": "Акушерство и гинекология",
   "specialty_en": "Obstetrics & Gynecology",
-  "description": "Open-access guidelines, consensus statements and selected reviews (FIGO, ISUOG, ESHRE, WHO, AGG, ASCCP, ESMO, ESGO) covering pregnancy complications, birth, pregnancy loss, infertility, benign gynecology, contraception, menopause and gynecologic cancers.",
+  "description": "Open-access guidelines and consensus statements, with one Cochrane review (FIGO, ISUOG, ESHRE, WHO, AGG, ASCCP, ESMO, ESGO), covering pregnancy complications, birth, pregnancy loss, infertility, polycystic ovary syndrome, benign gynecology, contraception, menopause and gynecologic cancers.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -86,19 +86,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12318493/fullTextXML"
     },
     {
-      "pmcid": "PMC9948147",
-      "doi": "10.1055/s-0042-1744286",
-      "short": "Preeclampsia Biomarkers 2022",
-      "year": 2022,
-      "condition": "Preeclampsia",
-      "title": "Diagnosis and Management of Preeclampsia: Suggested Guidance on the Use of Biomarkers",
-      "journal": "RBGO Gynecology & Obstetrics",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9948147/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9948147/fullTextXML"
-    },
-    {
       "pmcid": "PMC12579779",
       "doi": "10.1002/uog.70040",
       "short": "ISUOG Hypertension in Pregnancy & FGR 2025",
@@ -151,19 +138,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8354365/fullTextXML"
     },
     {
-      "pmcid": "PMC12984148",
-      "doi": "10.3390/diagnostics16050760",
-      "short": "Placenta Accreta Review 2026",
-      "year": 2026,
-      "condition": "Placenta Accreta Spectrum",
-      "title": "Placenta Accreta Spectrum: Diagnostic Challenges and Management Strategies",
-      "journal": "Diagnostics",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12984148/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12984148/fullTextXML"
-    },
-    {
       "pmcid": "PMC11985483",
       "doi": "10.1177/07067437241303031",
       "short": "CANMAT Perinatal Mood 2024",
@@ -175,19 +149,6 @@
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11985483/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11985483/fullTextXML"
-    },
-    {
-      "pmcid": "PMC12922837",
-      "doi": "10.1093/humupd/dmaf024",
-      "short": "Ectopic Pregnancy Review 2025",
-      "year": 2025,
-      "condition": "Ectopic Pregnancy",
-      "title": "The diagnosis and management of extrauterine and uterine ectopic pregnancy",
-      "journal": "Human Reproduction Update",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12922837/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12922837/fullTextXML"
     },
     {
       "pmcid": "PMC11337146",
@@ -268,19 +229,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12553110/fullTextXML"
     },
     {
-      "pmcid": "PMC11931224",
-      "doi": "10.1016/j.clinsp.2025.100608",
-      "short": "Acute Uterine Bleeding 2025",
-      "year": 2025,
-      "condition": "Abnormal Uterine Bleeding",
-      "title": "Diagnosis and management of acute abnormal uterine bleeding during menacme",
-      "journal": "Clinics",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931224/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11931224/fullTextXML"
-    },
-    {
       "pmcid": "PMC8248160",
       "doi": "10.1111/myc.13248",
       "short": "AWMF Vulvovaginal Candidosis 2021",
@@ -292,19 +240,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8248160/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8248160/fullTextXML"
-    },
-    {
-      "pmcid": "PMC9939802",
-      "doi": "10.2147/TCRM.S350750",
-      "short": "PID Management 2023",
-      "year": 2023,
-      "condition": "Pelvic Inflammatory Disease",
-      "title": "Management of Pelvic Inflammatory Disease in Clinical Practice",
-      "journal": "Therapeutics and Clinical Risk Management",
-      "license": "CC-BY-NC-3.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/3.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939802/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9939802/fullTextXML"
     },
     {
       "pmcid": "PMC13674828",
@@ -396,6 +331,71 @@
       "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8273689/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8273689/fullTextXML"
+    },
+    {
+      "pmcid": "PMC12177296",
+      "doi": "10.1002/ijgo.70161",
+      "short": "FIGO Liver Disease in Pregnancy 2025",
+      "year": 2025,
+      "condition": "Liver Disease in Pregnancy",
+      "title": "FIGO guideline on liver disease and pregnancy",
+      "journal": "International Journal of Gynaecology and Obstetrics",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12177296/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12177296/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10477934",
+      "doi": "10.1093/humrep/dead156",
+      "short": "International PCOS Guideline 2023",
+      "year": 2023,
+      "condition": "Polycystic Ovary Syndrome",
+      "title": "Recommendations from the 2023 International Evidence-based Guideline for the Assessment and Management of Polycystic Ovary Syndrome",
+      "journal": "Human Reproduction (Oxford, England)",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10477934/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10477934/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10493363",
+      "doi": "10.1002/rmb2.12535",
+      "short": "ASEA Adenomyosis 2023",
+      "year": 2023,
+      "condition": "Adenomyosis",
+      "title": "The Asian Society of Endometriosis and Adenomyosis guidelines for managing adenomyosis",
+      "journal": "Reproductive Medicine and Biology",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10493363/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10493363/fullTextXML"
+    },
+    {
+      "pmcid": "PMC13061131",
+      "doi": "10.1093/humrep/deag018",
+      "short": "ESHRE Ovarian Stimulation 2026",
+      "year": 2026,
+      "condition": "Ovarian Stimulation for IVF",
+      "title": "ESHRE guideline: ovarian stimulation for IVF/ICSI: an update in 2025",
+      "journal": "Human Reproduction (Oxford, England)",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13061131/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13061131/fullTextXML"
+    },
+    {
+      "pmcid": "PMC12948155",
+      "doi": "10.4103/jmh.jmh_302_25",
+      "short": "Indian Menopause Society 2026",
+      "year": 2026,
+      "condition": "Menopause",
+      "title": "Clinical Practice Guidelines for Menopause: An Executive Summary and Recommendations: Indian Menopause Society 2026",
+      "journal": "Journal of Mid-Life Health",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12948155/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12948155/fullTextXML"
     }
   ]
 }

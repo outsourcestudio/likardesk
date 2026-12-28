@@ -4,7 +4,7 @@
   "specialty_uk": "Кардіологія",
   "specialty_ru": "Кардиология",
   "specialty_en": "Cardiology",
-  "description": "Open-access guidelines, consensus statements and selected reviews (KSHF, HFA/ESC, EHRA, HRS, APHRS, WHO, BIHS, CVIT, AHA/NCS) covering heart failure, hypertension, lipids, coronary syndromes, arrhythmias, valve disease, cardiomyopathies, pulmonary embolism and aortic disease.",
+  "description": "Open-access guidelines and consensus statements (KSHF, HFA/ESC, EHRA, HRS, APHRS, WHO, BIHS, CVIT, AHA/NCS) covering heart failure, hypertension, lipids, coronary syndromes, arrhythmias, valve disease, cardiomyopathies, pulmonary embolism, aortic aneurysm and peripheral artery disease.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -190,19 +190,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13368461/fullTextXML"
     },
     {
-      "pmcid": "PMC11666470",
-      "doi": "10.1093/europace/euae298",
-      "short": "ESC/EACTS AF 2024 Key Aspects",
-      "year": 2024,
-      "condition": "Atrial Fibrillation",
-      "title": "Spotlight on the 2024 ESC/EACTS management of atrial fibrillation guidelines: 10 novel key aspects",
-      "journal": "Europace",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11666470/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11666470/fullTextXML"
-    },
-    {
       "pmcid": "PMC13687583",
       "doi": "10.1002/joa3.70491",
       "short": "APHRS AF Stroke Prevention 2026",
@@ -214,19 +201,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13687583/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13687583/fullTextXML"
-    },
-    {
-      "pmcid": "PMC7399700",
-      "doi": "10.1093/europace/euaa057",
-      "short": "AF Cardioversion 2020",
-      "year": 2020,
-      "condition": "Cardioversion of AF & Atrial Flutter",
-      "title": "Cardioversion of atrial fibrillation and atrial flutter revisited: current evidence and practical guidance for a common procedure",
-      "journal": "Europace",
-      "license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7399700/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7399700/fullTextXML"
     },
     {
       "pmcid": "PMC10999775",
@@ -294,32 +268,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11445290/fullTextXML"
     },
     {
-      "pmcid": "PMC11076022",
-      "doi": "10.5603/cj.95175",
-      "short": "Myocarditis Update 2024",
-      "year": 2024,
-      "condition": "Myocarditis",
-      "title": "Advances in myocarditis management in the light of the latest research and recent guidelines of the European Society of Cardiology",
-      "journal": "Cardiology Journal",
-      "license": "CC-BY-NC-ND-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11076022/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11076022/fullTextXML"
-    },
-    {
-      "pmcid": "PMC9283797",
-      "doi": "10.1016/j.amsu.2022.104142",
-      "short": "Pericardial Effusion Review 2022",
-      "year": 2022,
-      "condition": "Pericardial Effusion & Tamponade",
-      "title": "Diagnosis, treatment, and management of pericardial effusion- review",
-      "journal": "Annals of Medicine and Surgery",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9283797/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9283797/fullTextXML"
-    },
-    {
       "pmcid": "PMC11712005",
       "doi": "10.1016/j.jacasi.2024.10.001",
       "short": "APSC TAVI 2024",
@@ -331,19 +279,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11712005/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11712005/fullTextXML"
-    },
-    {
-      "pmcid": "PMC13473407",
-      "doi": "10.1111/eci.70245",
-      "short": "Aortic Stenosis Review 2026",
-      "year": 2026,
-      "condition": "Aortic Stenosis: Timing of Intervention",
-      "title": "Contemporary Management of Aortic Stenosis: Timing of Intervention and Lifetime Valve Management",
-      "journal": "European Journal of Clinical Investigation",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13473407/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13473407/fullTextXML"
     },
     {
       "pmcid": "PMC6714903",
@@ -372,19 +307,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10648059/fullTextXML"
     },
     {
-      "pmcid": "PMC8762162",
-      "doi": "10.2174/1573403X16666201014142930",
-      "short": "Aortic Dissection Review 2021",
-      "year": 2021,
-      "condition": "Aortic Dissection",
-      "title": "Aortic Dissection: A Review of the Pathophysiology, Management and Prospective Advances",
-      "journal": "Current Cardiology Reviews",
-      "license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8762162/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8762162/fullTextXML"
-    },
-    {
       "pmcid": "PMC10775969",
       "doi": "10.1161/CIR.0000000000001163",
       "short": "AHA/NCS Post-Cardiac Arrest Care 2023",
@@ -396,6 +318,84 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10775969/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10775969/fullTextXML"
+    },
+    {
+      "pmcid": "PMC8115410",
+      "doi": "10.1530/ERP-20-0035",
+      "short": "BSE Aortic Stenosis Echo 2021",
+      "year": 2021,
+      "condition": "Aortic Stenosis: Echocardiography",
+      "title": "Echocardiographic assessment of aortic stenosis: a practical guideline from the British Society of Echocardiography",
+      "journal": "Echo Research and Practice",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8115410/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8115410/fullTextXML"
+    },
+    {
+      "pmcid": "PMC8014526",
+      "doi": "10.1093/eurheartj/ehab086",
+      "short": "HFA Secondary Mitral Regurgitation 2021",
+      "year": 2021,
+      "condition": "Mitral Regurgitation in Heart Failure",
+      "title": "The management of secondary mitral regurgitation in patients with heart failure: a joint position statement from the Heart Failure Association (HFA), European Association of Cardiovascular Imaging (EACVI), European Heart Rhythm Association (EHRA), and European Association of Percutaneous Cardiovascular Interventions (EAPCI) of the ESC",
+      "journal": "European Heart Journal",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8014526/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8014526/fullTextXML"
+    },
+    {
+      "pmcid": "PMC11000153",
+      "doi": "10.1093/europace/euae043",
+      "short": "EHRA/HRS AF Ablation 2024",
+      "year": 2024,
+      "condition": "Atrial Fibrillation: Catheter Ablation",
+      "title": "2024 European Heart Rhythm Association/Heart Rhythm Society/Asia Pacific Heart Rhythm Society/Latin American Heart Rhythm Society expert consensus statement on catheter and surgical ablation of atrial fibrillation",
+      "journal": "Europace",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11000153/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11000153/fullTextXML"
+    },
+    {
+      "pmcid": "PMC8453449",
+      "doi": "10.1016/j.hrthm.2019.03.002",
+      "short": "HRS/EHRA Ventricular Ablation 2019",
+      "year": 2019,
+      "condition": "Ventricular Arrhythmias: Catheter Ablation",
+      "title": "2019 HRS/EHRA/APHRS/LAHRS expert consensus statement on catheter ablation of ventricular arrhythmias",
+      "journal": "Heart rhythm",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8453449/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8453449/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10607607",
+      "doi": "10.5334/gh.1262",
+      "short": "WHF Transthyretin Amyloidosis 2023",
+      "year": 2023,
+      "condition": "Transthyretin Amyloid Cardiomyopathy",
+      "title": "World Heart Federation Consensus on Transthyretin Amyloidosis Cardiomyopathy (ATTR-CM)",
+      "journal": "Global Heart",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10607607/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10607607/fullTextXML"
+    },
+    {
+      "pmcid": "PMC7458790",
+      "doi": "10.5551/jat.53660",
+      "short": "Asia-Pacific PAD 2020",
+      "year": 2020,
+      "condition": "Peripheral Artery Disease",
+      "title": "Asia-Pacific Consensus Statement on the Management of Peripheral Artery Disease",
+      "journal": "Journal of Atherosclerosis and Thrombosis",
+      "license": "CC-BY-NC-SA-3.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7458790/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7458790/fullTextXML"
     }
   ]
 }

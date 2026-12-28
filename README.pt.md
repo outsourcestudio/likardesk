@@ -21,16 +21,31 @@ Um modelo de IA local e pequeno pode apresentar um número errado de forma convi
 
 | Conjunto | Nome no aplicativo | Artigos |
 |---|---|---|
-| Onco-hematologia e TCTH | Hematology-Oncology & HSCT | 26 |
-| Cuidados paliativos pediátricos e nutrição clínica | Pediatric Palliative Care & Clinical Nutrition | 26 |
+| Onco-hematologia e TCTH | Hematology-Oncology & HSCT | 31 |
+| Cuidados paliativos pediátricos e nutrição clínica | Pediatric Palliative Care & Clinical Nutrition | 31 |
 | Endocrinologia e diabetologia | Endocrinology & Diabetology | 30 |
-| Farmacoterapia pediátrica | Pediatric Pharmacotherapy | 31 |
+| Farmacoterapia pediátrica | Pediatric Pharmacotherapy | 32 |
 | Cardiologia | Cardiology | 30 |
 | Medicina de família | Family Medicine | 30 |
 | Obstetrícia e ginecologia | Obstetrics & Gynecology | 30 |
 | Oftalmologia | Ophthalmology | 30 |
 | Otorrinolaringologia | Otolaryngology (ENT) | 30 |
 | Doenças infecciosas | Infectious Diseases | 30 |
+| Dermatologia | Dermatology | 30 |
+| Reumatologia | Rheumatology | 30 |
+| Nefrologia | Nephrology | 31 |
+| Urologia | Urology | 28 |
+| Neurologia | Neurology | 29 |
+| Psiquiatria | Psychiatry | 31 |
+| Gastroenterologia e hepatologia | Gastroenterology & Hepatology | 30 |
+| Pneumologia | Pulmonology | 32 |
+| Odontologia | Dentistry | 30 |
+| Anestesiologia | Anesthesiology | 30 |
+| Ortopedia e traumatologia | Orthopedics & Traumatology | 31 |
+| Emergência e terapia intensiva | Emergency & Intensive Care | 32 |
+| Cirurgia geral | General Surgery | 29 |
+| Pediatria | Pediatrics | 31 |
+| Oncologia | Oncology | 33 |
 
 O repositório contém apenas a lista de artigos. O aplicativo baixa cada texto do NCBI / Europe PMC para o seu computador, sob a licença Creative Commons do próprio artigo. Os conjuntos foram selecionados por um programador a partir de publicações abertas e **ainda não foram revisados por um médico**. Se você puder revisar um deles, [escreva para nós](mailto:stetris@gmail.com).
 

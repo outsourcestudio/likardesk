@@ -4,7 +4,7 @@
   "specialty_uk": "Онкогематологія та ТГСК",
   "specialty_ru": "Онкогематология и ТГСК",
   "specialty_en": "Hematology-Oncology & HSCT",
-  "description": "Evidence-based open-access guidelines (EBMT, ELN, ECIL, ASTCT, CTTC, ASH, EHA-ESMO, EMN). Texts are NOT bundled; fetched directly from Europe PMC / NCBI Open Access on the user device.",
+  "description": "Open-access guidelines and consensus statements (EBMT, ELN, ECIL, ASTCT, CTTC, ASH, EHA-ESMO, EMN) on stem cell transplantation, GvHD, CAR-T, infections, leukemia, lymphoma, myeloma and bone marrow failure. Texts are NOT bundled; fetched directly from Europe PMC / NCBI Open Access on the user device.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts remain under their respective publisher/Creative Commons licenses listed per entry.",
   "documents": [
     {
@@ -45,32 +45,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7012497/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7012497/fullTextXML"
-    },
-    {
-      "pmcid": "PMC12133576",
-      "doi": "10.1038/s41375-025-02619-1",
-      "short": "PTCy GvHD 2025",
-      "year": 2025,
-      "condition": "GvHD Prophylaxis (PTCy)",
-      "title": "GVHD prophylaxis in matched related stem cell transplantation: Why post-transplant cyclophosphamide can be recommended a study by the EBMT transplant complications working party",
-      "journal": "Leukemia",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12133576/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12133576/fullTextXML"
-    },
-    {
-      "pmcid": "PMC8161915",
-      "doi": "10.1186/s13045-021-01094-2",
-      "short": "PTCy Donors 2021",
-      "year": 2021,
-      "condition": "PTCy in MSD, MUD & Haplo HCT",
-      "title": "Post-transplant cyclophosphamide containing regimens after matched sibling, matched unrelated and haploidentical donor transplants in patients with acute lymphoblastic leukemia in first complete remission, a comparative study of the ALWP of the EBMT",
-      "journal": "Journal of Hematology & Oncology",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8161915/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8161915/fullTextXML"
     },
     {
       "pmcid": "PMC7269907",
@@ -125,19 +99,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8803210/fullTextXML"
     },
     {
-      "pmcid": "PMC9327555",
-      "doi": "10.1182/bloodadvances.2021006885",
-      "short": "Lung cGvHD / BOS",
-      "year": 2022,
-      "condition": "Pulmonary Chronic GvHD (BOS)",
-      "title": "The ISHLT chronic lung allograft dysfunction consensus criteria are applicable to pulmonary chronic graft-versus-host disease",
-      "journal": "Blood Advances",
-      "license": "CC-BY-NC-ND-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9327555/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9327555/fullTextXML"
-    },
-    {
       "pmcid": "PMC12718118",
       "doi": "10.1016/j.jtct.2025.05.028",
       "short": "ASTCT/EBMT 2025 TA-TMA",
@@ -149,32 +110,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12718118/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12718118/fullTextXML"
-    },
-    {
-      "pmcid": "PMC10622315",
-      "doi": "10.1038/s41409-023-02077-2",
-      "short": "EBMT VOD/SOS 2023",
-      "year": 2023,
-      "condition": "Veno-Occlusive Disease / Sinusoidal Obstruction Syndrome",
-      "title": "Current incidence, severity, and management of veno-occlusive disease/sinusoidal obstruction syndrome in adult allogeneic HSCT recipients: an EBMT Transplant Complications Working Party study",
-      "journal": "Bone Marrow Transplantation",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10622315/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10622315/fullTextXML"
-    },
-    {
-      "pmcid": "PMC12485326",
-      "doi": "10.3324/haematol.2024.287206",
-      "short": "DLI AML/MDS 2025",
-      "year": 2025,
-      "condition": "Donor Lymphocyte Infusion in AML/MDS",
-      "title": "Prophylactic and pre-emptive donor lymphocyte infusion in patients with acute myeloid leukemia and myelodysplastic syndrome: validation of current recommendations and proposal of a modified outcome assessment",
-      "journal": "Haematologica",
-      "license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12485326/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12485326/fullTextXML"
     },
     {
       "pmcid": "PMC8701786",
@@ -344,6 +279,136 @@
       "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9614522/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9614522/fullTextXML"
+    },
+    {
+      "pmcid": "PMC7051913",
+      "doi": "10.1038/s41409-019-0705-z",
+      "short": "EBMT VOD/SOS 2019",
+      "year": 2019,
+      "condition": "Veno-Occlusive Disease / Sinusoidal Obstruction Syndrome",
+      "title": "Prophylactic, preemptive, and curative treatment for sinusoidal obstruction syndrome/veno-occlusive disease in adult patients: a position statement from an international expert group",
+      "journal": "Bone Marrow Transplantation",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7051913/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7051913/fullTextXML"
+    },
+    {
+      "pmcid": "PMC6786777",
+      "doi": "10.1038/s41409-018-0204-7",
+      "short": "EBMT-NIH-CIBMTR GvHD Terms 2018",
+      "year": 2018,
+      "condition": "GvHD Assessment & Terminology",
+      "title": "EBMT—NIH—CIBMTR Task Force position statement on standardized terminology & guidance for graft-versus-host disease assessment",
+      "journal": "Bone marrow transplantation",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6786777/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6786777/fullTextXML"
+    },
+    {
+      "pmcid": "PMC8410590",
+      "doi": "10.1038/s41409-021-01378-8",
+      "short": "EBMT/ESID Inborn Errors 2021",
+      "year": 2021,
+      "condition": "HSCT for Inborn Errors of Immunity",
+      "title": "EBMT/ESID inborn errors working party guidelines for hematopoietic stem cell transplantation for inborn errors of immunity",
+      "journal": "Bone Marrow Transplantation",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8410590/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8410590/fullTextXML"
+    },
+    {
+      "pmcid": "PMC7096894",
+      "doi": "10.1038/s41571-018-0075-2",
+      "short": "Pediatric CAR-T 2018",
+      "year": 2018,
+      "condition": "CAR-T Cell Therapy in Children",
+      "title": "Management guidelines for paediatric patients receiving chimeric antigen receptor T cell therapy",
+      "journal": "Nature Reviews. Clinical Oncology",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7096894/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7096894/fullTextXML"
+    },
+    {
+      "pmcid": "PMC12826105",
+      "doi": "10.1016/j.jtct.2024.07.018",
+      "short": "ASTCT CAR-T Infections 2024",
+      "year": 2024,
+      "condition": "Infection Prevention after CAR-T",
+      "title": "Best Practice Considerations by The American Society of Transplant and Cellular Therapy: Infection Prevention and Management After Chimeric Antigen Receptor T Cell Therapy for Hematological Malignancies",
+      "journal": "Transplantation and cellular therapy",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12826105/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12826105/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9061290",
+      "doi": "10.1038/s41375-022-01556-7",
+      "short": "ECIL-9 Targeted Drugs 2022",
+      "year": 2022,
+      "condition": "Infections with Targeted Drugs in Acute Leukemia",
+      "title": "Infectious complications of targeted drugs and biotherapies in acute leukemia. Clinical practice guidelines by the European Conference on Infections in Leukemia (ECIL), a joint venture of the European Group for Blood and Marrow Transplantation (EBMT), the European Organization for Research and Treatment of Cancer (EORTC), the International Immunocompromised Host Society (ICHS) and the European Leukemia Net (ELN)",
+      "journal": "Leukemia",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9061290/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9061290/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10394080",
+      "doi": "10.1038/s41408-023-00879-7",
+      "short": "Myeloma Bispecifics Infections 2023",
+      "year": 2023,
+      "condition": "Infections with Bispecific Antibodies in Myeloma",
+      "title": "Monitoring, prophylaxis, and treatment of infections in patients with MM receiving bispecific antibody therapy: consensus recommendations from an expert panel",
+      "journal": "Blood Cancer Journal",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10394080/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10394080/fullTextXML"
+    },
+    {
+      "pmcid": "PMC12456099",
+      "doi": "10.1002/hem3.70207",
+      "short": "EHA LBCL 2025",
+      "year": 2025,
+      "condition": "Large B-cell Lymphoma",
+      "title": "Large B‐cell lymphoma (LBCL): EHA Clinical Practice Guidelines for diagnosis, treatment, and follow‐up",
+      "journal": "HemaSphere",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12456099/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12456099/fullTextXML"
+    },
+    {
+      "pmcid": "PMC11331724",
+      "doi": "10.1182/bloodadvances.2023011642",
+      "short": "Severe Aplastic Anemia 2024",
+      "year": 2024,
+      "condition": "Severe Aplastic Anemia",
+      "title": "Modified Delphi panel consensus recommendations for management of severe aplastic anemia",
+      "journal": "Blood Advances",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11331724/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11331724/fullTextXML"
+    },
+    {
+      "pmcid": "PMC11619794",
+      "doi": "10.1182/blood.2024025077",
+      "short": "Familial HLH 2024",
+      "year": 2024,
+      "condition": "Hemophagocytic Lymphohistiocytosis",
+      "title": "Diagnostic guidelines for familial hemophagocytic lymphohistiocytosis revisited",
+      "journal": "Blood",
+      "license": "CC-BY-NC-ND-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11619794/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11619794/fullTextXML"
     }
   ]
 }

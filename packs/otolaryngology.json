@@ -4,7 +4,7 @@
   "specialty_uk": "Отоларингологія",
   "specialty_ru": "Отоларингология",
   "specialty_en": "Otolaryngology (ENT)",
-  "description": "Open-access guidelines, consensus statements and selected reviews (ARIA-EAACI, ABORL, Barany Society, ERS, ATS, ESHNR, SEOM) covering rhinosinusitis, allergic rhinitis, hearing loss, otitis, vertigo, throat and neck infections, voice, swallowing, sleep apnea and head and neck cancer.",
+  "description": "Open-access guidelines and consensus statements (ARIA-EAACI, ABORL, Barany Society, ERS, ATS, ELS, ESHNR, SEOM) covering rhinosinusitis, allergic rhinitis, hearing loss, otitis media, vertigo, facial palsy, sore throat, voice, swallowing, sleep apnea and head and neck cancer.",
   "license_notice": "This catalog contains only metadata and identifiers. Full texts are NOT bundled and are fetched directly from Europe PMC / NCBI Open Access on the user device under their respective Creative Commons licenses.",
   "documents": [
     {
@@ -151,19 +151,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7985866/fullTextXML"
     },
     {
-      "pmcid": "PMC9293151",
-      "doi": "10.1111/1742-6723.13874",
-      "short": "Acute Otitis Externa 2021",
-      "year": 2021,
-      "condition": "Acute Otitis Externa",
-      "title": "Review article: Topical antibiotic treatments for acute otitis externa: Emergency care guidelines from an ear, nose and throat perspective",
-      "journal": "Emergency Medicine Australasia",
-      "license": "CC-BY-NC-ND-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9293151/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9293151/fullTextXML"
-    },
-    {
       "pmcid": "PMC11913933",
       "doi": "10.1007/s00330-024-11021-x",
       "short": "ESHNR Cholesteatoma Imaging 2024",
@@ -190,19 +177,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11364714/fullTextXML"
     },
     {
-      "pmcid": "PMC6572671",
-      "doi": "10.2147/TCRM.S203291",
-      "short": "BPPV in Primary Care 2019",
-      "year": 2019,
-      "condition": "Benign Paroxysmal Positional Vertigo",
-      "title": "Benign paroxsymal positional vertigo – recommendations for treatment in primary care",
-      "journal": "Therapeutics and Clinical Risk Management",
-      "license": "CC-BY-NC-3.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/3.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6572671/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6572671/fullTextXML"
-    },
-    {
       "pmcid": "PMC9661346",
       "doi": "10.3233/VES-220201",
       "short": "Barany Vestibular Neuritis 2022",
@@ -216,19 +190,6 @@
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9661346/fullTextXML"
     },
     {
-      "pmcid": "PMC12122318",
-      "doi": "10.3389/fneur.2025.1607435",
-      "short": "Meniere's Disease Framework 2025",
-      "year": 2025,
-      "condition": "Meniere's Disease",
-      "title": "A modern conceptual framework for study and treatment of Meniere’s disease",
-      "journal": "Frontiers in Neurology",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12122318/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12122318/fullTextXML"
-    },
-    {
       "pmcid": "PMC8920012",
       "doi": "10.1097/NPT.0000000000000382",
       "short": "Vestibular Rehabilitation 2021",
@@ -240,19 +201,6 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8920012/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8920012/fullTextXML"
-    },
-    {
-      "pmcid": "PMC9648613",
-      "doi": "10.7759/cureus.30186",
-      "short": "Bell's Palsy Review 2022",
-      "year": 2022,
-      "condition": "Bell's Palsy",
-      "title": "Bell's Palsy: A Review",
-      "journal": "Cureus",
-      "license": "CC-BY-3.0",
-      "license_url": "https://creativecommons.org/licenses/by/3.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9648613/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9648613/fullTextXML"
     },
     {
       "pmcid": "PMC11438446",
@@ -279,32 +227,6 @@
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10597714/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10597714/fullTextXML"
-    },
-    {
-      "pmcid": "PMC11857515",
-      "doi": "10.3390/medicina61020325",
-      "short": "Deep Neck Infection Review 2025",
-      "year": 2025,
-      "condition": "Deep Neck Infection & Mediastinitis",
-      "title": "Management of Deep Neck Infection Associated with Descending Necrotizing Mediastinitis: A Scoping Review",
-      "journal": "Medicina",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11857515/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11857515/fullTextXML"
-    },
-    {
-      "pmcid": "PMC7697179",
-      "doi": "10.3390/jcm9113618",
-      "short": "Laryngopharyngeal Reflux 2020",
-      "year": 2020,
-      "condition": "Laryngopharyngeal Reflux",
-      "title": "Laryngopharyngeal Reflux: A State-of-the-Art Algorithm Management for Primary Care Physicians",
-      "journal": "Journal of Clinical Medicine",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7697179/",
-      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7697179/fullTextXML"
     },
     {
       "pmcid": "PMC12063773",
@@ -396,6 +318,84 @@
       "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13186868/",
       "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13186868/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9249276",
+      "doi": "10.3233/VES-201644",
+      "short": "Barany Vestibular Migraine 2021",
+      "year": 2021,
+      "condition": "Vestibular Migraine",
+      "title": "Vestibular migraine: Diagnostic criteria (Update)1",
+      "journal": "Journal of Vestibular Research",
+      "license": "CC-BY-NC-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9249276/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9249276/fullTextXML"
+    },
+    {
+      "pmcid": "PMC9096015",
+      "doi": "10.3389/fsurg.2022.874971",
+      "short": "Endolymphatic Hydrops MRI 2022",
+      "year": 2022,
+      "condition": "Meniere's Disease: MR Imaging",
+      "title": "Consensus on MR Imaging of Endolymphatic Hydrops in Patients With Suspected Hydropic Ear Disease (Meniere)",
+      "journal": "Frontiers in Surgery",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9096015/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9096015/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10563065",
+      "doi": "10.1016/j.bjorl.2023.101313",
+      "short": "Brazil Vestibular Schwannoma 2023",
+      "year": 2023,
+      "condition": "Vestibular Schwannoma",
+      "title": "Brazilian Society of Otology task force – Vestibular Schwannoma ‒ evaluation and treatment",
+      "journal": "Brazilian Journal of Otorhinolaryngology",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10563065/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10563065/fullTextXML"
+    },
+    {
+      "pmcid": "PMC10884764",
+      "doi": "10.1016/j.bjorl.2023.101374",
+      "short": "Brazil Facial Palsy 2023",
+      "year": 2023,
+      "condition": "Peripheral Facial Palsy",
+      "title": "Task force of the Brazilian Society of Otology — evaluation and management of peripheral facial palsy",
+      "journal": "Brazilian Journal of Otorhinolaryngology",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10884764/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10884764/fullTextXML"
+    },
+    {
+      "pmcid": "PMC8131286",
+      "doi": "10.1007/s00405-020-06406-9",
+      "short": "ELS Laryngeal Dysplasia 2020, Part 2",
+      "year": 2020,
+      "condition": "Laryngeal Dysplasia",
+      "title": "European Laryngological Society position paper on laryngeal dysplasia Part II: diagnosis, treatment, and follow-up",
+      "journal": "European Archives of Oto-Rhino-Laryngology",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8131286/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8131286/fullTextXML"
+    },
+    {
+      "pmcid": "PMC12247573",
+      "doi": "10.3205/000339",
+      "short": "German Pharyngeal Carcinoma 2025",
+      "year": 2025,
+      "condition": "Oropharyngeal & Hypopharyngeal Carcinoma",
+      "title": "Evidence-based guideline diagnosis, treatment, prevention and aftercare of oropharyngeal and hypopharyngeal carcinoma",
+      "journal": "GMS German Medical Science",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12247573/",
+      "xml_api_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12247573/fullTextXML"
     }
   ]
 }

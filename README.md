@@ -21,16 +21,31 @@ A small local AI model can state a wrong number convincingly, so it is never the
 
 | Set | Articles |
 |---|---|
-| Hematology-Oncology & HSCT | 26 |
-| Pediatric Palliative Care & Clinical Nutrition | 26 |
+| Hematology-Oncology & HSCT | 31 |
+| Pediatric Palliative Care & Clinical Nutrition | 31 |
 | Endocrinology & Diabetology | 30 |
-| Pediatric Pharmacotherapy | 31 |
+| Pediatric Pharmacotherapy | 32 |
 | Cardiology | 30 |
 | Family Medicine | 30 |
 | Obstetrics & Gynecology | 30 |
 | Ophthalmology | 30 |
 | Otolaryngology (ENT) | 30 |
 | Infectious Diseases | 30 |
+| Dermatology | 30 |
+| Rheumatology | 30 |
+| Nephrology | 31 |
+| Urology | 28 |
+| Neurology | 29 |
+| Psychiatry | 31 |
+| Gastroenterology & Hepatology | 30 |
+| Pulmonology | 32 |
+| Dentistry | 30 |
+| Anesthesiology | 30 |
+| Orthopedics & Traumatology | 31 |
+| Emergency & Intensive Care | 32 |
+| General Surgery | 29 |
+| Pediatrics | 31 |
+| Oncology | 33 |
 
 The repository holds only the list of articles. The app downloads each text from NCBI / Europe PMC to your computer under that article's own Creative Commons licence. The sets were selected by a programmer from open publications and **have not yet been reviewed by a physician**. If you can review one, please [write to us](mailto:stetris@gmail.com).
 
