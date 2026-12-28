@@ -25,6 +25,12 @@ Un petit modèle d'IA local peut donner un chiffre faux avec assurance : il n'es
 | Soins palliatifs pédiatriques et nutrition clinique | Pediatric Palliative Care & Clinical Nutrition | 26 |
 | Endocrinologie et diabétologie | Endocrinology & Diabetology | 30 |
 | Pharmacothérapie pédiatrique | Pediatric Pharmacotherapy | 31 |
+| Cardiologie | Cardiology | 30 |
+| Médecine générale | Family Medicine | 30 |
+| Gynécologie-obstétrique | Obstetrics & Gynecology | 30 |
+| Ophtalmologie | Ophthalmology | 30 |
+| Oto-rhino-laryngologie (ORL) | Otolaryngology (ENT) | 30 |
+| Maladies infectieuses | Infectious Diseases | 30 |
 
 Le dépôt ne contient que la liste des articles. L'application télécharge chaque texte depuis NCBI / Europe PMC sur votre ordinateur, sous la licence Creative Commons propre à l'article. Les recueils ont été composés par un programmeur à partir de publications ouvertes et **n'ont pas encore été relus par un médecin**. Si vous pouvez en relire un, [écrivez-nous](mailto:stetris@gmail.com).
 

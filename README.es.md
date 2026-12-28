@@ -25,6 +25,12 @@ Un modelo de IA local y pequeño puede dar una cifra errónea de forma convincen
 | Cuidados paliativos pediátricos y nutrición clínica | Pediatric Palliative Care & Clinical Nutrition | 26 |
 | Endocrinología y diabetología | Endocrinology & Diabetology | 30 |
 | Farmacoterapia pediátrica | Pediatric Pharmacotherapy | 31 |
+| Cardiología | Cardiology | 30 |
+| Medicina de familia | Family Medicine | 30 |
+| Obstetricia y ginecología | Obstetrics & Gynecology | 30 |
+| Oftalmología | Ophthalmology | 30 |
+| Otorrinolaringología | Otolaryngology (ENT) | 30 |
+| Enfermedades infecciosas | Infectious Diseases | 30 |
 
 El repositorio contiene solo la lista de artículos. La aplicación descarga cada texto de NCBI / Europe PMC a su ordenador con la licencia Creative Commons propia del artículo. Las colecciones las seleccionó un programador a partir de publicaciones abiertas y **todavía no las ha revisado ningún médico**. Si puede revisar una, [escríbanos](mailto:stetris@gmail.com).
 

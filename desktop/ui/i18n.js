@@ -274,6 +274,12 @@
     pack_pediatric_palliative_nutrition: "Pediatric Palliative Care & Clinical Nutrition",
     pack_endocrinology: "Endocrinology & Diabetology",
     pack_pediatric_pharmacotherapy: "Pediatric Pharmacotherapy",
+    pack_cardiology: "Cardiology",
+    pack_family_medicine: "Family Medicine",
+    pack_obstetrics_gynecology: "Obstetrics & Gynecology",
+    pack_ophthalmology: "Ophthalmology",
+    pack_otolaryngology: "Otolaryngology (ENT)",
+    pack_infectious_diseases: "Infectious Diseases",
   };
 
   const TRANSLATIONS = {
@@ -519,6 +525,12 @@
       pack_pediatric_palliative_nutrition: "Дитяча паліативна допомога та розрахунок харчування",
       pack_endocrinology: "Ендокринологія та діабетологія",
       pack_pediatric_pharmacotherapy: "Дитяча фармакотерапія",
+      pack_cardiology: "Кардіологія",
+      pack_family_medicine: "Сімейна медицина",
+      pack_obstetrics_gynecology: "Акушерство та гінекологія",
+      pack_ophthalmology: "Офтальмологія",
+      pack_otolaryngology: "Отоларингологія",
+      pack_infectious_diseases: "Інфекційні хвороби",
     },
 
     fr: {
@@ -752,6 +764,12 @@
       pack_pediatric_palliative_nutrition: "Soins palliatifs pédiatriques et nutrition clinique",
       pack_endocrinology: "Endocrinologie et diabétologie",
       pack_pediatric_pharmacotherapy: "Pharmacothérapie pédiatrique",
+      pack_cardiology: "Cardiologie",
+      pack_family_medicine: "Médecine générale",
+      pack_obstetrics_gynecology: "Gynécologie-obstétrique",
+      pack_ophthalmology: "Ophtalmologie",
+      pack_otolaryngology: "Oto-rhino-laryngologie (ORL)",
+      pack_infectious_diseases: "Maladies infectieuses",
     },
 
     es: {
@@ -985,6 +1003,12 @@
       pack_pediatric_palliative_nutrition: "Cuidados paliativos pediátricos y nutrición clínica",
       pack_endocrinology: "Endocrinología y diabetología",
       pack_pediatric_pharmacotherapy: "Farmacoterapia pediátrica",
+      pack_cardiology: "Cardiología",
+      pack_family_medicine: "Medicina de familia",
+      pack_obstetrics_gynecology: "Obstetricia y ginecología",
+      pack_ophthalmology: "Oftalmología",
+      pack_otolaryngology: "Otorrinolaringología",
+      pack_infectious_diseases: "Enfermedades infecciosas",
     },
 
     de: {
@@ -1218,6 +1242,12 @@
       pack_pediatric_palliative_nutrition: "Pädiatrische Palliativversorgung & klinische Ernährung",
       pack_endocrinology: "Endokrinologie & Diabetologie",
       pack_pediatric_pharmacotherapy: "Pädiatrische Pharmakotherapie",
+      pack_cardiology: "Kardiologie",
+      pack_family_medicine: "Allgemeinmedizin",
+      pack_obstetrics_gynecology: "Gynäkologie und Geburtshilfe",
+      pack_ophthalmology: "Augenheilkunde",
+      pack_otolaryngology: "Hals-Nasen-Ohren-Heilkunde",
+      pack_infectious_diseases: "Infektionskrankheiten",
     },
 
     it: {
@@ -1451,6 +1481,12 @@
       pack_pediatric_palliative_nutrition: "Cure palliative pediatriche e nutrizione clinica",
       pack_endocrinology: "Endocrinologia e diabetologia",
       pack_pediatric_pharmacotherapy: "Farmacoterapia pediatrica",
+      pack_cardiology: "Cardiologia",
+      pack_family_medicine: "Medicina generale",
+      pack_obstetrics_gynecology: "Ostetricia e ginecologia",
+      pack_ophthalmology: "Oftalmologia",
+      pack_otolaryngology: "Otorinolaringoiatria",
+      pack_infectious_diseases: "Malattie infettive",
     },
 
     cs: {
@@ -1684,6 +1720,12 @@
       pack_pediatric_palliative_nutrition: "Dětská paliativní péče a klinická výživa",
       pack_endocrinology: "Endokrinologie a diabetologie",
       pack_pediatric_pharmacotherapy: "Pediatrická farmakoterapie",
+      pack_cardiology: "Kardiologie",
+      pack_family_medicine: "Všeobecné lékařství",
+      pack_obstetrics_gynecology: "Gynekologie a porodnictví",
+      pack_ophthalmology: "Oftalmologie",
+      pack_otolaryngology: "Otorinolaryngologie (ORL)",
+      pack_infectious_diseases: "Infekční nemoci",
     },
 
     bg: {
@@ -1917,6 +1959,12 @@
       pack_pediatric_palliative_nutrition: "Детски палиативни грижи и клинично хранене",
       pack_endocrinology: "Ендокринология и диабетология",
       pack_pediatric_pharmacotherapy: "Педиатрична фармакотерапия",
+      pack_cardiology: "Кардиология",
+      pack_family_medicine: "Обща медицина",
+      pack_obstetrics_gynecology: "Акушерство и гинекология",
+      pack_ophthalmology: "Офталмология",
+      pack_otolaryngology: "Оториноларингология (УНГ)",
+      pack_infectious_diseases: "Инфекциозни болести",
     },
 
     pl: {
@@ -2150,6 +2198,12 @@
       pack_pediatric_palliative_nutrition: "Pediatryczna opieka paliatywna i żywienie kliniczne",
       pack_endocrinology: "Endokrynologia i diabetologia",
       pack_pediatric_pharmacotherapy: "Farmakoterapia pediatryczna",
+      pack_cardiology: "Kardiologia",
+      pack_family_medicine: "Medycyna rodzinna",
+      pack_obstetrics_gynecology: "Położnictwo i ginekologia",
+      pack_ophthalmology: "Okulistyka",
+      pack_otolaryngology: "Otorynolaryngologia",
+      pack_infectious_diseases: "Choroby zakaźne",
     },
 
     tr: {
@@ -2383,6 +2437,12 @@
       pack_pediatric_palliative_nutrition: "Pediatrik Palyatif Bakım ve Klinik Beslenme",
       pack_endocrinology: "Endokrinoloji ve Diyabetoloji",
       pack_pediatric_pharmacotherapy: "Pediatrik Farmakoterapi",
+      pack_cardiology: "Kardiyoloji",
+      pack_family_medicine: "Aile Hekimliği",
+      pack_obstetrics_gynecology: "Kadın Hastalıkları ve Doğum",
+      pack_ophthalmology: "Göz Hastalıkları",
+      pack_otolaryngology: "Kulak Burun Boğaz",
+      pack_infectious_diseases: "Enfeksiyon Hastalıkları",
     },
 
     pt: {
@@ -2616,6 +2676,12 @@
       pack_pediatric_palliative_nutrition: "Cuidados paliativos pediátricos e nutrição clínica",
       pack_endocrinology: "Endocrinologia e diabetologia",
       pack_pediatric_pharmacotherapy: "Farmacoterapia pediátrica",
+      pack_cardiology: "Cardiologia",
+      pack_family_medicine: "Medicina de família",
+      pack_obstetrics_gynecology: "Obstetrícia e ginecologia",
+      pack_ophthalmology: "Oftalmologia",
+      pack_otolaryngology: "Otorrinolaringologia",
+      pack_infectious_diseases: "Doenças infecciosas",
     },
 
     "zh-CN": {
@@ -2849,6 +2915,12 @@
       pack_pediatric_palliative_nutrition: "儿童姑息治疗与临床营养",
       pack_endocrinology: "内分泌与糖尿病",
       pack_pediatric_pharmacotherapy: "儿科药物治疗",
+      pack_cardiology: "心血管内科",
+      pack_family_medicine: "全科医学",
+      pack_obstetrics_gynecology: "妇产科",
+      pack_ophthalmology: "眼科",
+      pack_otolaryngology: "耳鼻咽喉科",
+      pack_infectious_diseases: "感染性疾病",
     },
 
     ja: {
@@ -3082,6 +3154,12 @@
       pack_pediatric_palliative_nutrition: "小児緩和ケア・臨床栄養",
       pack_endocrinology: "内分泌・糖尿病",
       pack_pediatric_pharmacotherapy: "小児薬物療法",
+      pack_cardiology: "循環器内科",
+      pack_family_medicine: "家庭医療",
+      pack_obstetrics_gynecology: "産婦人科",
+      pack_ophthalmology: "眼科",
+      pack_otolaryngology: "耳鼻咽喉科",
+      pack_infectious_diseases: "感染症",
     },
 
     th: {
@@ -3315,6 +3393,12 @@
       pack_pediatric_palliative_nutrition: "การดูแลแบบประคับประคองในเด็กและโภชนาการคลินิก",
       pack_endocrinology: "ต่อมไร้ท่อและเบาหวาน",
       pack_pediatric_pharmacotherapy: "เภสัชบำบัดในเด็ก",
+      pack_cardiology: "โรคหัวใจ",
+      pack_family_medicine: "เวชศาสตร์ครอบครัว",
+      pack_obstetrics_gynecology: "สูติศาสตร์และนรีเวชวิทยา",
+      pack_ophthalmology: "จักษุวิทยา",
+      pack_otolaryngology: "โสต ศอ นาสิกวิทยา",
+      pack_infectious_diseases: "โรคติดเชื้อ",
     },
 
     id: {
@@ -3548,6 +3632,12 @@
       pack_pediatric_palliative_nutrition: "Perawatan Paliatif Anak & Nutrisi Klinis",
       pack_endocrinology: "Endokrinologi & Diabetologi",
       pack_pediatric_pharmacotherapy: "Farmakoterapi Anak",
+      pack_cardiology: "Kardiologi",
+      pack_family_medicine: "Kedokteran Keluarga",
+      pack_obstetrics_gynecology: "Obstetri & Ginekologi",
+      pack_ophthalmology: "Oftalmologi",
+      pack_otolaryngology: "THT (Telinga, Hidung, Tenggorokan)",
+      pack_infectious_diseases: "Penyakit Infeksi",
     },
 
     ko: {
@@ -3781,6 +3871,12 @@
       pack_pediatric_palliative_nutrition: "소아 완화의료 및 임상영양",
       pack_endocrinology: "내분비 및 당뇨병",
       pack_pediatric_pharmacotherapy: "소아 약물치료",
+      pack_cardiology: "심장내과",
+      pack_family_medicine: "가정의학",
+      pack_obstetrics_gynecology: "산부인과",
+      pack_ophthalmology: "안과",
+      pack_otolaryngology: "이비인후과",
+      pack_infectious_diseases: "감염병",
     },
 
     vi: {
@@ -4014,6 +4110,12 @@
       pack_pediatric_palliative_nutrition: "Chăm sóc giảm nhẹ nhi khoa & Dinh dưỡng lâm sàng",
       pack_endocrinology: "Nội tiết & Đái tháo đường",
       pack_pediatric_pharmacotherapy: "Dược lý điều trị nhi khoa",
+      pack_cardiology: "Tim mạch",
+      pack_family_medicine: "Y học gia đình",
+      pack_obstetrics_gynecology: "Sản phụ khoa",
+      pack_ophthalmology: "Nhãn khoa",
+      pack_otolaryngology: "Tai Mũi Họng",
+      pack_infectious_diseases: "Bệnh truyền nhiễm",
     },
 
     ro: {
@@ -4247,6 +4349,12 @@
       pack_pediatric_palliative_nutrition: "Îngrijiri paliative pediatrice și nutriție clinică",
       pack_endocrinology: "Endocrinologie și diabetologie",
       pack_pediatric_pharmacotherapy: "Farmacoterapie pediatrică",
+      pack_cardiology: "Cardiologie",
+      pack_family_medicine: "Medicină de familie",
+      pack_obstetrics_gynecology: "Obstetrică și ginecologie",
+      pack_ophthalmology: "Oftalmologie",
+      pack_otolaryngology: "Otorinolaringologie (ORL)",
+      pack_infectious_diseases: "Boli infecțioase",
     },
 
     nl: {
@@ -4480,6 +4588,12 @@
       pack_pediatric_palliative_nutrition: "Kinderpalliatieve zorg & klinische voeding",
       pack_endocrinology: "Endocrinologie & diabetologie",
       pack_pediatric_pharmacotherapy: "Farmacotherapie bij kinderen",
+      pack_cardiology: "Cardiologie",
+      pack_family_medicine: "Huisartsgeneeskunde",
+      pack_obstetrics_gynecology: "Verloskunde en gynaecologie",
+      pack_ophthalmology: "Oogheelkunde",
+      pack_otolaryngology: "Keel-, neus- en oorheelkunde",
+      pack_infectious_diseases: "Infectieziekten",
     },
 
     hi: {
@@ -4713,6 +4827,12 @@
       pack_pediatric_palliative_nutrition: "बाल प्रशामक देखभाल और नैदानिक पोषण",
       pack_endocrinology: "अंतःस्रावी विज्ञान और मधुमेह",
       pack_pediatric_pharmacotherapy: "बाल औषधि-चिकित्सा",
+      pack_cardiology: "हृदय रोग",
+      pack_family_medicine: "पारिवारिक चिकित्सा",
+      pack_obstetrics_gynecology: "प्रसूति एवं स्त्री रोग",
+      pack_ophthalmology: "नेत्र रोग",
+      pack_otolaryngology: "कान, नाक और गला रोग",
+      pack_infectious_diseases: "संक्रामक रोग",
     },
 
     ar: {
@@ -4946,6 +5066,12 @@
       pack_pediatric_palliative_nutrition: "الرعاية التلطيفية للأطفال والتغذية السريرية",
       pack_endocrinology: "الغدد الصماء والسكري",
       pack_pediatric_pharmacotherapy: "العلاج الدوائي للأطفال",
+      pack_cardiology: "أمراض القلب",
+      pack_family_medicine: "طب الأسرة",
+      pack_obstetrics_gynecology: "التوليد وأمراض النساء",
+      pack_ophthalmology: "طب العيون",
+      pack_otolaryngology: "طب الأنف والأذن والحنجرة",
+      pack_infectious_diseases: "الأمراض المعدية",
     },
 
     he: {
@@ -5179,6 +5305,12 @@
       pack_pediatric_palliative_nutrition: "טיפול פליאטיבי בילדים ותזונה קלינית",
       pack_endocrinology: "אנדוקרינולוגיה וסוכרת",
       pack_pediatric_pharmacotherapy: "טיפול תרופתי בילדים",
+      pack_cardiology: "קרדיולוגיה",
+      pack_family_medicine: "רפואת משפחה",
+      pack_obstetrics_gynecology: "מיילדות וגינקולוגיה",
+      pack_ophthalmology: "רפואת עיניים",
+      pack_otolaryngology: "אף אוזן גרון",
+      pack_infectious_diseases: "מחלות זיהומיות",
     },
   };
 

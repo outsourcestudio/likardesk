@@ -25,6 +25,12 @@ A small local AI model can state a wrong number convincingly, so it is never the
 | Pediatric Palliative Care & Clinical Nutrition | 26 |
 | Endocrinology & Diabetology | 30 |
 | Pediatric Pharmacotherapy | 31 |
+| Cardiology | 30 |
+| Family Medicine | 30 |
+| Obstetrics & Gynecology | 30 |
+| Ophthalmology | 30 |
+| Otolaryngology (ENT) | 30 |
+| Infectious Diseases | 30 |
 
 The repository holds only the list of articles. The app downloads each text from NCBI / Europe PMC to your computer under that article's own Creative Commons licence. The sets were selected by a programmer from open publications and **have not yet been reviewed by a physician**. If you can review one, please [write to us](mailto:stetris@gmail.com).
 

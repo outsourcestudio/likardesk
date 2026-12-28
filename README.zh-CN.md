@@ -25,6 +25,12 @@
 | 儿科姑息治疗与临床营养 | Pediatric Palliative Care & Clinical Nutrition | 26 |
 | 内分泌与糖尿病 | Endocrinology & Diabetology | 30 |
 | 儿科药物治疗 | Pediatric Pharmacotherapy | 31 |
+| 心血管内科 | Cardiology | 30 |
+| 全科医学 | Family Medicine | 30 |
+| 妇产科 | Obstetrics & Gynecology | 30 |
+| 眼科 | Ophthalmology | 30 |
+| 耳鼻咽喉科 | Otolaryngology (ENT) | 30 |
+| 感染性疾病 | Infectious Diseases | 30 |
 
 本仓库只包含文章列表。应用会从 NCBI / Europe PMC 将每篇文章下载到您的电脑，并遵循该文章自身的知识共享（Creative Commons）许可证。这些指南集由一名程序员从公开发表的文献中挑选，**尚未经过医生审核**。如果您可以审核其中一套，请[联系我们](mailto:stetris@gmail.com)。
 

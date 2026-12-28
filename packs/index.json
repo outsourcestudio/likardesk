@@ -58,6 +58,99 @@
         "CC-BY-NC-3.0": 1,
         "CC-BY-NC-ND-4.0": 6
       }
+    },
+    {
+      "pack_id": "cardiology",
+      "file": "cardiology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Кардіологія",
+      "specialty_ru": "Кардиология",
+      "specialty_en": "Cardiology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-4.0": 11,
+        "CC-BY-4.0": 14,
+        "CC-BY-NC-ND-4.0": 5
+      }
+    },
+    {
+      "pack_id": "family_medicine",
+      "file": "family_medicine.json",
+      "version": "1.0.0",
+      "specialty_uk": "Сімейна медицина",
+      "specialty_ru": "Семейная медицина",
+      "specialty_en": "Family Medicine",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 9,
+        "CC-BY-NC-4.0": 8,
+        "CC-BY-4.0": 11,
+        "CC-BY-NC-SA-4.0": 1,
+        "CC-BY-3.0": 1
+      }
+    },
+    {
+      "pack_id": "obstetrics_gynecology",
+      "file": "obstetrics_gynecology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Акушерство та гінекологія",
+      "specialty_ru": "Акушерство и гинекология",
+      "specialty_en": "Obstetrics & Gynecology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-4.0": 8,
+        "CC-BY-4.0": 14,
+        "CC-BY-NC-ND-4.0": 6,
+        "CC-BY-NC-3.0": 2
+      }
+    },
+    {
+      "pack_id": "ophthalmology",
+      "file": "ophthalmology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Офтальмологія",
+      "specialty_ru": "Офтальмология",
+      "specialty_en": "Ophthalmology",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-4.0": 12,
+        "CC-BY-NC-4.0": 6,
+        "CC-BY-NC-ND-4.0": 3,
+        "CC-BY-NC-SA-4.0": 8,
+        "CC-BY-NC-3.0": 1
+      }
+    },
+    {
+      "pack_id": "otolaryngology",
+      "file": "otolaryngology.json",
+      "version": "1.0.0",
+      "specialty_uk": "Отоларингологія",
+      "specialty_ru": "Отоларингология",
+      "specialty_en": "Otolaryngology (ENT)",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-NC-ND-4.0": 7,
+        "CC-BY-NC-4.0": 6,
+        "CC-BY-4.0": 14,
+        "CC-BY-NC-3.0": 2,
+        "CC-BY-3.0": 1
+      }
+    },
+    {
+      "pack_id": "infectious_diseases",
+      "file": "infectious_diseases.json",
+      "version": "1.0.0",
+      "specialty_uk": "Інфекційні хвороби",
+      "specialty_ru": "Инфекционные болезни",
+      "specialty_en": "Infectious Diseases",
+      "doc_count": 30,
+      "licenses": {
+        "CC-BY-4.0": 13,
+        "CC-BY-NC-4.0": 8,
+        "CC-BY-NC-ND-4.0": 6,
+        "CC-BY-NC-3.0": 2,
+        "CC-BY-3.0": 1
+      }
     }
   ]
 }
