@@ -50,6 +50,12 @@ test("every key in use exists", () => {
   assert.deepEqual([...new Set(used)].filter((key) => !(key in en)), []);
 });
 
+test("the download button can name another model", () => {
+  for (const { code } of LANGUAGES) {
+    assert.match(dictionary(code).btn_download_gen, /^[^(（]*medgemma2[^(（]*[(（][^)）]+[)）]$/, code);
+  }
+});
+
 test("every preset has a translated name", () => {
   const { packs } = JSON.parse(fs.readFileSync(path.join(root, "..", "packs", "index.json"), "utf8"));
   assert.deepEqual(packs.map((p) => `pack_${p.pack_id}`).filter((key) => !(key in en)), []);

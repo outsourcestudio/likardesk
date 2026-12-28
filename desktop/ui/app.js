@@ -258,7 +258,8 @@
     const hasEmbed = ov.engine.biomed_available;
     const hasGen = ov.engine.active_gen_available;
 
-    if (hasEmbed && hasGen) {
+    // The models are unknown until the engine has started
+    if (ov.engine_starting || (hasEmbed && hasGen)) {
       card.hidden = true;
       return;
     }
@@ -285,7 +286,7 @@
       const installedCount = ov.stats.installed_packs[p.pack_id] || 0;
       const isComplete = p.doc_count > 0 && installedCount >= p.doc_count;
       const isPartial = installedCount > 0 && !isComplete;
-      const licSummary = Object.entries(p.licenses).map(([k, v]) => `${v}× ${k}`).join(" · ");
+      const licSummary = Object.entries(p.licenses).sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([k, v]) => `${v}× ${k}`).join(" · ");
       const badgeText = isComplete
         ? `✓ ${i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })}`
         : installedCount > 0
@@ -329,6 +330,12 @@
     });
   }
 
+  // The text names the default model and its size; another model has another size
+  function downloadModelLabel(model) {
+    const label = i18n.t("btn_download_gen");
+    return model === "medgemma2" ? label : label.replace(/\s*[(（].*?[)）]/, "").replace("medgemma2", model);
+  }
+
   function hardwareText(hw) {
     return i18n.t("hw_spec", {
       os: `${hw.os} (${hw.arch})`,
@@ -359,6 +366,7 @@
     pillGen.className = `pill ${eng.active_gen_available ? "pill-ok" : "pill-warn"}`;
 
     const ready = eng.engine_running && eng.biomed_available && eng.active_gen_available;
+    $("status-summary").hidden = ov.engine_starting;
     $("status-summary").textContent = i18n.t(ready ? "status_ready" : "status_attention");
     $("status-summary").className = `status-summary ${ready ? "is-ok" : "is-warn"}`;
 
@@ -375,7 +383,7 @@
     $("badge-medgemma2").className = `pill ${eng.active_gen_available ? "pill-ok" : "pill-warn"}`;
     $("btn-pull-active-gen").textContent = eng.active_gen_available
       ? `${i18n.t("btn_update_model")} (${eng.active_gen_model})`
-      : `${i18n.t("btn_download_gen").split("(")[0].trim()} ${eng.active_gen_model}`;
+      : downloadModelLabel(eng.active_gen_model);
     $("btn-del-active-gen").hidden = !eng.active_gen_available;
 
     const genSel = $("gen-model-select");
@@ -592,7 +600,7 @@
     state.documents.forEach((doc) => {
       const tr = document.createElement("tr");
       const badge = doc.source_type === "preset"
-        ? escapeHtml(doc.pack_id || "preset")
+        ? escapeHtml(doc.pack_id ? packTitleById(doc.pack_id) : "preset")
         : escapeHtml(i18n.t("badge_user_file"));
       tr.innerHTML = `
         <td>
@@ -948,7 +956,6 @@
 
   // Explains what is missing and returns false when the question cannot be answered yet
   function canAsk(mode) {
-    // Refresh model availability before running
     const ov = state.overview;
     const hasEmbed = Boolean(ov?.engine?.biomed_available);
     const hasGen = Boolean(ov?.engine?.active_gen_available);
@@ -1001,6 +1008,8 @@
       $("search-input").focus();
       return;
     }
+    // The models are unknown until the engine has started
+    if (state.overview?.engine_starting) await refreshAll();
     if (!canAsk(state.mode)) return;
 
     clearThread();
@@ -1211,6 +1220,8 @@
       </div>`,
     ].join("");
   }
+
+  let firstLoad = Promise.resolve();
 
   async function initEvents() {
     setupDialogLightDismiss();
@@ -1513,6 +1524,9 @@
     });
 
     if (listen) {
+      // After the first load, so that its older answer cannot replace this one
+      await listen("engine-ready", () => firstLoad.then(() => refreshAll()));
+
       await listen("engine-install-progress", ({ payload }) => {
         const pct = Math.round(payload.percent);
         for (const [box, title, bar, pctEl, stEl] of [
@@ -1575,7 +1589,8 @@
 
     setWorkMode("combined");
     updateCaseBadge();
-    await refreshAll(true);
+    firstLoad = refreshAll(true);
+    await firstLoad;
     runNutritionCalc();
     updateCaseBadge();
     if (!$("dialog-onboarding").open) $("search-input").focus();

@@ -23,6 +23,7 @@ use ingest_pmc::fetch_and_parse_pmc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use ui_text::UiText;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -30,6 +31,8 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 pub struct AppState {
     pub db: Arc<LibraryDb>,
     pub engine: Arc<EngineManager>,
+    /// True until the engine start made at launch has finished
+    pub engine_starting: Arc<AtomicBool>,
     pub app_data_dir: PathBuf,
     pub resource_dir: Option<PathBuf>,
     pub pack_install_lock: Arc<tokio::sync::Mutex<()>>,
@@ -84,6 +87,7 @@ pub struct PackDocEntry {
 pub struct AppOverview {
     pub hardware: HardwareInfo,
     pub engine: EngineStatus,
+    pub engine_starting: bool,
     pub nvidia_installed: bool,
     pub engine_bundled: bool,
     pub stats: LibraryStats,
@@ -290,6 +294,8 @@ fn detect_system_langs() -> Vec<String> {
 
 #[tauri::command]
 async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String> {
+    // Read before the status: a start that ends in between is announced by "engine-ready"
+    let engine_starting = state.engine_starting.load(Ordering::SeqCst);
     let hardware = detect_hardware();
     let gen_model = current_gen_model(&state.db);
     let engine = state.engine.status(&gen_model).await;
@@ -306,6 +312,7 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
     Ok(AppOverview {
         hardware,
         engine,
+        engine_starting,
         nvidia_installed: engine_package::nvidia_installed(&state.app_data_dir.join("engine")),
         engine_bundled: engine_package::bundled_binary(state.resource_dir.as_deref()).is_some(),
         stats,
@@ -1005,15 +1012,21 @@ pub fn run() {
             let eng_bg = Arc::clone(&engine);
             let data_bg = app_data_dir.clone();
             let res_bg = resource_dir.clone();
+            let engine_starting = Arc::new(AtomicBool::new(true));
+            let starting_bg = Arc::clone(&engine_starting);
+            let app_bg = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let _ = eng_bg
                     .ensure_started(&data_bg, res_bg.as_deref(), custom_dir.as_deref(), &gen_model)
                     .await;
+                starting_bg.store(false, Ordering::SeqCst);
+                let _ = app_bg.emit("engine-ready", ());
             });
 
             app.manage(AppState {
                 db,
                 engine,
+                engine_starting,
                 app_data_dir,
                 resource_dir,
                 pack_install_lock: Arc::new(tokio::sync::Mutex::new(())),
