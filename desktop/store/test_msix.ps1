@@ -44,7 +44,7 @@ $cert = New-SelfSignedCertificate -Type Custom -Subject $identity.publisher -Key
     -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(1) `
     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 $cer = Join-Path $Out 'test.cer'
-Export-Certificate $cert -FilePath $cer | Out-Null
+Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Import-Certificate $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
 Invoke-Tool (Find-SdkTool 'signtool.exe') @('sign', '/fd', 'SHA256', '/sha1', $cert.Thumbprint, $signed)
 
