@@ -85,7 +85,26 @@ jobs:
           # Without a tag name the action builds and publishes nothing
           tagName: ${{ env.IS_RELEASE == 'true' && 'v__VERSION__' || '' }}
           releaseName: "LikarDesk v__VERSION__"
-          releaseBody: "Offline evidence-based clinical literature & PDF search for macOS (.dmg), Windows (.msi), and Linux (.AppImage/.deb)."
+          releaseBody: |
+            LikarDesk finds answers in clinical guidelines on your own computer. It is free, works offline after the first downloads, and patient data never leaves the computer.
+
+            **Not a medical device.** The guideline sets have not yet been reviewed by a physician. Check every answer against the source.
+
+            | System | File | Signature |
+            |---|---|---|
+            | macOS 12 or later, Apple Silicon (M1 and newer) | `.dmg` | signed and notarized by Apple |
+            | Windows 10 or 11, 64-bit | `.msi` | not signed |
+            | Linux, 64-bit | `.AppImage` or `.deb` | not signed |
+
+            **Windows:** SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**. Take the file only from this page.
+
+            **Requirements:** 8 GB of memory and 2 GB of disk for search; 16 GB of memory and 10 GB of disk for AI answers. On first launch the app downloads the AI engine and offers to download the models.
+
+            ---
+
+            **Українською.** LikarDesk шукає відповіді в клінічних настановах на вашому комп'ютері. Програма безкоштовна, після перших завантажень працює без інтернету, дані пацієнтів не залишають комп'ютер. Це не медичний виріб, набори настанов ще не перевіряв лікар: звіряйте кожну відповідь із джерелом.
+
+            Версія для macOS підписана й нотаризована в Apple. Версії для Windows і Linux без підпису. Якщо Windows покаже попередження SmartScreen, натисніть **More info → Run anyway** (докладніше → усе одно запустити).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}

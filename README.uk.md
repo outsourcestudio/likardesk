@@ -51,7 +51,9 @@
 
 ## Встановлення
 
-Готові інсталятори для macOS, Windows і Linux з'являться на сторінці [Releases](https://github.com/outsourcestudio/likardesk/releases).
+Завантажте інсталятор для macOS (Apple Silicon), Windows або Linux на сторінці [Releases](https://github.com/outsourcestudio/likardesk/releases).
+
+Версія для macOS підписана й нотаризована в Apple. Версія для Windows поки без підпису: якщо SmartScreen покаже попередження, натисніть **More info → Run anyway** (докладніше → усе одно запустити).
 
 | | Мінімум | Для відповідей ШІ |
 |---|---|---|

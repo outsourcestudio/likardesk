@@ -51,7 +51,9 @@ O repositório contém apenas a lista de artigos. O aplicativo baixa cada texto 
 
 ## Instalação
 
-Os instaladores para macOS, Windows e Linux aparecerão na página [Releases](https://github.com/outsourcestudio/likardesk/releases).
+Baixe o instalador para macOS (Apple Silicon), Windows ou Linux na página [Releases](https://github.com/outsourcestudio/likardesk/releases).
+
+A versão para macOS é assinada e notarizada pela Apple. A versão para Windows ainda não é assinada: se o SmartScreen mostrar um aviso, escolha **Mais informações → Executar assim mesmo**.
 
 | | Mínimo | Para respostas da IA |
 |---|---|---|

@@ -51,7 +51,9 @@ El repositorio contiene solo la lista de artículos. La aplicación descarga cad
 
 ## Instalación
 
-Los instaladores para macOS, Windows y Linux aparecerán en la página [Releases](https://github.com/outsourcestudio/likardesk/releases).
+Descargue el instalador para macOS (Apple Silicon), Windows o Linux en la página [Releases](https://github.com/outsourcestudio/likardesk/releases).
+
+La versión para macOS está firmada y notarizada por Apple. La versión para Windows aún no está firmada: si SmartScreen muestra una advertencia, elija **Más información → Ejecutar de todas formas**.
 
 | | Mínimo | Para respuestas de la IA |
 |---|---|---|

@@ -51,7 +51,9 @@
 
 ## 安装
 
-macOS、Windows 和 Linux 的安装包将发布在 [Releases](https://github.com/outsourcestudio/likardesk/releases) 页面。
+请在 [Releases](https://github.com/outsourcestudio/likardesk/releases) 页面下载 macOS（Apple 芯片）、Windows 或 Linux 安装包。
+
+macOS 版本已由 Apple 签名并公证。Windows 版本尚未签名：如果 SmartScreen 显示警告，请选择**更多信息 → 仍要运行**。
 
 | | 最低要求 | 使用 AI 回答 |
 |---|---|---|

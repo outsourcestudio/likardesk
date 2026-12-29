@@ -51,7 +51,9 @@ Le dépôt ne contient que la liste des articles. L'application télécharge cha
 
 ## Installation
 
-Les programmes d'installation pour macOS, Windows et Linux paraîtront sur la page [Releases](https://github.com/outsourcestudio/likardesk/releases).
+Téléchargez le programme d'installation pour macOS (Apple Silicon), Windows ou Linux sur la page [Releases](https://github.com/outsourcestudio/likardesk/releases).
+
+La version macOS est signée et notariée par Apple. La version Windows n'est pas encore signée : si SmartScreen affiche un avertissement, choisissez **Informations complémentaires → Exécuter quand même**.
 
 | | Minimum | Pour les réponses de l'IA |
 |---|---|---|

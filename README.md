@@ -51,7 +51,9 @@ The repository holds only the list of articles. The app downloads each text from
 
 ## Install
 
-Ready-made installers for macOS, Windows and Linux will appear on the [Releases](https://github.com/outsourcestudio/likardesk/releases) page.
+Download the installer for macOS (Apple Silicon), Windows or Linux from the [Releases](https://github.com/outsourcestudio/likardesk/releases) page.
+
+The macOS version is signed and notarized by Apple. The Windows version is not signed yet: if SmartScreen shows a warning, choose **More info → Run anyway**.
 
 | | Minimum | For AI answers |
 |---|---|---|
