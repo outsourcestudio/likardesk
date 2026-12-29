@@ -2,7 +2,8 @@ name: Publish Guideline Sets
 
 # Offers the sets from packs/ to installed applications, without a new version of the application.
 # Files with ready search vectors (*.vec) are computed on a computer and uploaded by hand to the
-# release "packs"; the first run creates that release. Run again after every upload.
+# release "packs"; the first run creates that release. Run again after every upload. Only files
+# named in desktop/scripts/vectors.sha256 are signed.
 on:
   workflow_dispatch:
 
@@ -13,6 +14,7 @@ concurrency: packs
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

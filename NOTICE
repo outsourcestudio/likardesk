@@ -29,4 +29,8 @@ Third-Party Licenses & Legal Notice
    Metadata retrieved from Europe PMC (https://europepmc.org/).
    Full texts are downloaded directly by the user from Europe PMC / NCBI Open
    Access and remain subject to each article's individual Creative Commons
-   license (CC BY, CC BY-NC or CC BY-NC-ND; see the `license` field of each entry).
+   license (CC BY, CC BY-NC, CC BY-NC-SA or CC BY-NC-ND; see the `license` field
+   of each entry).
+   Search vectors (`packs/*.vec` and the files of the release "packs") are numbers
+   computed from these articles with EmbeddingGemma, plus a hash of each excerpt.
+   They contain no article text.

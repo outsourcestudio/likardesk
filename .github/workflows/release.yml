@@ -53,38 +53,28 @@ jobs:
 
       # Installed applications accept only updates signed with the key whose public half is in
       # tauri.conf.json. Checked here, because a mistake would show only after a long build.
-      - name: Enable update signing
+      # Test builds are never signed with it: any file with its signature can be installed as an update.
+      - name: Check the update signing key
+        if: env.IS_RELEASE == 'true'
         shell: bash
         working-directory: desktop
         env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           VERSION=$(node -p 'require("./src-tauri/tauri.conf.json").version')
-          if [ "$IS_RELEASE" = true ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, but tauri.conf.json has version $VERSION"
             exit 1
           fi
-          if [ -z "$KEY" ]; then
-            if [ "$IS_RELEASE" = true ]; then
-              echo "::error::No secret TAURI_SIGNING_PRIVATE_KEY: nobody could update to this release"
-              exit 1
-            fi
-            echo "No key: installed applications cannot be updated to this build"
-            exit 0
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::No secret TAURI_SIGNING_PRIVATE_KEY: nobody could update to this release"
+            exit 1
           fi
-          TAURI_SIGNING_PRIVATE_KEY=$(printf %s "$KEY" | tr -d '\r\n')
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$PASSWORD
-          export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
           echo check > key-check.txt
           npx tauri signer sign key-check.txt > /dev/null
           node scripts/signature.mjs key-check.txt
           rm key-check.txt key-check.txt.sig
-          {
-            echo "TAURI_SIGNING_PRIVATE_KEY=$TAURI_SIGNING_PRIVATE_KEY"
-            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$PASSWORD"
-            echo "UPDATES_CONFIG=--config src-tauri/tauri.updates.json"
-          } >> "$GITHUB_ENV"
 
       # Without the secrets the macOS build is only good for testing
       - name: Enable macOS signing
@@ -121,6 +111,8 @@ jobs:
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.IS_RELEASE == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.IS_RELEASE == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         with:
           projectPath: desktop
           # Without a tag name the action builds and publishes nothing
@@ -150,7 +142,7 @@ jobs:
           prerelease: false
           # Three builds at once could lose each other's part of it: see the job "update"
           includeUpdaterJson: false
-          args: --bundles ${{ env.BUNDLES }} ${{ env.ENGINE && '--config src-tauri/tauri.engine.conf.json' || '' }} ${{ env.UPDATES_CONFIG }}
+          args: --bundles ${{ env.BUNDLES }} ${{ env.ENGINE && '--config src-tauri/tauri.engine.conf.json' || '' }} ${{ env.IS_RELEASE == 'true' && '--config src-tauri/tauri.updates.json' || '' }}
 
       - name: Keep installers for testers
         if: env.IS_RELEASE != 'true'
@@ -162,8 +154,6 @@ jobs:
             desktop/src-tauri/target/release/bundle/nsis/*.exe
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
-            desktop/src-tauri/target/release/bundle/macos/*.app.tar.gz
-            desktop/src-tauri/target/release/bundle/*/*.sig
           if-no-files-found: error
           retention-days: 14
 
