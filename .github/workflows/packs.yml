@@ -1,0 +1,53 @@
+name: Publish Guideline Sets
+
+# Offers the sets from packs/ to installed applications, without a new version of the application.
+# Files with ready search vectors (*.vec) are computed on a computer and uploaded by hand to the
+# release "packs"; the first run creates that release. Run again after every upload.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: packs
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      # A pre-release never becomes "the latest release", where applications look for their new version
+      - name: Get the published files
+        run: |
+          mkdir ready
+          gh release view packs > /dev/null 2>&1 || gh release create packs --prerelease --latest=false \
+            --title "Guideline sets" --notes "Data for LikarDesk. The application downloads these files by itself. To install LikarDesk, take the latest release."
+          if [ -n "$(gh release view packs --json assets --jq '.assets[].name')" ]; then
+            gh release download packs --dir ready
+          fi
+
+      - name: Make and sign the list
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          node desktop/scripts/make_catalog.mjs ready site
+          npm ci --prefix desktop
+          (cd desktop && npx tauri signer sign ../site/catalog.json > /dev/null)
+          node desktop/scripts/signature.mjs site/catalog.json
+
+      # The signature goes last: applications look at it first
+      - name: Publish
+        run: |
+          for f in site/*.vec; do
+            cmp -s "$f" "ready/${f##*/}" || gh release upload packs "$f" --clobber
+          done
+          gh release upload packs site/catalog.json --clobber
+          gh release upload packs site/catalog.json.sig --clobber

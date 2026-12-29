@@ -1,8 +1,7 @@
 // Builds the list of specialty sets that installed applications download (see src-tauri/src/catalog.rs).
 //   node desktop/scripts/make_catalog.mjs <folder with ready .vec files> <output folder>
-// Raise "revision" in packs/index.json with every change of the sets. Then sign the list with the
-// key of the application updates (npx tauri signer sign <output folder>/catalog.json) and upload
-// the whole output folder to the release "packs".
+// Raise "revision" in packs/index.json with every change of the sets. The workflow packs.yml signs
+// the list and uploads the output folder to the release "packs".
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -20,6 +19,16 @@ const packs = index.packs.map((p) => {
   }
   return pack;
 });
+
+// The list published before lies in the same folder. Applications ignore changes without a new revision.
+const published = path.join(readyDir, "catalog.json");
+if (fs.existsSync(published)) {
+  const old = JSON.parse(fs.readFileSync(published, "utf8"));
+  const changed = JSON.stringify(old.packs) !== JSON.stringify(packs);
+  if (index.revision < old.revision || (changed && index.revision === old.revision)) {
+    throw new Error(`raise "revision" in packs/index.json: revision ${old.revision} is already published`);
+  }
+}
 
 fs.mkdirSync(outDir, { recursive: true });
 const known = new Set(packs.map((p) => p.pack_id));
