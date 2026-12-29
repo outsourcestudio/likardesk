@@ -11,4 +11,4 @@ body:
     validations: { required: true }
   - type: input
     id: system
-    attributes: { label: "System and app version / Система та версія програми", placeholder: "Windows 11, LikarDesk 0.1.0" }
+    attributes: { label: "System and app version / Система та версія програми", placeholder: "Windows 11, LikarDesk 1.0.0" }

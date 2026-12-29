@@ -4,11 +4,11 @@
 
 GitHub installs a temporarily signed copy, starts the app and checks that the engine inside the package runs a model. The package appears in "Artifacts" only if this check passes.
 
-## Before the first upload
+## Identity and version
 
-1. Reserve the name `LikarDesk` in [Partner Center](https://partner.microsoft.com/dashboard/apps-and-games/overview).
-2. Copy the three values from **Product management → Product identity** into `identity.json`. They are not secret. Until then the package has a test identity and the Store rejects it.
-3. Set the version in `src-tauri/tauri.conf.json` to `1.0.0` or higher. The Store does not accept versions that start with 0.
+`identity.json` holds the values from **Product management → Product identity** in [Partner Center](https://partner.microsoft.com/dashboard/apps-and-games/overview). They are not secret, and the Store rejects a package with other values.
+
+The version comes from `src-tauri/tauri.conf.json`. The Store does not accept versions that start with 0, and every upload needs a higher version than the one before.
 
 ## Differences from the .msi
 
