@@ -1,6 +1,7 @@
 use crate::engine_package::{self, quiet_command};
 use crate::followup;
 use crate::hardware::disk_free_gb;
+use crate::ready_vectors::ReadyVectors;
 use crate::ui_text::UiText;
 use futures_util::StreamExt;
 use reqwest::Client;
@@ -24,6 +25,8 @@ pub struct InstalledModelInfo {
     pub size_bytes: u64,
     pub size_gb: f64,
     pub modified_at: String,
+    /// Fingerprint of the exact version of the model
+    pub digest: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -75,6 +78,7 @@ struct TagModel {
     name: String,
     size: Option<u64>,
     modified_at: Option<String>,
+    digest: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,6 +138,13 @@ struct EngineInner {
     is_custom_models_dir: bool,
 }
 
+impl EngineStatus {
+    /// Of the build the engine uses for this name: another build may be installed beside it
+    pub fn model_digest(&self, model: &str) -> &str {
+        exact_model(&self.installed_models, model).map_or("", |m| m.digest.as_str())
+    }
+}
+
 impl EngineManager {
     pub fn new(default_models_dir: PathBuf) -> Self {
         let client = Client::builder()
@@ -191,6 +202,7 @@ impl EngineManager {
                     size_bytes,
                     size_gb,
                     modified_at: m.modified_at.unwrap_or_default(),
+                    digest: m.digest.unwrap_or_default(),
                 }
             })
             .collect();
@@ -741,6 +753,29 @@ impl EngineManager {
         Ok(all_vecs)
     }
 
+    /// The same, but computes only what `ready` does not hold
+    pub async fn embed_missing(
+        &self,
+        texts: &[String],
+        model: &str,
+        ready: Option<&ReadyVectors>,
+        on_progress: impl Fn(usize),
+    ) -> Result<Vec<Vec<f32>>, String> {
+        let mut vecs: Vec<Option<Vec<f32>>> = texts.iter().map(|t| ready.and_then(|r| r.get(t))).collect();
+        let missing: Vec<String> =
+            texts.iter().zip(&vecs).filter(|(_, v)| v.is_none()).map(|(t, _)| t.clone()).collect();
+        let known = texts.len() - missing.len();
+        on_progress(known);
+        let computed = self.embed_texts(&missing, model, |n| on_progress(known + n)).await?;
+        if computed.len() != missing.len() {
+            return Err(format!("/api/embed returned {} vectors for {} texts", computed.len(), missing.len()));
+        }
+        for (place, v) in vecs.iter_mut().filter(|v| v.is_none()).zip(computed) {
+            *place = Some(v);
+        }
+        Ok(vecs.into_iter().flatten().collect())
+    }
+
     /// One question to the generation model. `format` is an optional JSON schema for the reply.
     async fn chat(
         &self,
@@ -987,6 +1022,12 @@ fn dirs_default_ollama_dir(fallback: &Path) -> PathBuf {
     fallback.to_path_buf()
 }
 
+/// The engine reads a name without a tag as "name:latest"
+fn exact_model<'a>(installed: &'a [InstalledModelInfo], wanted: &str) -> Option<&'a InstalledModelInfo> {
+    let full = if wanted.contains(':') { wanted.to_string() } else { format!("{wanted}:latest") };
+    installed.iter().find(|m| m.name == full)
+}
+
 fn model_matches(installed: &InstalledModelInfo, wanted: &str) -> bool {
     if wanted.contains(':') {
         installed.name == wanted
@@ -1057,6 +1098,23 @@ pub fn truncate_mrl(v: &[f32], dim: usize) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_build_of_the_model_is_not_mistaken_for_the_one_in_use() {
+        let model = |name: &str| InstalledModelInfo {
+            name: name.to_string(),
+            base_name: name.split(':').next().unwrap().to_string(),
+            size_bytes: 0,
+            size_gb: 0.0,
+            modified_at: String::new(),
+            digest: format!("digest of {name}"),
+        };
+        let installed = [model("embeddinggemma-biomed:740m-q8_0"), model("embeddinggemma-biomed:latest")];
+        let name = |wanted: &str| exact_model(&installed, wanted).map(|m| m.name.as_str());
+        assert_eq!(name(BIOMED_MODEL), Some("embeddinggemma-biomed:latest"));
+        assert_eq!(name("embeddinggemma-biomed:740m-q8_0"), Some("embeddinggemma-biomed:740m-q8_0"));
+        assert_eq!(name("medgemma2"), None);
+    }
 
     #[test]
     fn the_first_small_file_does_not_fill_the_progress_bar() {

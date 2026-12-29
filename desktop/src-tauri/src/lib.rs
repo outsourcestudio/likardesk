@@ -10,6 +10,7 @@ mod ingest_pmc;
 mod jats_tables;
 mod name_match;
 mod plain_math;
+mod ready_vectors;
 mod ui_text;
 
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
@@ -20,6 +21,7 @@ use engine::{query_prefix, EngineManager, EngineStatus, BIOMED_MODEL, DEFAULT_GE
 use hardware::{detect_hardware, HardwareInfo};
 use ingest_pdf::{extract_ephemeral_case_file, parse_local_file, EphemeralCaseDoc};
 use ingest_pmc::fetch_and_parse_pmc;
+use ready_vectors::ReadyVectors;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -237,6 +239,11 @@ fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackF
     let raw = std::fs::read_to_string(&path)
         .map_err(|e| format!("Cannot open the preset {}: {}", pack_id, e))?;
     serde_json::from_str(&raw).map_err(|e| format!("Cannot parse the preset {}: {}", pack_id, e))
+}
+
+/// Search vectors made in advance for this set, if they were made with the installed model
+fn load_ready_vectors(resource_dir: Option<&PathBuf>, pack_id: &str, model_digest: &str) -> Option<ReadyVectors> {
+    ReadyVectors::load(&locate_packs_dir(resource_dir)?, pack_id, model_digest)
 }
 
 fn current_gen_model(db: &LibraryDb) -> String {
@@ -505,6 +512,8 @@ async fn install_pack(
     }
 
     let pack = load_pack_file(state.resource_dir.as_ref(), &pack_id)?;
+    let ready_vectors =
+        load_ready_vectors(state.resource_dir.as_ref(), &pack_id, eng.model_digest(BIOMED_MODEL));
     let total = pack.documents.len();
     let skip_existing = skip_existing.unwrap_or(true);
     let mut errors = Vec::new();
@@ -553,8 +562,11 @@ async fn install_pack(
                     let share = ready as f64 / texts.len().max(1) as f64;
                     report(share, indexing_status(ready, texts.len()));
                 };
-                on_progress(0);
-                match state.engine.embed_texts(&texts, BIOMED_MODEL, on_progress).await {
+                let vectors = state
+                    .engine
+                    .embed_missing(&texts, BIOMED_MODEL, ready_vectors.as_ref(), on_progress)
+                    .await;
+                match vectors {
                     Ok(vecs) => {
                         let new_chunks: Vec<NewChunk> = parsed
                             .chunks
