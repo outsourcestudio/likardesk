@@ -43,6 +43,23 @@
 
     <div id="global-banner" class="banner" hidden role="status" aria-live="polite"></div>
 
+    <!-- A new version of the app or new articles of the installed sets -->
+    <section id="update-card" class="card update-card" hidden role="region" aria-live="polite" aria-labelledby="update-title">
+      <div class="alert-row">
+        <div>
+          <h2 id="update-title"></h2>
+          <p id="update-desc" class="muted-small"></p>
+          <progress id="update-bar" max="100" hidden></progress>
+        </div>
+        <div class="alert-actions">
+          <button type="button" id="btn-update-app" class="btn btn-primary btn-sm" data-i18n="btn_update_now">Update</button>
+          <button type="button" id="btn-update-packs" class="btn btn-primary btn-sm" data-i18n="btn_update_now">Update</button>
+          <a id="update-link" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener"></a>
+          <button type="button" id="btn-update-later" class="btn btn-secondary btn-sm" data-i18n="btn_later">Later</button>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: SEARCH & CHAT -->
     <main id="panel-search" class="tab-panel active" role="tabpanel">
       <!-- Explicit persistent missing-models callout on main screen -->
@@ -477,6 +494,21 @@
               <tr><td colspan="3" class="muted-small">—</td></tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="sys_updates_title">Updates</h2>
+            <p class="muted-small" data-i18n="sys_updates_desc">Once a day the app asks GitHub for new versions and articles. Questions, documents and patient data are never sent.</p>
+          </div>
+          <span id="app-version" class="pill pill-muted"></span>
+        </div>
+        <div class="updates-row">
+          <label class="check-row"><input type="checkbox" id="auto-updates" checked> <span data-i18n="updates_auto_label">Check automatically once a day</span></label>
+          <button type="button" id="btn-check-updates" class="btn btn-secondary btn-sm" data-i18n="btn_check_updates">Check now</button>
+          <span id="updates-status" class="muted-small" role="status"></span>
         </div>
       </section>
 

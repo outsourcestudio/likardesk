@@ -1,3 +1,4 @@
+mod catalog;
 mod db;
 mod dose_guard;
 mod engine;
@@ -12,7 +13,9 @@ mod name_match;
 mod plain_math;
 mod ready_vectors;
 mod ui_text;
+mod updates;
 
+use catalog::Catalog;
 use db::{DocDetail, DocSummary, LibraryDb, LibraryStats, NewChunk, NewDocument, SearchHit};
 use dose_guard::{is_dose_query, mask_doses};
 use name_match::NameMatcher;
@@ -38,11 +41,17 @@ pub struct AppState {
     pub app_data_dir: PathBuf,
     pub resource_dir: Option<PathBuf>,
     pub pack_install_lock: Arc<tokio::sync::Mutex<()>>,
+    /// The published list of sets, if it has been downloaded
+    pub catalog: std::sync::RwLock<Option<Catalog>>,
+    /// The new version found by the last check
+    pub app_update: tokio::sync::Mutex<Option<tauri_plugin_updater::Update>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PackIndexFile {
     pub schema_version: String,
+    /// See `Catalog::revision`
+    pub revision: u64,
     pub packs: Vec<PackIndexEntry>,
 }
 
@@ -98,6 +107,18 @@ pub struct AppOverview {
     pub ui_lang: Option<String>,
     pub system_langs: Vec<String>,
     pub packs: Vec<PackIndexEntry>,
+    pub pack_changes: HashMap<String, PackChanges>,
+    pub version: String,
+    pub updates_auto: bool,
+}
+
+/// What an update of an installed set would do
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct PackChanges {
+    /// Articles that were not in the set when it was installed
+    pub added: usize,
+    /// Installed articles that the set no longer has: withdrawn or replaced
+    pub removed: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -222,17 +243,15 @@ fn locate_packs_dir(resource_dir: Option<&PathBuf>) -> Option<PathBuf> {
     None
 }
 
-fn load_pack_index(resource_dir: Option<&PathBuf>) -> Result<Vec<PackIndexEntry>, String> {
+fn bundled_index(resource_dir: Option<&PathBuf>) -> Result<PackIndexFile, String> {
     let dir = locate_packs_dir(resource_dir)
         .ok_or_else(|| "The preset list packs/index.json is missing.".to_string())?;
     let raw = std::fs::read_to_string(dir.join("index.json"))
         .map_err(|e| format!("Cannot read packs/index.json: {}", e))?;
-    let parsed: PackIndexFile = serde_json::from_str(&raw)
-        .map_err(|e| format!("Cannot parse packs/index.json: {}", e))?;
-    Ok(parsed.packs)
+    serde_json::from_str(&raw).map_err(|e| format!("Cannot parse packs/index.json: {}", e))
 }
 
-fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackFullFile, String> {
+fn bundled_pack(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackFullFile, String> {
     let dir = locate_packs_dir(resource_dir)
         .ok_or_else(|| "The presets folder packs/ is missing.".to_string())?;
     let path = dir.join(format!("{}.json", pack_id));
@@ -241,9 +260,88 @@ fn load_pack_file(resource_dir: Option<&PathBuf>, pack_id: &str) -> Result<PackF
     serde_json::from_str(&raw).map_err(|e| format!("Cannot parse the preset {}: {}", pack_id, e))
 }
 
-/// Search vectors made in advance for this set, if they were made with the installed model
-fn load_ready_vectors(resource_dir: Option<&PathBuf>, pack_id: &str, model_digest: &str) -> Option<ReadyVectors> {
-    ReadyVectors::load(&locate_packs_dir(resource_dir)?, pack_id, model_digest)
+impl PackIndexEntry {
+    fn of(pack: &PackFullFile) -> Self {
+        let mut licenses = HashMap::new();
+        for d in &pack.documents {
+            *licenses.entry(d.license.clone()).or_insert(0) += 1;
+        }
+        Self {
+            pack_id: pack.pack_id.clone(),
+            file: format!("{}.json", pack.pack_id),
+            version: pack.version.clone(),
+            specialty_uk: pack.specialty_uk.clone(),
+            specialty_ru: pack.specialty_ru.clone(),
+            specialty_en: pack.specialty_en.clone(),
+            doc_count: pack.documents.len(),
+            licenses,
+        }
+    }
+}
+
+impl AppState {
+    /// Reads the published sets, when they are newer than those inside the application
+    fn newer_packs<T>(&self, read: impl FnOnce(&[PackFullFile]) -> T) -> Option<T> {
+        let bundled = bundled_index(self.resource_dir.as_ref()).map_or(0, |i| i.revision);
+        let catalog = self.catalog.read().unwrap();
+        catalog.as_ref().filter(|c| c.revision > bundled).map(|c| read(&c.packs))
+    }
+
+    fn pack_index(&self) -> Result<Vec<PackIndexEntry>, String> {
+        match self.newer_packs(|packs| packs.iter().map(PackIndexEntry::of).collect()) {
+            Some(index) => Ok(index),
+            None => Ok(bundled_index(self.resource_dir.as_ref())?.packs),
+        }
+    }
+
+    fn pack(&self, pack_id: &str) -> Result<PackFullFile, String> {
+        let newer = self.newer_packs(|packs| packs.iter().find(|p| p.pack_id == pack_id).cloned());
+        newer.flatten().map_or_else(|| bundled_pack(self.resource_dir.as_ref(), pack_id), Ok)
+    }
+
+    /// Search vectors made in advance for this set with the installed model: those inside the
+    /// application, or the published ones. Without them the vectors are computed here.
+    async fn ready_vectors(&self, pack_id: &str, model_digest: &str) -> Option<ReadyVectors> {
+        let bundled = locate_packs_dir(self.resource_dir.as_ref())
+            .and_then(|dir| ReadyVectors::load(&dir, pack_id, model_digest));
+        if bundled.is_some() && self.newer_packs(|_| ()).is_none() {
+            return bundled;
+        }
+        let published = async {
+            let name = ready_vectors::file_name(pack_id, model_digest)?;
+            let file = self.catalog.read().unwrap().as_ref()?.ready_file(&name)?.clone();
+            let bytes = file.fetch(&self.engine.client, &updates::catalog_url()).await.ok()?;
+            ReadyVectors::parse(&bytes, model_digest)
+        };
+        published.await.or(bundled)
+    }
+
+    /// Changes of the installed sets since their installation
+    fn pack_changes(&self, index: &[PackIndexEntry], stats: &LibraryStats) -> HashMap<String, PackChanges> {
+        let installed = index.iter().filter(|p| stats.installed_packs.contains_key(&p.pack_id));
+        let changes = installed.filter_map(|p| {
+            let listed = self.pack(&p.pack_id).ok()?;
+            let present = self.db.pack_documents(&p.pack_id).ok()?;
+            let known = self.db.get_setting(&known_articles_key(&p.pack_id));
+            Some((p.pack_id.clone(), changes_of(&listed, &present, known.as_deref())))
+        });
+        changes.filter(|(_, c)| *c != PackChanges::default()).collect()
+    }
+}
+
+fn known_articles_key(pack_id: &str) -> String {
+    format!("known_articles:{pack_id}")
+}
+
+/// `known` names the articles the set had when it was last installed. One that is known but absent
+/// failed to download or was deleted by the user: that is no news.
+fn changes_of(listed: &PackFullFile, present: &[String], known: Option<&str>) -> PackChanges {
+    let known: Option<Vec<&str>> = known.map(|k| k.split(' ').collect());
+    let is_news = |id: &str| known.as_ref().is_some_and(|k| !k.contains(&id)) && !present.iter().any(|p| p == id);
+    PackChanges {
+        added: listed.documents.iter().filter(|d| is_news(&d.pmcid)).count(),
+        removed: present.iter().filter(|id| !listed.documents.iter().any(|d| d.pmcid == **id)).count(),
+    }
 }
 
 fn current_gen_model(db: &LibraryDb) -> String {
@@ -310,7 +408,7 @@ fn detect_system_langs() -> Vec<String> {
 }
 
 #[tauri::command]
-async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String> {
+async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<AppOverview, String> {
     // Read before the status: a start that ends in between is announced by "engine-ready"
     let engine_starting = state.engine_starting.load(Ordering::SeqCst);
     let hardware = detect_hardware();
@@ -325,7 +423,8 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
     let system_langs = detect_system_langs();
-    let packs = load_pack_index(state.resource_dir.as_ref()).unwrap_or_default();
+    let packs = state.pack_index().unwrap_or_default();
+    let pack_changes = state.pack_changes(&packs, &stats);
     Ok(AppOverview {
         hardware,
         engine,
@@ -338,6 +437,9 @@ async fn get_overview(state: State<'_, AppState>) -> Result<AppOverview, String>
         ui_lang,
         system_langs,
         packs,
+        pack_changes,
+        version: app.package_info().version.to_string(),
+        updates_auto: updates::automatic(&state),
     })
 }
 
@@ -491,7 +593,7 @@ async fn get_pack_details(
     state: State<'_, AppState>,
     pack_id: String,
 ) -> Result<PackFullFile, String> {
-    load_pack_file(state.resource_dir.as_ref(), &pack_id)
+    state.pack(&pack_id)
 }
 
 #[tauri::command]
@@ -511,9 +613,12 @@ async fn install_pack(
         return Err(UiText::new("guard_missing_search").into());
     }
 
-    let pack = load_pack_file(state.resource_dir.as_ref(), &pack_id)?;
-    let ready_vectors =
-        load_ready_vectors(state.resource_dir.as_ref(), &pack_id, eng.model_digest(BIOMED_MODEL));
+    // The files with ready vectors change together with the list that has their checksums
+    updates::refresh_catalog(&app, &state).await.ok();
+    let ready_vectors = state.ready_vectors(&pack_id, eng.model_digest(BIOMED_MODEL)).await;
+    let pack = state.pack(&pack_id)?;
+    let listed: Vec<&str> = pack.documents.iter().map(|d| d.pmcid.as_str()).collect();
+    state.db.set_setting(&known_articles_key(&pack_id), &listed.join(" "))?;
     let total = pack.documents.len();
     let skip_existing = skip_existing.unwrap_or(true);
     let mut errors = Vec::new();
@@ -608,6 +713,11 @@ async fn install_pack(
 
         // Polite pause to respect NCBI E-utilities (3 req/sec without API key)
         tokio::time::sleep(std::time::Duration::from_millis(380)).await;
+    }
+
+    // Withdrawn and replaced articles go last, when their replacements are ready
+    if errors.is_empty() {
+        state.db.keep_only_in_pack(&pack_id, &listed)?;
     }
 
     let final_status = if errors.is_empty() {
@@ -1017,6 +1127,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let app_data_dir = app
                 .path()
@@ -1042,6 +1153,7 @@ pub fn run() {
                 let _ = app_bg.emit("engine-ready", ());
             });
 
+            let catalog = Catalog::load(&app_data_dir, &updates::public_key(app.handle()));
             app.manage(AppState {
                 db,
                 engine,
@@ -1049,6 +1161,8 @@ pub fn run() {
                 app_data_dir,
                 resource_dir,
                 pack_install_lock: Arc::new(tokio::sync::Mutex::new(())),
+                catalog: std::sync::RwLock::new(catalog),
+                app_update: tokio::sync::Mutex::new(None),
             });
             Ok(())
         })
@@ -1077,7 +1191,10 @@ pub fn run() {
             extract_case_file,
             search_library,
             synthesize_rag,
-            chat_direct
+            chat_direct,
+            updates::check_updates,
+            updates::install_app_update,
+            updates::set_auto_updates
         ])
         .build(tauri::generate_context!())
         .expect("error while building LikarDesk");
@@ -1092,6 +1209,22 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_installed_set_tells_what_an_update_would_change() {
+        let mut pack = bundled_pack(None, "cardiology").unwrap();
+        pack.documents.truncate(3);
+        for (d, id) in pack.documents.iter_mut().zip(["A", "B", "C"]) {
+            d.pmcid = id.to_string();
+        }
+        let present = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let changes = |added, removed| PackChanges { added, removed };
+        assert_eq!(changes_of(&pack, &present(&["A", "B", "C"]), Some("A B C")), changes(0, 0));
+        assert_eq!(changes_of(&pack, &present(&["A", "B", "Old"]), Some("A B Old")), changes(1, 1));
+        // C failed to download the last time: the set is incomplete, not outdated
+        assert_eq!(changes_of(&pack, &present(&["A", "B"]), Some("A B C")), changes(0, 0));
+        assert_eq!(changes_of(&pack, &present(&["A"]), None), changes(0, 0));
+    }
 
     #[test]
     fn parses_macos_apple_languages_output() {

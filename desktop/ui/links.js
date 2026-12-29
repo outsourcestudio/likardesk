@@ -4,6 +4,8 @@ window.LIKARDESK_LINKS = (() => {
   const email = "stetris@gmail.com";
   return {
     repo,
+    releases: `${repo}/releases/latest`,
+    releaseOf: (version) => `${repo}/releases/tag/v${version}`,
     donate: `${repo}/blob/main/DONATE.md`,
     // Translated donation pages by interface language; the rest get the English one
     donateIn: Object.fromEntries(

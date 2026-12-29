@@ -290,6 +290,20 @@ summary:focus-visible,
   background: var(--surface);
 }
 
+.update-card { border: 1px solid var(--accent); }
+.update-card p { margin: 0; white-space: pre-line; }
+.update-card progress { margin-top: 10px; }
+.update-card .alert-row > div:first-child { flex: 1 1 320px; }
+
+.updates-row,
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.check-row { gap: 8px; }
+
 .alert-row {
   display: flex;
   flex-wrap: wrap;
@@ -784,6 +798,8 @@ textarea {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.preset-news { margin: 6px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
 
 .preset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 

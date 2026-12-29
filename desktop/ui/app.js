@@ -17,12 +17,18 @@
     isPulling: false,
     pullLabelPrefix: "",
     isInstallingPack: false,
+    newVersion: null, // a version of the app that can be installed
+    isUpdating: false,
+    updateError: "",
   };
 
   const $ = (id) => document.getElementById(id);
 
   const SOURCES_KEY = "likardesk.selectedSources";
   const OK_BANNER_MS = 6000;
+  const UPDATE_LATER_KEY = "likardesk.updateLater";
+  const UPDATE_LATER_MS = 3 * 24 * 60 * 60 * 1000;
+  const UPDATE_CHECK_MS = 60 * 60 * 1000; // the core lets one check a day through
   let bannerTimer = 0;
 
   // The core sends a dictionary key with its values; errors carry the same as JSON in a string.
@@ -293,13 +299,17 @@
           ? i18n.t("preset_installed_badge", { done: installedCount, total: p.doc_count })
           : i18n.t("preset_count_badge", { total: p.doc_count });
       const badgeClass = isComplete ? "pill-ok" : isPartial ? "pill-warn" : "pill-muted";
+      const news = ov.pack_changes[p.pack_id];
+      const newsText = news ? packNews(news) : "";
 
-      const installLabel = isComplete
+      const installLabel = news
+        ? i18n.t("btn_update_now")
+        : isComplete
         ? i18n.t("btn_update_preset")
         : installedCount > 0
           ? i18n.t("btn_continue_preset")
           : i18n.t("btn_install_preset");
-      const btnStyleClass = isComplete ? "btn-secondary" : "btn-primary";
+      const btnStyleClass = isComplete && !news ? "btn-secondary" : "btn-primary";
       const disableInstall = !ov.engine.biomed_available || state.isInstallingPack;
 
       const card = document.createElement("article");
@@ -310,6 +320,7 @@
             <h3>${escapeHtml(packTitleForLang(p))}</h3>
             <span class="pill ${badgeClass}">${escapeHtml(badgeText)}</span>
           </div>
+          ${newsText ? `<p class="preset-news">${escapeHtml(newsText)}</p>` : ""}
           ${!compact ? `<p class="muted-small" style="margin:6px 0 0;">${escapeHtml(licSummary)}</p>` : ""}
         </div>
         <div class="preset-actions">
@@ -342,6 +353,112 @@
       ram: i18n.t("size_gb", { n: hw.total_ram_gb }),
       cores: hw.cpu_cores,
     });
+  }
+
+  function packNews(changes) {
+    return [
+      changes.added ? i18n.t("preset_new_articles", { n: changes.added }) : "",
+      changes.removed ? i18n.t("preset_old_articles", { n: changes.removed }) : "",
+    ].filter(Boolean).join(" · ");
+  }
+
+  // Names what is offered, so that "Later" does not hide the next version or the next articles
+  function updateOffer() {
+    if (state.newVersion) return state.newVersion;
+    const changes = Object.entries(state.overview?.pack_changes || {});
+    return changes.map(([id, c]) => `${id}+${c.added}-${c.removed}`).sort().join();
+  }
+
+  function isPutOff(offer) {
+    try {
+      const later = JSON.parse(localStorage.getItem(UPDATE_LATER_KEY));
+      return later?.offer === offer && Date.now() < later.until;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderUpdateCard() {
+    const offer = updateOffer();
+    const app = Boolean(state.newVersion);
+    const packsInWork = !app && state.isInstallingPack; // the library shows the progress
+    $("update-card").hidden = !offer || packsInWork || (isPutOff(offer) && !state.isUpdating);
+    if (!offer) return;
+
+    $("btn-update-app").hidden = !app || state.isUpdating;
+    $("btn-update-packs").hidden = app;
+    $("btn-update-later").hidden = state.isUpdating;
+    $("update-link").hidden = !app || state.isUpdating;
+    $("update-bar").hidden = !state.isUpdating;
+    if (app) {
+      const version = state.newVersion;
+      const failed = state.updateError;
+      $("update-title").textContent = i18n.t("update_title", { version });
+      $("update-desc").textContent = state.isUpdating ? i18n.t("update_loading") : failed || i18n.t("update_desc");
+      $("update-link").textContent = i18n.t(failed ? "btn_download_page" : "btn_whats_new");
+      $("update-link").href = failed ? window.LIKARDESK_LINKS.releases : window.LIKARDESK_LINKS.releaseOf(version);
+    } else {
+      $("update-title").textContent = i18n.t("packs_update_title");
+      $("update-desc").textContent = Object.entries(state.overview.pack_changes)
+        .map(([id, changes]) => `${packTitleById(id)}. ${packNews(changes)}`)
+        .join("\n");
+    }
+  }
+
+  async function checkUpdates(asked = false) {
+    if (!invoke || state.isUpdating) return;
+    const status = $("updates-status");
+    if (asked) {
+      $("btn-check-updates").disabled = true;
+      status.textContent = "…";
+      localStorage.removeItem(UPDATE_LATER_KEY);
+    }
+    try {
+      const news = await invoke("check_updates", { asked });
+      if (news.version || asked) state.newVersion = news.version;
+      if (news.packs_changed) await refreshAll();
+      renderUpdateCard();
+      if (asked) {
+        status.textContent = state.newVersion ? "" : i18n.t("updates_none", { version: state.overview.version });
+        if (updateOffer()) $("update-card").scrollIntoView({ block: "center" });
+      }
+    } catch (err) {
+      if (asked) status.textContent = say(err);
+    } finally {
+      $("btn-check-updates").disabled = false;
+    }
+  }
+
+  async function updatePacks() {
+    switchTab("library");
+    for (const packId of Object.keys(state.overview.pack_changes)) {
+      const update = handleInstallPack(packId);
+      $("pack-progress-box").scrollIntoView({ block: "center" });
+      renderUpdateCard();
+      await update;
+    }
+    renderUpdateCard();
+  }
+
+  async function updateApp() {
+    if (state.isPulling || state.isInstallingPack) {
+      showBanner(i18n.t("update_busy"), "warn");
+      return;
+    }
+    state.isUpdating = true;
+    state.updateError = "";
+    $("update-bar").removeAttribute("value");
+    renderUpdateCard();
+    try {
+      await invoke("install_app_update");
+      $("update-desc").textContent = i18n.t("update_installing");
+    } catch (err) {
+      state.isUpdating = false;
+      const text = say(err);
+      // Our own messages are complete, a technical one needs an explanation
+      state.updateError = text === String(err) ? i18n.t("update_failed", { detail: text }) : text;
+      renderUpdateCard();
+    }
   }
 
   function renderLibrarySize() {
@@ -432,6 +549,9 @@
     renderSourceChips();
 
     renderMissingModelsBanner();
+    renderUpdateCard();
+    $("app-version").textContent = i18n.t("app_version", { version: ov.version });
+    $("auto-updates").checked = ov.updates_auto;
     renderPresetsInto($("presets-grid"), false);
     if ($("dialog-onboarding").open) {
       updateWizardStepUi();
@@ -1311,6 +1431,19 @@
       });
     });
 
+    // Updates
+    $("btn-update-app").addEventListener("click", updateApp);
+    $("btn-update-packs").addEventListener("click", updatePacks);
+    $("btn-update-later").addEventListener("click", () => {
+      const until = Date.now() + UPDATE_LATER_MS;
+      localStorage.setItem(UPDATE_LATER_KEY, JSON.stringify({ offer: updateOffer(), until }));
+      renderUpdateCard();
+    });
+    $("btn-check-updates").addEventListener("click", () => checkUpdates(true));
+    $("auto-updates").addEventListener("change", (e) => {
+      invoke?.("set_auto_updates", { on: e.target.checked }).catch((err) => showBanner(say(err), "error"));
+    });
+
     // Missing-models main banner buttons
     $("btn-banner-go-models").addEventListener("click", () => switchTab("system"));
     $("btn-banner-switch-search").addEventListener("click", () => {
@@ -1581,6 +1714,12 @@
       // After the first load, so that its older answer cannot replace this one
       await listen("engine-ready", () => firstLoad.then(() => refreshAll()));
 
+      await listen("app-update-progress", ({ payload }) => {
+        if (payload === null) return;
+        $("update-bar").value = payload;
+        if (payload >= 100) $("update-desc").textContent = i18n.t("update_installing");
+      });
+
       await listen("engine-install-progress", ({ payload }) => {
         const pct = Math.round(payload.percent);
         for (const [box, title, bar, pctEl, stEl] of [
@@ -1652,6 +1791,8 @@
     runNutritionCalc();
     updateCaseBadge();
     if (!$("dialog-onboarding").open) $("search-input").focus();
+    checkUpdates();
+    setInterval(checkUpdates, UPDATE_CHECK_MS);
   }
 
   document.addEventListener("DOMContentLoaded", initEvents);

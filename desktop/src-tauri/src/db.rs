@@ -86,6 +86,17 @@ pub struct LibraryDb {
     conn: Mutex<Connection>,
 }
 
+/// Removes only preset documents that no longer belong to any pack
+fn delete_orphans(conn: &Connection) -> Result<usize, String> {
+    conn.execute(
+        "DELETE FROM documents
+         WHERE source_type = 'preset'
+           AND doc_id NOT IN (SELECT doc_id FROM document_packs)",
+        [],
+    )
+    .map_err(|e| e.to_string())
+}
+
 impl LibraryDb {
     pub fn open(db_path: &Path) -> Result<Self, String> {
         if let Some(parent) = db_path.parent() {
@@ -345,17 +356,32 @@ impl LibraryDb {
         let tx = conn.transaction().map_err(|e| e.to_string())?;
         tx.execute("DELETE FROM document_packs WHERE pack_id = ?1", params![pack_id])
             .map_err(|e| e.to_string())?;
-        // Remove only preset documents that no longer belong to any remaining pack
-        let n = tx
-            .execute(
-                "DELETE FROM documents
-                 WHERE source_type = 'preset'
-                   AND doc_id NOT IN (SELECT doc_id FROM document_packs)",
-                [],
-            )
-            .map_err(|e| e.to_string())?;
+        let n = delete_orphans(&tx)?;
         tx.commit().map_err(|e| e.to_string())?;
         Ok(n)
+    }
+
+    pub fn pack_documents(&self, pack_id: &str) -> Result<Vec<String>, String> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn
+            .prepare("SELECT doc_id FROM document_packs WHERE pack_id = ?1")
+            .map_err(|e| e.to_string())?;
+        let ids = stmt.query_map(params![pack_id], |r| r.get(0)).map_err(|e| e.to_string())?;
+        ids.collect::<Result<_, _>>().map_err(|e| e.to_string())
+    }
+
+    /// Takes the articles that are not `listed` out of a set, and out of the library if no other
+    /// set has them.
+    pub fn keep_only_in_pack(&self, pack_id: &str, listed: &[&str]) -> Result<(), String> {
+        let gone = self.pack_documents(pack_id)?.into_iter().filter(|id| !listed.contains(&id.as_str()));
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        for id in gone {
+            tx.execute("DELETE FROM document_packs WHERE pack_id = ?1 AND doc_id = ?2", params![pack_id, id])
+                .map_err(|e| e.to_string())?;
+        }
+        delete_orphans(&tx)?;
+        tx.commit().map_err(|e| e.to_string())
     }
 
     pub fn stats(&self) -> Result<LibraryStats, String> {

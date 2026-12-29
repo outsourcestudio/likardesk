@@ -28,7 +28,7 @@ impl ReadyVectors {
         Self::parse(&std::fs::read(path).ok()?, model_digest)
     }
 
-    fn parse(bytes: &[u8], model_digest: &str) -> Option<Self> {
+    pub fn parse(bytes: &[u8], model_digest: &str) -> Option<Self> {
         let (header, body) = bytes.split_at_checked(HEADER)?;
         if &header[..8] != MAGIC || header[8..8 + DIGEST] != digest_bytes(model_digest)? {
             return None;
@@ -60,7 +60,7 @@ impl ReadyVectors {
 /// "cardiology.879aaee2d543.vec". macOS gets another build of the model than Windows and Linux, and
 /// with vectors of the other build one question in four had another first quote. So each build has
 /// a file of its own.
-fn file_name(pack_id: &str, model_digest: &str) -> Option<String> {
+pub fn file_name(pack_id: &str, model_digest: &str) -> Option<String> {
     digest_bytes(model_digest)?;
     Some(format!("{pack_id}.{}.vec", &model_digest.trim_start_matches("sha256:")[..12]))
 }
@@ -174,6 +174,11 @@ mod tests {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs")
     }
 
+    /// LD_OUT, or packs/, whose files go into the installers
+    fn ready_dir() -> std::path::PathBuf {
+        std::env::var("LD_OUT").map_or(packs_dir(), Into::into)
+    }
+
     fn pack_articles(pack: &str) -> Vec<serde_json::Value> {
         let raw = std::fs::read_to_string(packs_dir().join(format!("{pack}.json"))).unwrap();
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
@@ -228,7 +233,7 @@ mod tests {
         let items: Vec<_> = all.into_iter().map(|c| (c.text, c.vector)).collect();
         let file = encode(&digest, &items);
         println!("{pack}: {} excerpts, {} bytes", items.len(), file.len());
-        std::fs::write(packs_dir().join(file_name(&pack, &digest).unwrap()), file).unwrap();
+        std::fs::write(ready_dir().join(file_name(&pack, &digest).unwrap()), file).unwrap();
     }
 
     // Asks both libraries the same questions, after make_the_file with the same variables.
@@ -241,7 +246,7 @@ mod tests {
         let pack = std::env::var("LD_PACK").expect("LD_PACK");
         let (engine, model, digest) = engine_and_model().await;
         let all: Vec<Computed> = serde_json::from_slice(&std::fs::read(work_file(&pack)).unwrap()).unwrap();
-        let ready = ReadyVectors::load(&packs_dir(), &pack, &digest).unwrap();
+        let ready = ReadyVectors::load(&ready_dir(), &pack, &digest).unwrap();
         let library = |name: &str, vector: &dyn Fn(&Computed) -> Vec<f32>| {
             let path = work_file(&pack).with_extension(format!("{name}.sqlite3"));
             let _ = std::fs::remove_file(&path);
