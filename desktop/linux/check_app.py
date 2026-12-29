@@ -55,6 +55,14 @@ def window_open():
     return TITLE in subprocess.run(["wmctrl", "-l"], capture_output=True, text=True).stdout
 
 
+def colours(path):
+    """Takes a picture of the screen. A window that failed to draw has only a few colours."""
+    subprocess.run(["import", "-window", "root", str(path)], check=True)
+    out = subprocess.run(["identify", "-format", "%k", str(path)], capture_output=True, text=True, check=True)
+    print("Colours on the screen:", out.stdout, flush=True)
+    return int(out.stdout)
+
+
 class Page:
     """The app window, driven over WebDriver."""
 
@@ -83,8 +91,7 @@ def main():
     if args.window_only:
         app = subprocess.Popen([binary])
         wait_until("the window opens with the right title", 60, window_open)
-        time.sleep(5)
-        subprocess.run(["import", "-window", "root", str(args.out / "screen.png")], check=True)
+        wait_until("the window shows the interface", 30, lambda: colours(args.out / "screen.png") > 200)
         if app.poll() is not None:
             sys.exit("The app stopped by itself")
     else:
@@ -96,7 +103,7 @@ def main():
         button = "document.getElementById('btn-install-engine')"
         wait_until("the app offers to install the engine", 60,
                    lambda: page.run(f"return !{button}.hidden && {button}.textContent"))
-        page.screenshot(args.out / "first-launch.png")
+        wait_until("the window shows the interface", 30, lambda: colours(args.out / "screen.png") > 200)
 
         page.run(f"{button}.click()")
         banner = "(b => !b.hidden && b.textContent)(document.getElementById('global-banner'))"
