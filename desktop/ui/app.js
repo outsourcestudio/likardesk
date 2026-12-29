@@ -344,6 +344,11 @@
     });
   }
 
+  function renderLibrarySize() {
+    const { total_docs: docs, total_chunks: chunks } = state.overview.stats;
+    $("pill-docs").textContent = i18n.t("pill_docs", { docs, chunks });
+  }
+
   function renderOverview() {
     const ov = state.overview;
     if (!ov) return;
@@ -370,7 +375,7 @@
     $("status-summary").textContent = i18n.t(ready ? "status_ready" : "status_attention");
     $("status-summary").className = `status-summary ${ready ? "is-ok" : "is-warn"}`;
 
-    $("pill-docs").textContent = i18n.t("pill_docs", { docs: ov.stats.total_docs, chunks: ov.stats.total_chunks });
+    renderLibrarySize();
 
     $("badge-biomed").textContent = eng.biomed_available ? i18n.t("model_installed") : i18n.t("model_not_installed");
     $("badge-biomed").className = `pill ${eng.biomed_available ? "pill-ok" : "pill-warn"}`;
@@ -652,6 +657,26 @@
     }
   }
 
+  // During a long installation: articles that are ready can be read and searched at once
+  let refreshingLibrary = false;
+  async function refreshLibrary() {
+    if (refreshingLibrary || !state.overview) return;
+    refreshingLibrary = true;
+    try {
+      state.overview.stats = (await invoke("get_overview")).stats;
+      state.documents = await invoke("list_documents");
+      renderLibrarySize();
+      // Rebuilding a list would take the keyboard focus away from it
+      const inUse = (id) => $(id).contains(document.activeElement);
+      if (!inUse("source-chips")) renderSourceChips();
+      if (!inUse("docs-tbody")) renderDocuments();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      refreshingLibrary = false;
+    }
+  }
+
   async function openDocumentReader(docId) {
     try {
       const detail = await invoke("get_document", { docId });
@@ -758,6 +783,7 @@
       $(cnt).textContent = "0 / …";
       $(det).textContent = i18n.t("step_connecting");
     }
+    $("ob-pack-hint").hidden = false;
 
     try {
       const res = await invoke("install_pack", { packId, skipExisting: true });
@@ -774,6 +800,7 @@
       showBanner(say(err), "error");
     } finally {
       state.isInstallingPack = false;
+      $("ob-pack-hint").hidden = true;
       setPackButtonsDisabled(false);
     }
   }
@@ -1585,7 +1612,12 @@
         }
       });
 
+      let packArticle = 0;
       await listen("pack-install-progress", ({ payload }) => {
+        if (payload.current !== packArticle) {
+          packArticle = payload.current;
+          refreshLibrary();
+        }
         const title = packTitleById(payload.pack_id);
         for (const [box, titleEl, bar, cnt, det] of [
           ["pack-progress-box", "pack-progress-title", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],

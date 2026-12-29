@@ -511,6 +511,7 @@
 
     <!-- STEP 1: WHAT THIS APP IS + 3 MODES + HAI-DEF -->
     <section id="ob-step-1" class="ob-step">
+      <div class="ob-scroll">
       <h1 id="ob-main-title" tabindex="-1" data-i18n="ob_s1_title">Welcome to LikarDesk</h1>
       <p data-i18n="ob_s1_intro">A free, 100% offline clinical literature &amp; PDF workspace for physicians. Zero cloud tracking, zero patient data (PHI).</p>
 
@@ -539,7 +540,7 @@
           </label>
         </div>
       </div>
-
+      </div>
       <div class="wizard-footer">
         <span></span>
         <button type="button" id="ob-next-1" class="btn btn-primary" autofocus data-i18n="btn_next">Next →</button>
@@ -548,6 +549,7 @@
 
     <!-- STEP 2: WHY DOWNLOAD THE 2 LOCAL MODELS (EXPLICIT DOWNLOAD + SKIP) -->
     <section id="ob-step-2" class="ob-step" hidden>
+      <div class="ob-scroll">
       <h1 id="ob-s2-heading" tabindex="-1" data-i18n="ob_s2_title">Download Local AI Models (Why &amp; How Much Space)</h1>
       <p data-i18n="ob_s2_why">To work completely offline without sending your queries or PDFs to any server, two compact AI models are stored locally on your computer. You only download them once:</p>
 
@@ -581,6 +583,8 @@
         <button type="button" id="ob-pull-both" class="btn btn-primary" data-i18n="btn_download_both">Download both models (~8.9 GB)</button>
       </div>
 
+      <p class="muted-small" data-i18n="ob_s2_disk_note">Total disk space: ~1.4 GB (Search only) or ~8.9 GB (Combined + Chat). You can skip this step and download them later in “Models &amp; System”.</p>
+      </div>
       <div id="ob-pull-box" class="progress-box" hidden>
         <div class="progress-head">
           <strong id="ob-pull-title"></strong>
@@ -589,9 +593,6 @@
         <progress id="ob-pull-bar" max="100" value="0"></progress>
         <div id="ob-pull-status" class="muted-small"></div>
       </div>
-
-      <p class="muted-small" data-i18n="ob_s2_disk_note">Total disk space: ~1.4 GB (Search only) or ~8.9 GB (Combined + Chat). You can skip this step and download them later in “Models &amp; System”.</p>
-
       <div class="wizard-footer">
         <button type="button" id="ob-back-2" class="btn btn-secondary" data-i18n="btn_back">← Back</button>
         <div class="preset-actions">
@@ -603,6 +604,7 @@
 
     <!-- STEP 3: OPTIONAL SPECIALTY PRESETS + YOUR OWN SOURCES -->
     <section id="ob-step-3" class="ob-step" hidden>
+      <div class="ob-scroll">
       <h1 id="ob-s3-heading" tabindex="-1" data-i18n="ob_s3_title">Optional Specialty Presets &amp; Your Own PDFs</h1>
       <p data-i18n="ob_s3_explain">Choosing a specialty is NOT required! You can drag &amp; drop your own PDF/TXT/MD protocols at any time — even offline. Or pick any ready-made open-access preset below:</p>
 
@@ -610,6 +612,8 @@
         Note: Download embeddinggemma-biomed first (Step 2 or “Models &amp; System”) to install &amp; index presets.
       </p>
 
+      <div id="ob-presets-grid" class="presets-grid"></div>
+      </div>
       <div id="ob-pack-progress" class="progress-box" hidden>
         <div class="progress-head">
           <strong id="ob-pack-title"></strong>
@@ -617,10 +621,8 @@
         </div>
         <progress id="ob-pack-bar" max="100" value="0"></progress>
         <div id="ob-pack-detail" class="muted-small"></div>
+        <p id="ob-pack-hint" class="ob-pack-hint" data-i18n="ob_pack_hint">You can start working now: the installation continues, and finished articles are already searchable.</p>
       </div>
-
-      <div id="ob-presets-grid" class="presets-grid"></div>
-
       <div class="wizard-footer">
         <button type="button" id="ob-back-3" class="btn btn-secondary" data-i18n="btn_back">← Back</button>
         <button type="button" id="ob-finish" class="btn btn-primary" data-i18n="btn_finish">Finish &amp; Open App</button>

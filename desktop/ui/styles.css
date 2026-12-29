@@ -992,6 +992,38 @@ dialog h1 { margin: 0 0 10px; font-size: 1.24rem; }
   justify-content: center;
 }
 
+/* Only the middle of a step scrolls: the buttons and the progress always stay in view */
+.wizard-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wizard-top { flex-shrink: 0; }
+
+.ob-step:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ob-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the focus ring, and the scroll bar at the edge of the window */
+  margin-inline: -24px;
+  padding-inline: 24px;
+  padding-block: 2px;
+}
+
+.ob-step > .progress-box { margin: 12px 0 0; flex-shrink: 0; }
+.ob-pack-hint { margin: 6px 0 0; font-size: 0.88rem; }
+
+.ob-step > .wizard-footer { margin-top: 12px; flex-shrink: 0; }
+
 .wizard-footer {
   margin-top: 18px;
   padding-top: 14px;
