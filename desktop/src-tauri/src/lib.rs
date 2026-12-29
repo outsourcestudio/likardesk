@@ -103,9 +103,19 @@ pub struct PackInstallProgress {
     pub pack_id: String,
     pub current: usize,
     pub total: usize,
+    pub percent: f64,
     pub doc_short: String,
     pub status: UiText,
     pub done: bool,
+}
+
+/// `current` counts from 1 and is still being worked on; `share` is its finished part, 0 to 1.
+fn pack_percent(current: usize, total: usize, share: f64) -> f64 {
+    ((current as f64 - 1.0 + share) / total.max(1) as f64 * 100.0).clamp(0.0, 100.0)
+}
+
+fn indexing_status(ready: usize, all: usize) -> UiText {
+    UiText::new("step_indexing").arg("n", format!("{ready} / {all}"))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -503,34 +513,28 @@ async fn install_pack(
 
     for (idx, doc) in pack.documents.iter().enumerate() {
         let current = idx + 1;
-        if skip_existing && state.db.has_document(&doc.pmcid) {
-            let _ = state.db.link_document_to_pack(&doc.pmcid, &pack_id);
-            already_present += 1;
+        let report = |share: f64, status: UiText| {
             let _ = app.emit(
                 "pack-install-progress",
                 PackInstallProgress {
                     pack_id: pack_id.clone(),
                     current,
                     total,
+                    percent: pack_percent(current, total, share),
                     doc_short: doc.short.clone(),
-                    status: UiText::new("step_present"),
+                    status,
                     done: false,
                 },
             );
+        };
+        if skip_existing && state.db.has_document(&doc.pmcid) {
+            let _ = state.db.link_document_to_pack(&doc.pmcid, &pack_id);
+            already_present += 1;
+            report(1.0, UiText::new("step_present"));
             continue;
         }
 
-        let _ = app.emit(
-            "pack-install-progress",
-            PackInstallProgress {
-                pack_id: pack_id.clone(),
-                current,
-                total,
-                doc_short: doc.short.clone(),
-                status: UiText::new("step_fetching"),
-                done: false,
-            },
-        );
+        report(0.0, UiText::new("step_fetching"));
 
         match fetch_and_parse_pmc(
             &state.engine.client,
@@ -544,20 +548,13 @@ async fn install_pack(
         .await
         {
             Ok(parsed) => {
-                let _ = app.emit(
-                    "pack-install-progress",
-                    PackInstallProgress {
-                        pack_id: pack_id.clone(),
-                        current,
-                        total,
-                        doc_short: doc.short.clone(),
-                        status: UiText::new("step_indexing").arg("n", parsed.chunks.len()),
-                        done: false,
-                    },
-                );
-
                 let texts: Vec<String> = parsed.chunks.iter().map(|c| c.text.clone()).collect();
-                match state.engine.embed_texts(&texts, BIOMED_MODEL).await {
+                let on_progress = |ready: usize| {
+                    let share = ready as f64 / texts.len().max(1) as f64;
+                    report(share, indexing_status(ready, texts.len()));
+                };
+                on_progress(0);
+                match state.engine.embed_texts(&texts, BIOMED_MODEL, on_progress).await {
                     Ok(vecs) => {
                         let new_chunks: Vec<NewChunk> = parsed
                             .chunks
@@ -613,6 +610,7 @@ async fn install_pack(
             pack_id: pack_id.clone(),
             current: total,
             total,
+            percent: 100.0,
             doc_short: "".to_string(),
             status: final_status,
             done: true,
@@ -658,15 +656,18 @@ async fn import_local_files(
             .unwrap_or(p_str)
             .to_string();
 
-        let _ = app.emit(
-            "pdf-import-progress",
-            serde_json::json!({
-                "current": idx + 1,
-                "total": total,
-                "file_name": file_name,
-                "status": UiText::new("step_reading")
-            }),
-        );
+        let report = |status: UiText| {
+            let _ = app.emit(
+                "pdf-import-progress",
+                serde_json::json!({
+                    "current": idx + 1,
+                    "total": total,
+                    "file_name": p.file_name().and_then(|s| s.to_str()).unwrap_or(p_str),
+                    "status": status
+                }),
+            );
+        };
+        report(UiText::new("step_reading"));
 
         let parsed = match parse_local_file(&p) {
             Ok(x) => x,
@@ -684,7 +685,9 @@ async fn import_local_files(
         };
 
         let texts: Vec<String> = parsed.chunks.iter().map(|c| c.text.clone()).collect();
-        match state.engine.embed_texts(&texts, BIOMED_MODEL).await {
+        let on_progress = |ready: usize| report(indexing_status(ready, texts.len()));
+        on_progress(0);
+        match state.engine.embed_texts(&texts, BIOMED_MODEL, on_progress).await {
             Ok(vecs) => {
                 let doc_id = format!("USER-{}", &uuid::Uuid::new_v4().to_string()[..8].to_uppercase());
                 let n_chunks = parsed.chunks.len();
@@ -823,7 +826,7 @@ async fn search_library(
 
     let vecs = state
         .engine
-        .embed_texts(&[embed_input], BIOMED_MODEL)
+        .embed_texts(&[embed_input], BIOMED_MODEL, |_| {})
         .await?;
     let q_vec = vecs
         .first()
@@ -865,6 +868,7 @@ async fn complete_question(
 
 #[tauri::command]
 async fn synthesize_rag(
+    app: AppHandle,
     state: State<'_, AppState>,
     query: String,
     prefix_key: Option<String>,
@@ -908,6 +912,9 @@ async fn synthesize_rag(
             hits: search_res.hits,
         });
     }
+
+    // The answer can take minutes without a graphics card, the quotes are ready now
+    let _ = app.emit("answer-quotes", &search_res);
 
     let mut ctx = String::new();
     for (i, h) in search_res.hits.iter().enumerate() {
@@ -1081,5 +1088,15 @@ mod tests {
             parse_apple_languages(raw),
             vec!["uk-UA".to_string(), "en-UA".to_string(), "pl-UA".to_string()]
         );
+    }
+
+    #[test]
+    fn a_long_article_moves_the_progress_bar() {
+        assert_eq!(pack_percent(1, 30, 0.0), 0.0);
+        assert_eq!(pack_percent(16, 30, 0.0), 50.0);
+        assert!(pack_percent(16, 30, 0.5) > pack_percent(16, 30, 0.25));
+        assert_eq!(pack_percent(30, 30, 1.0), 100.0);
+        assert_eq!(pack_percent(1, 0, 1.0), 100.0);
+        assert_eq!(indexing_status(64, 512).args["n"], "64 / 512");
     }
 }

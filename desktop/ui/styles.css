@@ -85,6 +85,8 @@
 
 [hidden] { display: none !important; }
 
+html { overflow-anchor: none; } /* app.js keeps the place itself, the same in every system */
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;

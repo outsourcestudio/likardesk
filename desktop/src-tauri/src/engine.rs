@@ -91,6 +91,17 @@ struct PullChunk {
     error: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct ModelManifest {
+    config: ModelFile,
+    layers: Vec<ModelFile>,
+}
+
+#[derive(Deserialize)]
+struct ModelFile {
+    size: u64,
+}
+
 /// Anything but a clear "yes" counts as "no": a needless warning is safer than a missing one.
 fn is_yes_verdict(reply: &str) -> bool {
     #[derive(Deserialize)]
@@ -575,6 +586,7 @@ impl EngineManager {
             }
         }
 
+        let full_size = self.model_size(model_name).await.unwrap_or(0);
         let url = format!("{}/api/pull", self.base_url());
         let resp = self
             .client
@@ -592,7 +604,6 @@ impl EngineManager {
         let mut buf = String::new();
         let mut layers: std::collections::HashMap<String, (u64, u64)> =
             std::collections::HashMap::new();
-        let mut last_percent: f32 = 0.0;
         let mut last_emit = std::time::Instant::now() - Duration::from_secs(1);
         let mut last_phase = String::new();
 
@@ -621,19 +632,8 @@ impl EngineManager {
                     }
 
                     let sum_completed: u64 = layers.values().map(|(c, _)| *c).sum();
-                    let sum_total: u64 = layers.values().map(|(_, t)| *t).sum();
-
-                    let percent = if done {
-                        100.0
-                    } else if raw_status.contains("verifying") || raw_status.contains("writing") {
-                        last_percent.max(99.0)
-                    } else if sum_total > 0 {
-                        let p = ((sum_completed as f64 / sum_total as f64) * 100.0).min(99.0) as f32;
-                        last_percent.max(p)
-                    } else {
-                        last_percent
-                    };
-                    last_percent = percent;
+                    let sum_total = full_size.max(layers.values().map(|(_, t)| *t).sum());
+                    let percent = pull_percent(&raw_status, sum_completed, sum_total);
 
                     let phase_changed = raw_status != last_phase;
                     if done || phase_changed || last_emit.elapsed() >= Duration::from_millis(180) {
@@ -658,6 +658,24 @@ impl EngineManager {
         Ok(self.status(active_gen_model).await)
     }
 
+    /// The size of all files of a model. The engine names them one by one while it downloads,
+    /// so without this the first small file alone would fill the progress bar.
+    async fn model_size(&self, model_name: &str) -> Option<u64> {
+        let manifest: ModelManifest = self
+            .client
+            .get(manifest_url(model_name))
+            .timeout(Duration::from_secs(10))
+            .send()
+            .await
+            .ok()?
+            .error_for_status()
+            .ok()?
+            .json()
+            .await
+            .ok()?;
+        Some(manifest.config.size + manifest.layers.iter().map(|l| l.size).sum::<u64>())
+    }
+
     pub async fn delete_model(
         &self,
         model_name: &str,
@@ -680,7 +698,14 @@ impl EngineManager {
         Ok(self.status(active_gen_model).await)
     }
 
-    pub async fn embed_texts(&self, texts: &[String], model: &str) -> Result<Vec<Vec<f32>>, String> {
+    /// `on_progress` hears after each batch how many texts are ready: without a graphics card
+    /// a long article takes minutes.
+    pub async fn embed_texts(
+        &self,
+        texts: &[String],
+        model: &str,
+        on_progress: impl Fn(usize),
+    ) -> Result<Vec<Vec<f32>>, String> {
         if texts.is_empty() {
             return Ok(vec![]);
         }
@@ -711,6 +736,7 @@ impl EngineManager {
             for v in parsed.embeddings {
                 all_vecs.push(l2_normalize(&v));
             }
+            on_progress(all_vecs.len());
         }
         Ok(all_vecs)
     }
@@ -928,6 +954,25 @@ fn pull_step(status: &str, done: u64, total: u64) -> UiText {
     }
 }
 
+fn pull_percent(status: &str, done: u64, total: u64) -> f32 {
+    if status == "success" {
+        100.0
+    } else if status.starts_with("verifying") || status.starts_with("writing") || status.starts_with("removing") {
+        99.0
+    } else if total > 0 {
+        ((done as f64 / total as f64) * 100.0).min(99.0) as f32
+    } else {
+        0.0
+    }
+}
+
+/// "medgemma2" -> the address of its file list in the registry the engine downloads from
+fn manifest_url(model_name: &str) -> String {
+    let (name, tag) = model_name.split_once(':').unwrap_or((model_name, "latest"));
+    let owner = if name.contains('/') { "" } else { "library/" };
+    format!("https://registry.ollama.ai/v2/{owner}{name}/manifests/{tag}")
+}
+
 fn emit_install(app: &AppHandle, status: UiText, completed: u64, total: u64, percent: f32, done: bool) {
     let _ = app.emit(
         "engine-install-progress",
@@ -1012,6 +1057,33 @@ pub fn truncate_mrl(v: &[f32], dim: usize) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_small_file_does_not_fill_the_progress_bar() {
+        // medgemma2: a file of 991 MB, then one of 5649 MB
+        let total = 991 + 5649;
+        assert_eq!(pull_percent("pulling a", 991, total).round(), 15.0);
+        assert_eq!(pull_percent("pulling b", 991 + 3079, total).round(), 61.0);
+        assert_eq!(pull_percent("pulling b", total, total), 99.0);
+        assert_eq!(pull_percent("verifying sha256 digest", total, total), 99.0);
+        assert_eq!(pull_percent("success", total, total), 100.0);
+        assert_eq!(pull_percent("pulling manifest", 0, 0), 0.0);
+    }
+
+    #[test]
+    fn finds_the_file_list_of_a_model() {
+        assert_eq!(manifest_url("medgemma2"), "https://registry.ollama.ai/v2/library/medgemma2/manifests/latest");
+        assert_eq!(manifest_url("someone/model:4b"), "https://registry.ollama.ai/v2/someone/model/manifests/4b");
+    }
+
+    // Needs the internet: cargo test real_model_size -- --ignored
+    #[tokio::test]
+    #[ignore]
+    async fn real_model_size_is_known_before_the_download() {
+        let engine = EngineManager::new(PathBuf::from("."));
+        assert!(engine.model_size("medgemma2").await.unwrap() > 6_000_000_000);
+        assert!(engine.model_size("embeddinggemma-biomed").await.unwrap() > 1_000_000_000);
+    }
 
     // Needs a running engine with the model: cargo test real_followups -- --ignored --nocapture
     #[tokio::test]

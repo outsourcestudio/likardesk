@@ -876,6 +876,15 @@
     if (last) last.querySelector(".rag-card").after(form);
   }
 
+  // The answer appears above the quotes: who has scrolled down to them must not lose the place
+  function keepPlace(turn, change) {
+    const quotes = turn.querySelector(".citations");
+    const reading = turn.querySelector(".rag-output").getBoundingClientRect().bottom < 0;
+    const before = quotes.getBoundingClientRect().top;
+    change();
+    if (reading) window.scrollBy(0, quotes.getBoundingClientRect().top - before);
+  }
+
   function setAnswerTitle(turn, key) {
     setText(turn.querySelector(".rag-title"), key);
   }
@@ -1061,7 +1070,7 @@
       return false;
     } finally {
       buttons.forEach((b) => { b.disabled = false; });
-      placeFollowup();
+      keepPlace(turn, placeFollowup);
     }
   }
 
@@ -1110,12 +1119,30 @@
       return "";
     }
 
+    // The quotes come first: the model may write for minutes
     showWaiting(turn, "answer_title_combined");
-    const res = await invoke("synthesize_rag", { ...search, topK: 6, lang: i18n.getLang() });
-    showAnswer(turn, res);
-    showMeta(res, () => i18n.t("meta_sources", { n: res.hits.length }));
-    showCitations(turn, res);
-    return res.answer;
+    let quotesShown = false;
+    const showQuotes = (found) => {
+      if (!quotesShown) showCitations(turn, found);
+      quotesShown = true;
+    };
+    const stopListening = await listen("answer-quotes", ({ payload }) => showQuotes(payload));
+    try {
+      const res = await invoke("synthesize_rag", { ...search, topK: 6, lang: i18n.getLang() });
+      showQuotes(res);
+      keepPlace(turn, () => {
+        showAnswer(turn, res);
+        showMeta(res, () => i18n.t("meta_sources", { n: res.hits.length }));
+      });
+      return res.answer;
+    } catch (err) {
+      if (!quotesShown) throw err;
+      // No answer, but the quotes stay useful: the reason takes the place of the answer
+      draw(turn, "answer", () => { turn.querySelector(".rag-output").textContent = say(err); });
+      return "";
+    } finally {
+      stopListening();
+    }
   }
 
   // Deterministic Pediatric Palliative Nutrition Calculator
@@ -1559,7 +1586,6 @@
       });
 
       await listen("pack-install-progress", ({ payload }) => {
-        const pct = payload.total > 0 ? Math.round((payload.current / payload.total) * 100) : 0;
         const title = packTitleById(payload.pack_id);
         for (const [box, titleEl, bar, cnt, det] of [
           ["pack-progress-box", "pack-progress-title", "pack-progress-bar", "pack-progress-count", "pack-progress-detail"],
@@ -1567,7 +1593,7 @@
         ]) {
           $(box).hidden = false;
           $(titleEl).textContent = title;
-          $(bar).value = pct;
+          $(bar).value = payload.percent;
           $(cnt).textContent = `${payload.current} / ${payload.total}`;
           $(det).textContent = payload.doc_short ? `${payload.doc_short}: ${say(payload.status)}` : say(payload.status);
         }
