@@ -1,0 +1,81 @@
+name: Check Linux Packages
+
+# Builds the packages and uses the app on clean systems: installs the engine with the
+# button in the app, runs a small model, quits and uninstalls.
+on:
+  push:
+    tags:
+      - "linux-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Linux webkit2gtk dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - name: Build the packages
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run tauri -- build --bundles deb,appimage
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: LikarDesk-Linux
+          path: |
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: deb, image: "ubuntu:22.04" }
+          - { kind: deb, image: "ubuntu:24.04" }
+          - { kind: deb, image: "debian:12" }
+          - { kind: appimage, image: "ubuntu:22.04" }
+          - { kind: appimage, image: "ubuntu:24.04", args: --window-only }
+          - { kind: appimage, image: "fedora:latest", args: --window-only }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: LikarDesk-Linux
+          path: input
+      - name: Install and use the app
+        env:
+          KIND: ${{ matrix.kind }}
+          IMAGE: ${{ matrix.image }}
+          ARGS: ${{ matrix.args }}
+        run: |
+          case "$KIND" in deb) FILE=$(ls input/deb/*.deb) ;; *) FILE=$(ls input/appimage/*.AppImage) ;; esac
+          docker run --rm --shm-size=1g -v "$PWD:/work" -w /work "$IMAGE" \
+            desktop/linux/check.sh "$KIND" "$FILE" report $ARGS
+      - name: Name the report
+        if: always()
+        run: echo "REPORT=report-${{ matrix.kind }}-$(echo '${{ matrix.image }}' | tr ':' '-')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ${{ env.REPORT }}
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
