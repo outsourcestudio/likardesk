@@ -55,12 +55,15 @@ def window_open():
     return TITLE in subprocess.run(["wmctrl", "-l"], capture_output=True, text=True).stdout
 
 
-def colours(path):
-    """Takes a picture of the screen. A window that failed to draw has only a few colours."""
+def welcome_visible(path):
+    """Reads the text on a picture of the screen: a window can open and stay blank."""
     subprocess.run(["import", "-window", "root", str(path)], check=True)
-    out = subprocess.run(["identify", "-format", "%k", str(path)], capture_output=True, text=True, check=True)
-    print("Colours on the screen:", out.stdout, flush=True)
-    return int(out.stdout)
+    text = subprocess.run(["tesseract", str(path), "-"], capture_output=True, text=True, check=True).stdout
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if any("Welcome to" in line for line in lines):
+        print("On the screen:", " | ".join(lines[:12]), flush=True)
+        return True
+    return False
 
 
 class Page:
@@ -91,7 +94,7 @@ def main():
     if args.window_only:
         app = subprocess.Popen([binary])
         wait_until("the window opens with the right title", 60, window_open)
-        wait_until("the window shows the interface", 30, lambda: colours(args.out / "screen.png") > 200)
+        wait_until("the window shows the interface", 30, lambda: welcome_visible(args.out / "screen.png"))
         if app.poll() is not None:
             sys.exit("The app stopped by itself")
     else:
@@ -103,7 +106,7 @@ def main():
         button = "document.getElementById('btn-install-engine')"
         wait_until("the app offers to install the engine", 60,
                    lambda: page.run(f"return !{button}.hidden && {button}.textContent"))
-        wait_until("the window shows the interface", 30, lambda: colours(args.out / "screen.png") > 200)
+        wait_until("the window shows the interface", 30, lambda: welcome_visible(args.out / "screen.png"))
 
         page.run(f"{button}.click()")
         banner = "(b => !b.hidden && b.textContent)(document.getElementById('global-banner'))"

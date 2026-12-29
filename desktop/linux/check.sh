@@ -12,11 +12,11 @@ if command -v apt-get >/dev/null; then
   if [ "$KIND" = deb ]; then apt-get install -y -qq --no-install-recommends "$FILE" >/dev/null; fi
   if command -v zstd >/dev/null; then echo "zstd is present"; else echo "zstd is absent"; fi
   apt-get install -y -qq --no-install-recommends ca-certificates python3 procps xvfb xauth openbox wmctrl \
-    imagemagick dbus-x11 webkit2gtk-driver fonts-dejavu-core file >/dev/null
+    imagemagick dbus-x11 webkit2gtk-driver fonts-dejavu-core tesseract-ocr tesseract-ocr-eng >/dev/null
 else
   # libglvnd-gles comes with every Fedora desktop, but not with the container
   dnf install -y -q python3 procps-ng xorg-x11-server-Xvfb xorg-x11-xauth openbox wmctrl ImageMagick \
-    dbus-x11 dejavu-sans-fonts file mesa-libGL mesa-libEGL mesa-libgbm mesa-dri-drivers libglvnd-gles >/dev/null 2>&1
+    dbus-x11 dejavu-sans-fonts tesseract mesa-libGL mesa-libEGL mesa-libgbm mesa-dri-drivers libglvnd-gles >/dev/null 2>&1
 fi
 
 if [ "$KIND" = deb ]; then
