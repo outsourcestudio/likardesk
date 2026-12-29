@@ -53,7 +53,7 @@ El repositorio contiene solo la lista de artículos. La aplicación descarga cad
 
 Descargue el instalador para macOS (Apple Silicon), Windows o Linux en la página [Releases](https://github.com/outsourcestudio/likardesk/releases).
 
-La versión para macOS está firmada y notarizada por Apple. La versión para Windows aún no está firmada: si SmartScreen muestra una advertencia, elija **Más información → Ejecutar de todas formas**.
+La versión para macOS está firmada y notarizada por Apple.
 
 | | Mínimo | Para respuestas de la IA |
 |---|---|---|
@@ -61,6 +61,18 @@ La versión para macOS está firmada y notarizada por Apple. La versión para Wi
 | Disco | 2 GB | 10 GB |
 
 El motor de IA local ([Ollama](https://github.com/ollama/ollama)) va incluido en los instaladores de Windows y Linux; en un Mac, la aplicación lo descarga en el primer inicio. La aplicación comprueba su SHA-256 antes de arrancarlo y después ofrece descargar dos modelos de Google: `embeddinggemma-biomed` (búsqueda, ~1,4 GB) y `medgemma2` (respuestas, ~7,5 GB).
+
+### Windows: por qué aparece una advertencia y qué hacer
+
+Al abrir el archivo, Windows muestra una ventana azul, «Windows protegió su PC». Aparece con cada programa nuevo cuyo editor Windows todavía no conoce. No significa que se haya encontrado un virus. LikarDesk aún no tiene un certificado de firma de pago.
+
+1. Descargue el archivo `.exe` solo desde la página [Releases](https://github.com/outsourcestudio/likardesk/releases). Si el navegador dice que el archivo no se descarga con frecuencia, elija conservarlo.
+2. Abra el archivo. En la ventana azul, haga clic en **Más información** (More info).
+3. Haga clic en **Ejecutar de todas formas** (Run anyway), que aparece abajo.
+
+<img src="desktop/windows/warning-1-more-info.png" width="360" alt="Ventana azul de Windows con el enlace More info"> <img src="desktop/windows/warning-2-run-anyway.png" width="360" alt="La misma ventana con el botón Run anyway">
+
+El programa se instala solo para usted, por lo que Windows no pide la contraseña de administrador. En un ordenador del hospital, el departamento de informática puede bloquear programas nuevos: pídale que lo instale.
 
 ## Apoyar el proyecto
 

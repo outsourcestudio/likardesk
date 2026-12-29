@@ -53,7 +53,7 @@ The repository holds only the list of articles. The app downloads each text from
 
 Download the installer for macOS (Apple Silicon), Windows or Linux from the [Releases](https://github.com/outsourcestudio/likardesk/releases) page.
 
-The macOS version is signed and notarized by Apple. The Windows version is not signed yet: if SmartScreen shows a warning, choose **More info → Run anyway**.
+The macOS version is signed and notarized by Apple.
 
 | | Minimum | For AI answers |
 |---|---|---|
@@ -61,6 +61,18 @@ The macOS version is signed and notarized by Apple. The Windows version is not s
 | Disk | 2 GB | 10 GB |
 
 The local AI engine ([Ollama](https://github.com/ollama/ollama)) is inside the Windows and Linux installers; on a Mac the app downloads it on first launch. The app checks its SHA-256 before starting it, then offers to download two Google models: `embeddinggemma-biomed` (search, ~1.4 GB) and `medgemma2` (answers, ~7.5 GB).
+
+### Windows: why there is a warning and what to do
+
+When you open the file, Windows shows a blue window, "Windows protected your PC". It appears for every new program whose publisher Windows does not know yet. It does not mean that a virus was found. LikarDesk has no paid signing certificate yet.
+
+1. Download the `.exe` file only from the [Releases](https://github.com/outsourcestudio/likardesk/releases) page. If the browser says that the file is not commonly downloaded, choose to keep it.
+2. Open the file. In the blue window click **More info**.
+3. Click **Run anyway**, which appears at the bottom.
+
+<img src="desktop/windows/warning-1-more-info.png" width="360" alt="Blue Windows window with the More info link"> <img src="desktop/windows/warning-2-run-anyway.png" width="360" alt="The same window with the Run anyway button">
+
+The program is installed for you only, so Windows does not ask for an administrator password. On a hospital computer the IT department may block new programs: ask them to install it.
 
 ## Support the project
 

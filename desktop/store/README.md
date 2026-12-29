@@ -10,7 +10,7 @@ GitHub installs a temporarily signed copy, starts the app and checks that the en
 
 The version comes from `src-tauri/tauri.conf.json`. The Store does not accept versions that start with 0, and every upload needs a higher version than the one before.
 
-## Differences from the .msi
+## Differences from the installer on GitHub
 
 - The engine is inside the package and is updated together with the app. The NVIDIA add-on is not offered: the packaged engine is read-only and uses graphics cards through Vulkan.
 - Uninstalling the app also removes the library and the models, unless the user chose another models folder.

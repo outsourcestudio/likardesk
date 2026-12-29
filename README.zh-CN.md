@@ -53,7 +53,7 @@
 
 请在 [Releases](https://github.com/outsourcestudio/likardesk/releases) 页面下载 macOS（Apple 芯片）、Windows 或 Linux 安装包。
 
-macOS 版本已由 Apple 签名并公证。Windows 版本尚未签名：如果 SmartScreen 显示警告，请选择**更多信息 → 仍要运行**。
+macOS 版本已由 Apple 签名并公证。
 
 | | 最低要求 | 使用 AI 回答 |
 |---|---|---|
@@ -61,6 +61,18 @@ macOS 版本已由 Apple 签名并公证。Windows 版本尚未签名：如果 S
 | 磁盘 | 2 GB | 10 GB |
 
 Windows 和 Linux 安装包已包含本地 AI 引擎（[Ollama](https://github.com/ollama/ollama)）；在 Mac 上，应用会在首次启动时下载。应用在启动引擎前会校验其 SHA-256。随后会提示下载两个 Google 模型：`embeddinggemma-biomed`（搜索，约 1.4 GB）和 `medgemma2`（回答，约 7.5 GB）。
+
+### Windows：为什么会出现警告，该怎么做
+
+打开文件时，Windows 会显示蓝色窗口“Windows 已保护你的电脑”。凡是 Windows 尚不认识发布者的新程序都会出现此窗口，并不表示发现了病毒。LikarDesk 目前还没有付费的签名证书。
+
+1. 只从 [Releases](https://github.com/outsourcestudio/likardesk/releases) 页面下载 `.exe` 文件。如果浏览器提示该文件不常下载，请选择保留。
+2. 打开文件，在蓝色窗口中点击**更多信息**（More info）。
+3. 点击下方出现的**仍要运行**（Run anyway）。
+
+<img src="desktop/windows/warning-1-more-info.png" width="360" alt="带有 More info 链接的 Windows 蓝色窗口"> <img src="desktop/windows/warning-2-run-anyway.png" width="360" alt="同一窗口，显示 Run anyway 按钮">
+
+程序只为您本人安装，因此 Windows 不会要求输入管理员密码。医院电脑上的新程序可能被信息科阻止：请联系他们安装。
 
 ## 支持本项目
 

@@ -53,7 +53,7 @@ Le dépôt ne contient que la liste des articles. L'application télécharge cha
 
 Téléchargez le programme d'installation pour macOS (Apple Silicon), Windows ou Linux sur la page [Releases](https://github.com/outsourcestudio/likardesk/releases).
 
-La version macOS est signée et notariée par Apple. La version Windows n'est pas encore signée : si SmartScreen affiche un avertissement, choisissez **Informations complémentaires → Exécuter quand même**.
+La version macOS est signée et notariée par Apple.
 
 | | Minimum | Pour les réponses de l'IA |
 |---|---|---|
@@ -61,6 +61,18 @@ La version macOS est signée et notariée par Apple. La version Windows n'est pa
 | Disque | 2 Go | 10 Go |
 
 Le moteur d'IA local ([Ollama](https://github.com/ollama/ollama)) est inclus dans les installateurs Windows et Linux ; sur Mac, l'application le télécharge au premier lancement. Elle vérifie son empreinte SHA-256 avant de le démarrer, puis propose de télécharger deux modèles de Google : `embeddinggemma-biomed` (recherche, ~1,4 Go) et `medgemma2` (réponses, ~7,5 Go).
+
+### Windows : pourquoi un avertissement s'affiche et que faire
+
+À l'ouverture du fichier, Windows affiche une fenêtre bleue, « Windows a protégé votre ordinateur ». Elle apparaît pour tout nouveau programme dont Windows ne connaît pas encore l'éditeur. Cela ne signifie pas qu'un virus a été trouvé. LikarDesk n'a pas encore de certificat de signature payant.
+
+1. Téléchargez le fichier `.exe` uniquement depuis la page [Releases](https://github.com/outsourcestudio/likardesk/releases). Si le navigateur indique que ce fichier est rarement téléchargé, choisissez de le conserver.
+2. Ouvrez le fichier. Dans la fenêtre bleue, cliquez sur **Informations complémentaires** (More info).
+3. Cliquez sur **Exécuter quand même** (Run anyway), qui apparaît en bas.
+
+<img src="desktop/windows/warning-1-more-info.png" width="360" alt="Fenêtre bleue de Windows avec le lien More info"> <img src="desktop/windows/warning-2-run-anyway.png" width="360" alt="La même fenêtre avec le bouton Run anyway">
+
+Le programme est installé pour vous seul : Windows ne demande donc pas de mot de passe administrateur. Sur un ordinateur de l'hôpital, le service informatique peut bloquer les nouveaux programmes : demandez-lui de l'installer.
 
 ## Soutenir le projet
 

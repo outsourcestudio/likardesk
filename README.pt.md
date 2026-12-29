@@ -53,7 +53,7 @@ O repositório contém apenas a lista de artigos. O aplicativo baixa cada texto 
 
 Baixe o instalador para macOS (Apple Silicon), Windows ou Linux na página [Releases](https://github.com/outsourcestudio/likardesk/releases).
 
-A versão para macOS é assinada e notarizada pela Apple. A versão para Windows ainda não é assinada: se o SmartScreen mostrar um aviso, escolha **Mais informações → Executar assim mesmo**.
+A versão para macOS é assinada e notarizada pela Apple.
 
 | | Mínimo | Para respostas da IA |
 |---|---|---|
@@ -61,6 +61,18 @@ A versão para macOS é assinada e notarizada pela Apple. A versão para Windows
 | Disco | 2 GB | 10 GB |
 
 O motor de IA local ([Ollama](https://github.com/ollama/ollama)) já vem nos instaladores para Windows e Linux; no Mac, o aplicativo o baixa na primeira execução. O aplicativo verifica o SHA-256 antes de iniciá-lo e, em seguida, oferece o download de dois modelos do Google: `embeddinggemma-biomed` (busca, ~1,4 GB) e `medgemma2` (respostas, ~7,5 GB).
+
+### Windows: por que aparece um aviso e o que fazer
+
+Ao abrir o arquivo, o Windows mostra uma janela azul, "O Windows protegeu o computador". Ela aparece para todo programa novo cujo fornecedor o Windows ainda não conhece. Não significa que um vírus foi encontrado. O LikarDesk ainda não tem um certificado de assinatura pago.
+
+1. Baixe o arquivo `.exe` somente na página [Releases](https://github.com/outsourcestudio/likardesk/releases). Se o navegador disser que o arquivo não é baixado com frequência, escolha mantê-lo.
+2. Abra o arquivo. Na janela azul, clique em **Mais informações** (More info).
+3. Clique em **Executar assim mesmo** (Run anyway), que aparece embaixo.
+
+<img src="desktop/windows/warning-1-more-info.png" width="360" alt="Janela azul do Windows com o link More info"> <img src="desktop/windows/warning-2-run-anyway.png" width="360" alt="A mesma janela com o botão Run anyway">
+
+O programa é instalado somente para você, por isso o Windows não pede a senha de administrador. Em um computador do hospital, a equipe de TI pode bloquear programas novos: peça a ela que o instale.
 
 ## Apoie o projeto
 
