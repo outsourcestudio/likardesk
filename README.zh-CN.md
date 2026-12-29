@@ -60,7 +60,7 @@ macOS 版本已由 Apple 签名并公证。Windows 版本尚未签名：如果 S
 | 内存 | 8 GB | 16 GB |
 | 磁盘 | 2 GB | 10 GB |
 
-首次启动时，应用会下载本地 AI 引擎（[Ollama](https://github.com/ollama/ollama)），并在启动前校验其 SHA-256。随后会提示下载两个 Google 模型：`embeddinggemma-biomed`（搜索，约 1.4 GB）和 `medgemma2`（回答，约 7.5 GB）。
+Windows 和 Linux 安装包已包含本地 AI 引擎（[Ollama](https://github.com/ollama/ollama)）；在 Mac 上，应用会在首次启动时下载。应用在启动引擎前会校验其 SHA-256。随后会提示下载两个 Google 模型：`embeddinggemma-biomed`（搜索，约 1.4 GB）和 `medgemma2`（回答，约 7.5 GB）。
 
 ## 支持本项目
 

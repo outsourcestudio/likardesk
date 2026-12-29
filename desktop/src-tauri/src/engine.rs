@@ -236,7 +236,8 @@ impl EngineManager {
         None
     }
 
-    /// Downloads the pinned engine build, checks its SHA-256 and unpacks it into
+    /// Takes the pinned engine build from the installer, or downloads it when the installer
+    /// has none (macOS), checks its SHA-256 and unpacks it into
     /// app_data_dir/engine/ without admin permissions.
     pub async fn install_embedded_engine(
         &self,
@@ -248,7 +249,7 @@ impl EngineManager {
     ) -> Result<EngineStatus, String> {
         let asset = engine_package::main_asset()
             .ok_or("There is no portable AI engine for this platform yet.")?;
-        let archive = self.fetch_engine_archive(app, app_data_dir, asset).await?;
+        let archive = self.fetch_engine_archive(app, app_data_dir, resource_dir, asset).await?;
 
         // Windows cannot replace a running program
         self.shutdown();
@@ -279,7 +280,7 @@ impl EngineManager {
         if engine_package::find_binary(&engine_dir).is_none() {
             return Err("Install the portable AI engine first.".to_string());
         }
-        let archive = self.fetch_engine_archive(app, app_data_dir, asset).await?;
+        let archive = self.fetch_engine_archive(app, app_data_dir, resource_dir, asset).await?;
 
         self.shutdown();
         let result =
@@ -292,11 +293,16 @@ impl EngineManager {
         &self,
         app: &AppHandle,
         app_data_dir: &Path,
+        resource_dir: Option<&Path>,
         asset: &engine_package::EngineAsset,
     ) -> Result<PathBuf, String> {
         std::fs::create_dir_all(app_data_dir)
             .map_err(|e| format!("Failed to create data directory: {}", e))?;
         let archive = app_data_dir.join(engine_package::file_name(asset));
+        if engine_package::copy_shipped(resource_dir, asset, &archive) {
+            emit_install(app, UiText::new("step_unpacking"), 0, 0, 99.0, false);
+            return Ok(archive);
+        }
         emit_install(app, UiText::new("step_connecting"), 0, 0, 0.0, false);
 
         let mut last_pct: i32 = -1;

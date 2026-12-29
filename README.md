@@ -60,7 +60,7 @@ The macOS version is signed and notarized by Apple. The Windows version is not s
 | Memory | 8 GB | 16 GB |
 | Disk | 2 GB | 10 GB |
 
-On first launch the app downloads the local AI engine ([Ollama](https://github.com/ollama/ollama)) and checks its SHA-256 before starting it. It then offers to download two Google models: `embeddinggemma-biomed` (search, ~1.4 GB) and `medgemma2` (answers, ~7.5 GB).
+The local AI engine ([Ollama](https://github.com/ollama/ollama)) is inside the Windows and Linux installers; on a Mac the app downloads it on first launch. The app checks its SHA-256 before starting it, then offers to download two Google models: `embeddinggemma-biomed` (search, ~1.4 GB) and `medgemma2` (answers, ~7.5 GB).
 
 ## Support the project
 

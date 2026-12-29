@@ -80,3 +80,6 @@ scripts/collect_real_evidence.py
 *.deb
 *.rpm
 *.log
+
+# The AI engine archive that CI packs into the installers
+desktop/src-tauri/engine-package/

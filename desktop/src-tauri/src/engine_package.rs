@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::io::{BufReader, Read, Write};
+use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -66,6 +66,22 @@ pub fn file_name(asset: &EngineAsset) -> &str {
     asset.url.rsplit('/').next().unwrap_or("engine.tar.gz")
 }
 
+/// The engine archive inside the Windows and Linux installers, copied to `dest`.
+/// False when there is none or its SHA-256 differs from the manifest.
+pub fn copy_shipped(resource_dir: Option<&Path>, asset: &EngineAsset, dest: &Path) -> bool {
+    let Some(dir) = resource_dir else { return false };
+    let copied = fs::read(dir.join("engine-package").join(file_name(asset)))
+        .is_ok_and(|data| matches(asset, &hex(&Sha256::digest(&data))) && fs::write(dest, data).is_ok());
+    if !copied {
+        let _ = fs::remove_file(dest);
+    }
+    copied
+}
+
+fn matches(asset: &EngineAsset, sha256: &str) -> bool {
+    sha256.eq_ignore_ascii_case(asset.sha256.trim())
+}
+
 /// Streams the file to disk while hashing it. On any failure nothing is left behind.
 pub async fn download_verified(
     client: &Client,
@@ -111,7 +127,7 @@ async fn download_inner(
     file.flush().map_err(|e| format!("Disk write error: {}", e))?;
 
     let actual = hex(&hasher.finalize());
-    if !actual.eq_ignore_ascii_case(asset.sha256.trim()) {
+    if !matches(asset, &actual) {
         return Err(format!(
             "The downloaded engine failed its integrity check and was deleted. Nothing was installed. Please try again; if it repeats, report it.\nExpected SHA-256: {}\nReceived: {}",
             asset.sha256, actual
@@ -137,41 +153,14 @@ pub fn quiet_command(program: impl AsRef<OsStr>) -> Command {
     cmd
 }
 
-/// Unpacks an already verified archive into `dest` (created if missing).
+/// Unpacks an already verified .tar.gz into `dest` (created if missing).
 pub fn unpack(archive: &Path, dest: &Path) -> Result<(), String> {
     fs::create_dir_all(dest).map_err(|e| format!("Failed to create engine directory: {}", e))?;
-    let name = archive.file_name().and_then(|n| n.to_str()).unwrap_or("");
-
-    // Unpacked by the app itself: not every Linux has the `zstd` program that `tar` needs
-    if name.ends_with(".tgz") || name.ends_with(".tar.gz") || name.ends_with(".tar.zst") {
-        let file = File::open(archive).map_err(|e| format!("Cannot open engine archive: {}", e))?;
-        let file = BufReader::new(file);
-        let data: Box<dyn Read> = if name.ends_with(".zst") {
-            Box::new(zstd::Decoder::with_buffer(file).map_err(|e| format!("Cannot open engine archive: {}", e))?)
-        } else {
-            Box::new(GzDecoder::new(file))
-        };
-        // `unpack` refuses entries that would land outside `dest`
-        return tar::Archive::new(data)
-            .unpack(dest)
-            .map_err(|e| format!("Failed to unpack portable engine: {}", e));
-    }
-
-    // Upstream Windows archive, used until our own .tar.gz packages are published
-    let status = quiet_command("powershell")
-        .args([
-            "-NoProfile",
-            "-Command",
-            "Expand-Archive -Force -LiteralPath $env:LD_ARCHIVE -DestinationPath $env:LD_DEST",
-        ])
-        .env("LD_ARCHIVE", archive)
-        .env("LD_DEST", dest)
-        .status();
-    match status {
-        Ok(s) if s.success() => Ok(()),
-        Ok(s) => Err(format!("Failed to unpack portable engine (exit code {:?}).", s.code())),
-        Err(e) => Err(format!("Failed to launch archive extractor: {}", e)),
-    }
+    let file = File::open(archive).map_err(|e| format!("Cannot open engine archive: {}", e))?;
+    // `unpack` refuses entries that would land outside `dest`
+    tar::Archive::new(GzDecoder::new(BufReader::new(file)))
+        .unpack(dest)
+        .map_err(|e| format!("Failed to unpack portable engine: {}", e))
 }
 
 pub fn find_binary(engine_dir: &Path) -> Option<PathBuf> {
@@ -234,6 +223,7 @@ pub fn install_fresh(archive: &Path, engine_dir: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use flate2::{write::GzEncoder, Compression};
+    use std::io::Read;
     use std::net::TcpListener;
 
     fn temp_dir(name: &str) -> PathBuf {
@@ -328,33 +318,50 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
-    fn unpacks_zst_with_folders_and_links() {
-        let dir = temp_dir("zst");
-        let mut b = tar::Builder::new(Vec::new());
+    fn unpacks_links_between_libraries() {
+        let dir = temp_dir("links");
+        let mut b = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::fast()));
         let mut h = tar::Header::new_gnu();
         h.set_size(6);
         h.set_mode(0o755);
-        b.append_data(&mut h, "bin/ollama", &b"engine"[..]).unwrap();
-        #[cfg(unix)]
-        {
-            let mut link = tar::Header::new_gnu();
-            link.set_entry_type(tar::EntryType::Symlink);
-            link.set_size(0);
-            b.append_link(&mut link, "lib/ollama/libggml.so", "libggml.so.1").unwrap();
-        }
-        let archive = dir.join("ollama-linux-amd64.tar.zst");
-        fs::write(&archive, zstd::encode_all(&b.into_inner().unwrap()[..], 3).unwrap()).unwrap();
+        b.append_data(&mut h, BIN, &b"engine"[..]).unwrap();
+        let mut link = tar::Header::new_gnu();
+        link.set_entry_type(tar::EntryType::Symlink);
+        link.set_size(0);
+        b.append_link(&mut link, "lib/ollama/libggml.so", "libggml.so.1").unwrap();
+        let archive = dir.join("e.tar.gz");
+        fs::write(&archive, b.into_inner().unwrap().finish().unwrap()).unwrap();
 
         let engine = dir.join("engine");
         install_fresh(&archive, &engine).unwrap();
-        assert_eq!(fs::read(find_binary(&engine).unwrap()).unwrap(), b"engine");
-        #[cfg(unix)]
         assert_eq!(fs::read_link(engine.join("lib/ollama/libggml.so")).unwrap(), PathBuf::from("libggml.so.1"));
+        fs::remove_dir_all(dir).unwrap();
+    }
 
-        fs::write(&archive, b"not an archive").unwrap();
-        assert!(install_fresh(&archive, &engine).is_err());
-        assert!(find_binary(&engine).is_some(), "a failed update keeps the working engine");
+    #[test]
+    fn uses_the_archive_from_the_installer_only_when_it_is_intact() {
+        let dir = temp_dir("shipped");
+        let body = targz(&[(BIN, b"engine")]);
+        let asset = EngineAsset {
+            url: "https://example.org/engine.tar.gz".into(),
+            sha256: hex(&Sha256::digest(&body)),
+            size_mb: 1,
+        };
+        let shipped = dir.join("engine-package").join("engine.tar.gz");
+        let dest = dir.join("copy.tar.gz");
+        assert!(!copy_shipped(None, &asset, &dest));
+        assert!(!copy_shipped(Some(&dir), &asset, &dest), "nothing is shipped");
+
+        fs::create_dir_all(shipped.parent().unwrap()).unwrap();
+        fs::write(&shipped, &body).unwrap();
+        assert!(copy_shipped(Some(&dir), &asset, &dest));
+        assert_eq!(fs::read(&dest).unwrap(), body);
+
+        fs::write(&shipped, b"tampered").unwrap();
+        assert!(!copy_shipped(Some(&dir), &asset, &dest));
+        assert!(!dest.exists());
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -366,6 +373,7 @@ mod tests {
             assert!(a.url.starts_with("https://github.com/"), "{key}");
             assert!(!a.url.contains("/latest/"), "{key} is not pinned");
             assert!(a.sha256.len() == 64 && a.size_mb > 0, "{key}");
+            assert!(a.url.ends_with(".tgz") || a.url.ends_with(".tar.gz"), "{key} cannot be unpacked");
         }
         for a in m.nvidia_addons.values() {
             assert!(a.sha256.len() == 64 && a.url.ends_with(".tar.gz"));

@@ -7,24 +7,24 @@
       "size_mb": 189
     },
     "windows-x86_64": {
-      "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip",
-      "sha256": "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891",
-      "size_mb": 1728
+      "url": "https://github.com/outsourcestudio/likardesk/releases/download/engine-v0.40.26/likardesk-engine-windows-x86_64.tar.gz",
+      "sha256": "062d67757abf2f95aa670eaca7c8c7ae164e7417fd5ed41b2d98bcadd41e4975",
+      "size_mb": 38
     },
     "windows-aarch64": {
-      "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-arm64.zip",
-      "sha256": "fe1fd4d173883f2f4cc2dee2b33df05412afdc7ca4635690a3048aaa67687984",
-      "size_mb": 446
+      "url": "https://github.com/outsourcestudio/likardesk/releases/download/engine-v0.40.26/likardesk-engine-windows-aarch64.tar.gz",
+      "sha256": "5eea5020b7ce5ecdbd143dc82732537945ba63ac6da2da0c6f740be0c50176a9",
+      "size_mb": 23
     },
     "linux-x86_64": {
-      "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-amd64.tar.zst",
-      "sha256": "af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d",
-      "size_mb": 1675
+      "url": "https://github.com/outsourcestudio/likardesk/releases/download/engine-v0.40.26/likardesk-engine-linux-x86_64.tar.gz",
+      "sha256": "9cd612e9cfe5bc3522d8a6be359824456377bbf2e5b55d403a1a39c4fa35bbb6",
+      "size_mb": 37
     },
     "linux-aarch64": {
-      "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-arm64.tar.zst",
-      "sha256": "9be76f2e6c315b9d60b4a4bdcf6620e91bb742ab238f0daffb71a4c8e110aaaa",
-      "size_mb": 1738
+      "url": "https://github.com/outsourcestudio/likardesk/releases/download/engine-v0.40.26/likardesk-engine-linux-aarch64.tar.gz",
+      "sha256": "0417ad8cedb896ba1431f8ad38c95c5ce512819ed627bc10a33c2d5e16a7c80c",
+      "size_mb": 27
     }
   },
   "nvidia_addons": {}

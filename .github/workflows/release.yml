@@ -21,9 +21,11 @@ jobs:
           - platform: macos-latest
             args: "--bundles dmg"
           - platform: windows-latest
-            args: "--bundles msi"
+            args: "--bundles msi --config src-tauri/tauri.engine.conf.json"
+            engine: windows-x86_64
           - platform: ubuntu-22.04
-            args: "--bundles deb,appimage"
+            args: "--bundles deb,appimage --config src-tauri/tauri.engine.conf.json"
+            engine: linux-x86_64
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -76,6 +78,14 @@ jobs:
             echo "APPLE_TEAM_ID=$TEAM"
           } >> "$GITHUB_ENV"
 
+      # macOS has none: the official archive is small enough to download on first launch
+      - name: Put the AI engine into the installer
+        if: matrix.engine
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: desktop/engine/fetch_package.sh "${{ matrix.engine }}"
+
       - name: Build Tauri application
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
@@ -98,7 +108,7 @@ jobs:
 
             **Windows:** SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**. Take the file only from this page.
 
-            **Requirements:** 8 GB of memory and 2 GB of disk for search; 16 GB of memory and 10 GB of disk for AI answers. On first launch the app downloads the AI engine and offers to download the models.
+            **Requirements:** 8 GB of memory and 2 GB of disk for search; 16 GB of memory and 10 GB of disk for AI answers. The Windows and Linux files include the AI engine; on a Mac the app downloads it. The app then offers to download the models.
 
             ---
 

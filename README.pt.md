@@ -60,7 +60,7 @@ A versão para macOS é assinada e notarizada pela Apple. A versão para Windows
 | Memória | 8 GB | 16 GB |
 | Disco | 2 GB | 10 GB |
 
-Na primeira execução, o aplicativo baixa o motor de IA local ([Ollama](https://github.com/ollama/ollama)) e verifica o SHA-256 antes de iniciá-lo. Em seguida, oferece o download de dois modelos do Google: `embeddinggemma-biomed` (busca, ~1,4 GB) e `medgemma2` (respostas, ~7,5 GB).
+O motor de IA local ([Ollama](https://github.com/ollama/ollama)) já vem nos instaladores para Windows e Linux; no Mac, o aplicativo o baixa na primeira execução. O aplicativo verifica o SHA-256 antes de iniciá-lo e, em seguida, oferece o download de dois modelos do Google: `embeddinggemma-biomed` (busca, ~1,4 GB) e `medgemma2` (respostas, ~7,5 GB).
 
 ## Apoie o projeto
 

@@ -8,7 +8,7 @@ The app connects to the internet only to download what you ask for:
 
 | Address | Purpose |
 |---|---|
-| github.com | local AI engine |
+| github.com | local AI engine (on a Mac; on Windows and Linux only if the copy in the installer is damaged) |
 | registry.ollama.ai | AI models |
 | ncbi.nlm.nih.gov, ebi.ac.uk | texts of the articles in a guideline set |
 
