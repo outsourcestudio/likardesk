@@ -96,12 +96,17 @@ npm run tauri dev
 
 Pruebas: `cd desktop/src-tauri && cargo test`
 
+## Finalidad
+
+LikarDesk está hecho para la medicina y la formación médica: para ayudar a los médicos a encontrar y comprobar la evidencia con más rapidez. El autor está en contra de que se use para dañar a las personas. Es la postura del autor, no una condición adicional de la licencia.
+
 ## Licencia
 
-El código está bajo la [licencia Apache 2.0](LICENSE): puede usarlo, modificarlo y distribuirlo, también con fines comerciales, si conserva la licencia y los avisos de derechos de autor.
+LikarDesk es una creación de [Sergiy Kurash](https://www.linkedin.com/in/sergiy-k-38a8a237/). El código está bajo la [licencia Apache 2.0](LICENSE): puede usarlo, modificarlo y distribuirlo, también con fines comerciales, si conserva la licencia y los avisos de derechos de autor.
 
 Las demás partes tienen sus propias condiciones (detalles en [NOTICE](NOTICE)):
 
+- **El nombre LikarDesk y el logotipo** no están cubiertos por la licencia del código. Una versión modificada necesita otro nombre y otro icono: consulte las [reglas de uso del nombre](TRADEMARK.md) (en inglés).
 - **Los modelos de Google** no están incluidos y se rigen por los [términos de Health AI Developer Foundations](https://developers.google.com/health-ai-developer-foundations/terms).
 - **Los artículos** tienen cada uno su licencia Creative Commons. Algunas (NC) prohíben el uso comercial y otras (ND) la distribución de versiones modificadas.
 - **Ollama** tiene licencia MIT.

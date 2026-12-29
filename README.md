@@ -104,12 +104,17 @@ Tests: `cd desktop/src-tauri && cargo test`
 | `packs` | guideline sets |
 | `app.py`, `static`, `scripts` | an earlier web demo, see [DEMO.md](DEMO.md) |
 
+## Purpose
+
+LikarDesk is made for medicine and medical education: to help physicians find and check evidence faster. The author is against using it to harm people. This is the author's position, not an additional condition of the licence.
+
 ## Licence
 
-The code is under [Apache License 2.0](LICENSE): you may use, change and distribute it, including commercially, if you keep the licence and copyright notices.
+LikarDesk is created by [Sergiy Kurash](https://www.linkedin.com/in/sergiy-k-38a8a237/). The code is under [Apache License 2.0](LICENSE): you may use, change and distribute it, including commercially, if you keep the licence and copyright notices.
 
 Other parts have their own terms (details in [NOTICE](NOTICE)):
 
+- **The name LikarDesk and the logo** are not covered by the code licence. A modified version needs another name and icon: see the [name rules](TRADEMARK.md).
 - **Google models** are not included and are subject to the [Health AI Developer Foundations terms](https://developers.google.com/health-ai-developer-foundations/terms).
 - **Articles** are under their own Creative Commons licences. Some (NC) forbid commercial use, some (ND) forbid distributing modified versions.
 - **Ollama** is under the MIT licence.

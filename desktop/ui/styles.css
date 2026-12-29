@@ -364,6 +364,7 @@ summary:focus-visible,
 .about-card h2 { margin: 0 0 4px; font-size: 1rem; }
 .about-card p { margin: 0 0 10px; }
 .about-links { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.9rem; font-weight: 600; }
+.about-copyright { color: var(--muted); font-weight: 400; }
 .has-results .about-card { display: none; }
 
 .composer {

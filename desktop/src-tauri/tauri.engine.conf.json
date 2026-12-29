@@ -3,7 +3,10 @@
   "bundle": {
     "resources": [
       "../../packs/*.json",
-      "engine-package/*.tar.gz"
+      "engine-package/*.tar.gz",
+      "../../LICENSE",
+      "../../NOTICE",
+      "../../TRADEMARK.md"
     ]
   }
 }

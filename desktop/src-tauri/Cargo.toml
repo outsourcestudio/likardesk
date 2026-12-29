@@ -2,7 +2,7 @@
 name = "likardesk"
 version = "1.0.0"
 description = "Offline evidence-based clinical protocol & PDF search for physicians"
-authors = ["LikarDesk Contributors"]
+authors = ["Sergiy Kurash"]
 license = "Apache-2.0"
 edition = "2021"
 

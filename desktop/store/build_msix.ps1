@@ -25,7 +25,7 @@ New-Item "$stage\packs", "$stage\ollama" -ItemType Directory -Force | Out-Null
 
 Copy-Item $App "$stage\likardesk.exe"
 Copy-Item "$Desktop\..\packs\*.json" "$stage\packs"
-Copy-Item "$Desktop\..\LICENSE", "$Desktop\..\NOTICE" $stage
+Copy-Item "$Desktop\..\LICENSE", "$Desktop\..\NOTICE", "$Desktop\..\TRADEMARK.md" $stage
 Invoke-Tool "$env:SystemRoot\System32\tar.exe" @('-xzf', $Engine, '-C', "$stage\ollama")
 if (-not (Test-Path "$stage\ollama\ollama.exe")) { throw 'The engine archive does not contain ollama.exe' }
 
