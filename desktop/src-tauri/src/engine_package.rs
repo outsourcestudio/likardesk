@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -142,28 +142,31 @@ pub fn unpack(archive: &Path, dest: &Path) -> Result<(), String> {
     fs::create_dir_all(dest).map_err(|e| format!("Failed to create engine directory: {}", e))?;
     let name = archive.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-    if name.ends_with(".tgz") || name.ends_with(".tar.gz") {
+    // Unpacked by the app itself: not every Linux has the `zstd` program that `tar` needs
+    if name.ends_with(".tgz") || name.ends_with(".tar.gz") || name.ends_with(".tar.zst") {
         let file = File::open(archive).map_err(|e| format!("Cannot open engine archive: {}", e))?;
+        let file = BufReader::new(file);
+        let data: Box<dyn Read> = if name.ends_with(".zst") {
+            Box::new(zstd::Decoder::with_buffer(file).map_err(|e| format!("Cannot open engine archive: {}", e))?)
+        } else {
+            Box::new(GzDecoder::new(file))
+        };
         // `unpack` refuses entries that would land outside `dest`
-        return tar::Archive::new(GzDecoder::new(BufReader::new(file)))
+        return tar::Archive::new(data)
             .unpack(dest)
             .map_err(|e| format!("Failed to unpack portable engine: {}", e));
     }
 
-    // Upstream archives, used until our own .tar.gz packages are published
-    let status = if name.ends_with(".tar.zst") {
-        quiet_command("tar").args(["--zstd", "-xf"]).arg(archive).arg("-C").arg(dest).status()
-    } else {
-        quiet_command("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                "Expand-Archive -Force -LiteralPath $env:LD_ARCHIVE -DestinationPath $env:LD_DEST",
-            ])
-            .env("LD_ARCHIVE", archive)
-            .env("LD_DEST", dest)
-            .status()
-    };
+    // Upstream Windows archive, used until our own .tar.gz packages are published
+    let status = quiet_command("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "Expand-Archive -Force -LiteralPath $env:LD_ARCHIVE -DestinationPath $env:LD_DEST",
+        ])
+        .env("LD_ARCHIVE", archive)
+        .env("LD_DEST", dest)
+        .status();
     match status {
         Ok(s) if s.success() => Ok(()),
         Ok(s) => Err(format!("Failed to unpack portable engine (exit code {:?}).", s.code())),
@@ -231,7 +234,6 @@ pub fn install_fresh(archive: &Path, engine_dir: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use flate2::{write::GzEncoder, Compression};
-    use std::io::Read;
     use std::net::TcpListener;
 
     fn temp_dir(name: &str) -> PathBuf {
@@ -323,6 +325,36 @@ mod tests {
         fs::create_dir_all(bin.parent().unwrap()).unwrap();
         fs::write(&bin, b"engine").unwrap();
         assert_eq!(bundled_binary(Some(&dir)), Some(bin));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn unpacks_zst_with_folders_and_links() {
+        let dir = temp_dir("zst");
+        let mut b = tar::Builder::new(Vec::new());
+        let mut h = tar::Header::new_gnu();
+        h.set_size(6);
+        h.set_mode(0o755);
+        b.append_data(&mut h, "bin/ollama", &b"engine"[..]).unwrap();
+        #[cfg(unix)]
+        {
+            let mut link = tar::Header::new_gnu();
+            link.set_entry_type(tar::EntryType::Symlink);
+            link.set_size(0);
+            b.append_link(&mut link, "lib/ollama/libggml.so", "libggml.so.1").unwrap();
+        }
+        let archive = dir.join("ollama-linux-amd64.tar.zst");
+        fs::write(&archive, zstd::encode_all(&b.into_inner().unwrap()[..], 3).unwrap()).unwrap();
+
+        let engine = dir.join("engine");
+        install_fresh(&archive, &engine).unwrap();
+        assert_eq!(fs::read(find_binary(&engine).unwrap()).unwrap(), b"engine");
+        #[cfg(unix)]
+        assert_eq!(fs::read_link(engine.join("lib/ollama/libggml.so")).unwrap(), PathBuf::from("libggml.so.1"));
+
+        fs::write(&archive, b"not an archive").unwrap();
+        assert!(install_fresh(&archive, &engine).is_err());
+        assert!(find_binary(&engine).is_some(), "a failed update keeps the working engine");
         fs::remove_dir_all(dir).unwrap();
     }
 
