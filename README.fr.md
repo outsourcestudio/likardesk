@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md) · **Français** · [Español](README.es.md) · [Português](README.pt.md) · [简体中文](README.zh-CN.md)
 
-Application de bureau gratuite qui trouve des réponses dans les recommandations cliniques, directement sur votre ordinateur. Conçue pour les médecins. Sans publicité, sans compte, sans fonctions payantes.
+Application de référence gratuite pour les médecins, sur ordinateur. Choisissez votre spécialité et posez une question : l'application trouve la réponse dans les recommandations cliniques et affiche une citation textuelle avec sa source. Sans publicité, sans compte, sans fonctions payantes.
 
 - **Confidentielle.** La recherche et l'IA fonctionnent en local. Les données des patients ne quittent jamais l'ordinateur.
 - **Vérifiable.** Chaque résultat de recherche est une citation textuelle avec sa source, son année et sa licence.

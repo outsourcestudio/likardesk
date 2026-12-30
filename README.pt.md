@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Français](README.fr.md) · [Español](README.es.md) · **Português** · [简体中文](README.zh-CN.md)
 
-Aplicativo gratuito para computador que encontra respostas em diretrizes clínicas na sua própria máquina. Feito para médicos. Sem anúncios, sem cadastro e sem recursos pagos.
+Aplicativo de consulta gratuito para médicos, para computador. Escolha sua especialidade e faça uma pergunta: o aplicativo encontra a resposta em diretrizes clínicas e mostra uma citação literal com a fonte. Sem anúncios, sem cadastro e sem recursos pagos.
 
 - **Privado.** A busca e a IA funcionam localmente. Os dados dos pacientes nunca saem do computador.
 - **Verificável.** Cada resultado da busca é uma citação literal com fonte, ano e licença.

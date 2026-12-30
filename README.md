@@ -2,7 +2,7 @@
 
 **English** · [Українська](README.uk.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [简体中文](README.zh-CN.md)
 
-Free desktop app that finds answers in clinical guidelines on your own computer. Built for physicians. No ads, no accounts, no paid features.
+Free desktop reference app for physicians. Choose your specialty and ask a question: the app finds the answer in clinical guidelines and shows a verbatim quote with its source. No ads, no accounts, no paid features.
 
 - **Private.** Search and AI run locally. Patient data never leaves the computer.
 - **Verifiable.** Every search result is a verbatim quote with its source, year and licence.

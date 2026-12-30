@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Français](README.fr.md) · **Español** · [Português](README.pt.md) · [简体中文](README.zh-CN.md)
 
-Aplicación de escritorio gratuita que encuentra respuestas en guías clínicas en su propio ordenador. Creada para médicos. Sin publicidad, sin cuentas y sin funciones de pago.
+Aplicación de consulta gratuita para médicos, para ordenador. Elija su especialidad y haga una pregunta: la aplicación encuentra la respuesta en guías clínicas y muestra una cita textual con su fuente. Sin publicidad, sin cuentas y sin funciones de pago.
 
 - **Privada.** La búsqueda y la IA funcionan en local. Los datos de los pacientes nunca salen del ordenador.
 - **Verificable.** Cada resultado de búsqueda es una cita textual con su fuente, año y licencia.
