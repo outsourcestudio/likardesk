@@ -9,7 +9,7 @@ Free desktop app that finds answers in clinical guidelines on your own computer.
 - **Works offline** once the models and the guidelines are downloaded.
 - **Your documents too.** Add PDF, TXT or MD files next to the ready-made guideline sets.
 - **Follow-up questions.** Ask "and in children?" and the app shows the complete question it understood, then searches again. The conversation is never saved to disk.
-- **22 interface languages**, and you can ask questions in your own language.
+- **22 interface languages**, and you can ask questions in your own language. The AI answers in the interface language, not in the language of the question: change it at the top right.
 - **Updates in one click.** Once a day the app asks GitHub for new versions and new articles. Questions, documents and patient data are never sent, and the check can be turned off.
 
 > **Not a medical device.** LikarDesk is a reference tool. It does not diagnose, prescribe or calculate drug doses. The physician makes every decision and checks it against the source.

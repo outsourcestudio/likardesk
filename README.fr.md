@@ -9,7 +9,7 @@ Application de bureau gratuite qui trouve des réponses dans les recommandations
 - **Fonctionne hors ligne** une fois les modèles et les recommandations téléchargés.
 - **Vos documents aussi.** Ajoutez des fichiers PDF, TXT ou MD à côté des recueils prêts à l'emploi.
 - **Questions de suivi.** Demandez « et chez l'enfant ? » : l'application affiche la question complète qu'elle a comprise, puis relance la recherche. La conversation n'est jamais enregistrée sur le disque.
-- **Interface en 22 langues**, et vous pouvez poser vos questions dans votre langue.
+- **Interface en 22 langues**, et vous pouvez poser vos questions dans votre langue. L'IA répond dans la langue de l'interface, pas dans celle de la question : changez-la en haut à droite.
 - **Mises à jour en un clic.** Une fois par jour, l'application demande à GitHub s'il existe de nouvelles versions et de nouveaux articles. Les questions, les documents et les données des patients ne sont jamais envoyés, et cette vérification peut être désactivée.
 
 > **Ce n'est pas un dispositif médical.** LikarDesk est un outil de référence. Il ne pose pas de diagnostic, ne prescrit pas et ne calcule pas de doses de médicaments. Le médecin prend chaque décision et la vérifie dans la source.

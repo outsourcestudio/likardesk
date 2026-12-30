@@ -9,7 +9,7 @@ Aplicativo gratuito para computador que encontra respostas em diretrizes clínic
 - **Funciona offline** depois que os modelos e as diretrizes são baixados.
 - **Seus documentos também.** Adicione arquivos PDF, TXT ou MD ao lado dos conjuntos já prontos.
 - **Perguntas de acompanhamento.** Pergunte "e em crianças?": o aplicativo mostra a pergunta completa que entendeu e busca novamente. A conversa nunca é salva no disco.
-- **Interface em 22 idiomas**, e você pode perguntar no seu próprio idioma.
+- **Interface em 22 idiomas**, e você pode perguntar no seu próprio idioma. A IA responde no idioma da interface, não no da pergunta: mude-o no canto superior direito.
 - **Atualizações com um clique.** Uma vez por dia o aplicativo consulta no GitHub se há novas versões e artigos. Perguntas, documentos e dados de pacientes nunca são enviados, e a verificação pode ser desativada.
 
 > **Não é um dispositivo médico.** O LikarDesk é uma ferramenta de consulta. Ele não faz diagnósticos, não prescreve e não calcula doses de medicamentos. O médico toma cada decisão e a confere na fonte.
