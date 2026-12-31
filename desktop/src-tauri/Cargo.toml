@@ -1,6 +1,6 @@
 [package]
 name = "likardesk"
-version = "1.0.0"
+version = "1.0.1"
 description = "Offline evidence-based clinical protocol & PDF search for physicians"
 authors = ["Sergiy Kurash"]
 license = "Apache-2.0"

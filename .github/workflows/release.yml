@@ -119,7 +119,16 @@ jobs:
           tagName: ${{ env.IS_RELEASE == 'true' && 'v__VERSION__' || '' }}
           releaseName: "LikarDesk v__VERSION__"
           releaseBody: |
-            LikarDesk finds answers in clinical guidelines on your own computer. It is free, works offline after the first downloads, and patient data never leaves the computer.
+            Free desktop reference app for physicians. Choose your specialty and ask a question: the app finds the answer in clinical guidelines and shows a verbatim quote with its source. It works offline after the first downloads, and your questions and documents never leave the computer.
+
+            **If you have version 1.0.0, download this one.** The first 1.0.0 cannot update itself. On Windows, uninstall it first: the installer is now an `.exe` instead of an `.msi`.
+
+            **New in 1.0.1**
+            - The Windows and Linux files include the AI engine: no separate 1.7 GB download.
+            - Windows: installs without administrator rights.
+            - Guideline sets come with a ready search index, so search is ready sooner.
+            - Quotes appear as soon as they are found, before the AI answer is ready.
+            - The app offers new versions and new guideline articles. It installs nothing until you press Update.
 
             **Not a medical device.** The guideline sets have not yet been reviewed by a physician. Check every answer against the source.
 
@@ -131,13 +140,26 @@ jobs:
 
             **Windows shows a blue window, "Windows protected your PC".** It appears for every new program whose publisher Windows does not know yet, and does not mean that a virus was found. Click **More info**, then **Run anyway**. No administrator password is needed. Take the file only from this page. [Guide with pictures](https://github.com/outsourcestudio/likardesk#windows-why-there-is-a-warning-and-what-to-do)
 
+            **If the window says "Smart App Control blocked an app that may be unsafe"** and has no **Run anyway** button, this version cannot be installed on that computer: Windows 11 blocks programs without a publisher's signature there. We do not advise turning the protection off, especially on a computer with patient data.
+
             **Requirements:** 8 GB of memory and 2 GB of disk for search; 16 GB of memory and 10 GB of disk for AI answers. The Windows and Linux files include the AI engine; on a Mac the app downloads it. The app then offers to download the models.
 
             ---
 
-            **Українською.** LikarDesk шукає відповіді в клінічних настановах на вашому комп'ютері. Програма безкоштовна, після перших завантажень працює без інтернету, дані пацієнтів не залишають комп'ютер. Це не медичний виріб, набори настанов ще не перевіряв лікар: звіряйте кожну відповідь із джерелом.
+            **Українською.** Безкоштовний довідник для лікаря. Виберіть спеціальність і поставте запитання: програма знайде відповідь у клінічних настановах і покаже дослівну цитату з джерелом. Після перших завантажень працює без інтернету, ваші запитання й документи не залишають комп'ютер. Це не медичний виріб, набори настанов ще не перевіряв лікар: звіряйте кожну відповідь із джерелом.
+
+            **Якщо у вас версія 1.0.0, завантажте цю.** Перша 1.0.0 не вміє оновлюватися сама. У Windows спочатку видаліть її: інсталятор тепер `.exe`, а не `.msi`.
+
+            **Що нового в 1.0.1**
+            - Файли для Windows і Linux уже містять рушій ШІ: окремо завантажувати 1,7 ГБ не треба.
+            - Windows: встановлення без прав адміністратора.
+            - Набори настанов мають готовий пошуковий індекс, тож пошук запрацює швидше.
+            - Цитати з'являються одразу, щойно їх знайдено, ще до відповіді ШІ.
+            - Програма пропонує нові версії та нові статті настанов. Без натискання кнопки оновлення нічого не встановлюється.
 
             Версія для macOS підписана й нотаризована в Apple. Версії для Windows і Linux без підпису. Windows покаже синє вікно «Windows protected your PC»: воно з'являється для кожної нової програми, видавця якої система ще не знає, і не означає, що знайдено вірус. Натисніть **More info** (докладніше), потім **Run anyway** (усе одно запустити). Пароль адміністратора не потрібен. [Інструкція з картинками](https://github.com/outsourcestudio/likardesk/blob/main/README.uk.md#windows-чому-зявляється-попередження-і-що-робити)
+
+            **Якщо вікно каже «Інтелектуальне керування програмами заблокувало потенційно небезпечну програму»** і кнопки запуску немає, ця версія на такому комп'ютері не встановиться: Windows 11 блокує там програми без підпису видавця. Вимикати захист не радимо, особливо на комп'ютері з даними пацієнтів.
           releaseDraft: true
           prerelease: false
           # Three builds at once could lose each other's part of it: see the job "update"
